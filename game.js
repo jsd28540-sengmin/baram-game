@@ -807,16 +807,18 @@ function drawPlayer(p, rx, ry, dir, walking, sx, sy, now, isMe) {
   NAMEQ.push(() => {
   if (p.bf) { ctx.strokeStyle = `rgba(255,220,120,${0.4 + Math.sin(now / 200) * 0.2})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y - 2, 16, 6, 0, 0, 7); ctx.stroke(); }
   const jn = GD.JOBS[ap.job] ? GD.JOBS[ap.job].name : '';
-  drawText(`${p.n}`, x, y + 15, isMe ? '#ffe86a' : '#9fe8ff', 13);
-  drawText(`Lv${p.lv} ${jn}`, x, y + 29, '#f0f2f5', 11, false);
+  drawText(`${p.n} Lv.${p.lv}`, x, y + 15, isMe ? '#ffe86a' : '#9fe8ff', 13); /* 아이디 옆에 레벨 */
+  drawText(`${jn}`, x, y + 29, '#f0f2f5', 11, false);
   if (isMe && !p.dd) {
     const by = ap.mt && img.topOff ? Math.round(y + 6 - img.topOff - 10) : img.headT != null ? Math.round(y - img.dh + 6 + img.headT - 10) : (img.dh === 80 ? y - 70 : y - 84), bw = 36; const yv = S.you;
     const hr = Math.max(0, Math.min(1, (yv.hp || 0) / (yv.mhp || 1))), mr = Math.max(0, Math.min(1, (yv.mp || 0) / (yv.mmp || 1)));
-    ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(x - bw / 2 - 1, by - 1, bw + 2, 9);
+    const me_ = S.me || {}, xr = me_.lv >= GD.MAX_LEVEL ? 1 : Math.max(0, Math.min(1, (me_.exp || 0) / (me_.need || 1)));
+    ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(x - bw / 2 - 1, by - 5, bw + 2, 13);
+    ctx.fillStyle = '#123018'; ctx.fillRect(x - bw / 2, by - 4, bw, 3); ctx.fillStyle = '#4ade80'; ctx.fillRect(x - bw / 2, by - 4, bw * xr, 3); /* 경험치(초록): 다 차면 레벨업 */
     ctx.fillStyle = '#3a1418'; ctx.fillRect(x - bw / 2, by, bw, 4); ctx.fillStyle = hr < 0.3 ? '#ff2a2a' : '#ef4444'; ctx.fillRect(x - bw / 2, by, bw * hr, 4);
     ctx.fillStyle = '#141e3a'; ctx.fillRect(x - bw / 2, by + 4, bw, 3); ctx.fillStyle = '#3b82f6'; ctx.fillRect(x - bw / 2, by + 4, bw * mr, 3);
   }
-  if (!isMe && p.h < 100) { ctx.fillStyle = '#000'; const hy2 = ap.mt && img.topOff ? Math.round(y + 6 - img.topOff - 8) : img.headT != null ? Math.round(y - img.dh + 6 + img.headT - 8) : (img.dh === 80 ? y - 66 : y - 80); ctx.fillRect(x - 16, hy2, 32, 4); ctx.fillStyle = '#4aff6a'; ctx.fillRect(x - 16, hy2, 32 * p.h / 100, 4); }
+  if (!isMe && p.h < 100) { ctx.fillStyle = '#000'; const hy2 = ap.mt && img.topOff ? Math.round(y + 6 - img.topOff - 8) : img.headT != null ? Math.round(y - img.dh + 6 + img.headT - 8) : (img.dh === 80 ? y - 66 : y - 80); ctx.fillRect(x - 16, hy2, 32, 4); ctx.fillStyle = '#ef4444'; ctx.fillRect(x - 16, hy2, 32 * p.h / 100, 4); } /* 다른 사람 체력도 빨강 (초록은 경험치) */
   });
 }
 function drawNpc(n, sx, sy, now) {
