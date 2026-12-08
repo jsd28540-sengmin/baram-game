@@ -218,6 +218,7 @@ must('forest/fengine.js', '밖의 보관함: 근처에서 열기', '숲: 밖에 
 must('forest/fgame.js', '텐트 안 펫: 방 안을 자유롭게 돌아다님', '숲: 텐트 안 펫 자유 행동');
 must('forest/fengine.js', "레시피는 번호가 아니라 '결과물+재료'로 찾음", '숲: 버전 달라도 엉뚱한 제작 방지');
 must('forest/fui.js', 'function animalPop(sx, sy, a)', '숲: 동물 누르면 먹이 주기 버튼');
+must('forest/fgame.js', '먹이 주기는 동물을 직접 눌러서', '숲: 초록 버튼에 먹이 주기 안 나옴');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

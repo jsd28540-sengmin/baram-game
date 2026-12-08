@@ -259,8 +259,7 @@ function target() {
     if (b.t === 'garden' && Math.hypot(b.x - S.x, b.y - S.y) < 120) return b.gd < 0 ? { k: 'plant', b, label: '씨앗 심기', ic: 'i_seed' } : b.gd >= 1 ? { k: 'harvest', b, label: '거두기', ic: 'i_carrot' } : { k: 'wait', b, label: `자라는 중 ${Math.round(b.gd * 100)}%`, ic: 'fx_leaf' };
   }
   if (S.act && S.act.k === 'fish') return S.act.bite ? { k: 'hook', label: '당겨!', ic: 'fx_splash' } : { k: 'hookwait', label: '기다리기…', ic: 'fx_bobber' };
-  const pf = S.inv.find(s => D.I[s[0]].k === 'pfood');
-  if (pf) { let best = null, bd = 95; for (const a of S.A.values()) { const d = Math.hypot(a.rx - S.x, a.ry - S.y); if (d < bd) { bd = d; best = a; } } if (best) return { k: 'feed', a: best, label: '먹이 주기', ic: 'fx_heart' }; }
+  // 먹이 주기는 동물을 직접 눌러서 (초록 버튼에는 나오지 않음)
   // 물을 바라보고 낚싯대가 있으면 낚시가 먼저
   if (S.eq.rod && [1, 1.6, 2.2].some(k => W.tileAt(Math.floor((S.x + dv[0] * T * k) / T), Math.floor((S.y + dv[1] * T * k - (dv[1] < 0 ? 6 : 0)) / T)) === W.G.WATER)) return { k: 'fish', label: '낚시', ic: 'fx_bobber' };
   // 채집
@@ -335,7 +334,6 @@ function frame() {
   S.target = target(); const tg = S.target;
   if (tg && tg.k === 'dig' && !S.act) { ctx.strokeStyle = 'rgba(255,240,180,.55)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.strokeRect(tg.tx * T + 3, tg.ty * T + 3, T - 6, T - 6); ctx.setLineDash([]); }
   if (tg && tg.k === 'gather') { const o = tg.o, hh = W.PROP[o.t].tree ? 150 : sprH(o.t, W.PROP[o.t].s) + 6; const b = Math.sin(t / 200) * 3; spr(ctx, tg.ic, o.x, o.y - hh + b, 0.38); }
-  if (tg && tg.k === 'feed') spr(ctx, 'fx_heart', tg.a.rx, tg.a.ry - sprH(tg.a.sp + '_d') - 4 + Math.sin(t / 200) * 3, 0.32);
   // 하는 중 게이지
   if (S.act && S.act.dur) { const k = Math.min(1, (t - S.act.t0) / S.act.dur); bar(ctx, S.x, S.y + 10, 46, k, '#ffd84a'); if (k >= 1 && t - S.act.t0 > S.act.dur + (S.act.pend ? 1500 : 250)) S.act = null; }
   if (S.act && S.act.k === 'fish') { const wx = S.act.wx, wy = S.act.wy, b = S.act.bite ? Math.sin(t / 50) * 4 + 4 : Math.sin(t / 500) * 1.5; spr(ctx, 'fx_bobber', wx, wy + 8 + b, 0.45); if (S.act.bite) label(ctx, '!', wx, wy - 30, '#ffe04a', 30); }
