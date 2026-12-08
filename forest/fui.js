@@ -42,7 +42,8 @@ const enterGame = n => {
   S._lf = 0;
 };
 H.onReady = () => {
-  if (window.FV && S.srvV && S.srvV < window.FV) H.toast('⚠ 서버(아이패드)가 예전 버전이에요. 아이패드 서버 화면을 새로고침하면 새 기능이 다 돼요', '#ffd166');
+  // 서버가 예전 버전이면 화면 위에 계속 보이는 안내 (예전 서버는 스스로 못 바뀜)
+  { const old = window.FV && (!S.srvV || S.srvV < window.FV); let bn = $('oldsrv'); if (old && NET.mode === 'client') { if (!bn) { bn = document.createElement('div'); bn.id = 'oldsrv'; bn.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(4px + env(safe-area-inset-top,0px));z-index:45;padding:8px 10px;border-radius:9px;background:#7a1f16;border:2px solid #ff8a7a;color:#fff;font-weight:800;font-size:12px;text-align:center;line-height:1.5'; document.body.appendChild(bn); } bn.innerHTML = '⚠ 아이패드 서버가 예전 버전이에요 — 보관함·석궁 등 새 기능이 안 돼요.<br>아이패드에서 서버 화면을 <u>새로고침</u>해 주세요 (저장은 그대로예요)'; bn.onclick = () => bn.remove(); } else if (bn) bn.remove(); }
   clearTimeout(loginTO); $('login').classList.add('hidden'); $('hud').classList.remove('hidden'); $('touch').classList.remove('hidden');
   // 이어하기 기록은 실제로 들어간 뒤에만 (실패한 이름이 남지 않게)
   try { localStorage.setItem('forest_last', JSON.stringify(NET.mode === 'solo' ? { role: 'solo', n: S.n } : { role: NET.mode === 'host' ? 'host' : 'guest', code: S.code, n: S.n })); } catch (e) { }
@@ -111,7 +112,7 @@ let wl = null; const keepAwake = async () => { try { if ('wakeLock' in navigator
 function serverDash(code) {
   NET.onDup = () => { $('srv').innerHTML = `<h2>⚠ 같은 코드(${code})의 예정의 숲 서버가 다른 화면에서 먼저 켜져 있어요</h2><p>이 서버는 멈췄어요. 먼저 켜진 서버를 쓰면 돼요 — 이 화면은 닫아 주세요.</p>`; };
   if (window.top === window) { keepAwake(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); }); }
-  const sv = $('srv'); if (window.top !== window) { sv.style.padding = '8px'; sv.style.fontSize = '11px'; } const draw = () => { const G = FENG.G; if (!G || NET.dup) return; const ps = Object.values(G.on); const f = ((Date.now() - G.t0) / 720000) % 1; sv.innerHTML = `<h2 style="margin:0">🌲 예정의 숲 서버</h2><div style="font-size:${window.top !== window ? 26 : 54}px;font-weight:900;letter-spacing:6px;color:#ffe08a">${code}</div><div>이 화면을 켜 두면 친구들이 휴대폰에서 [예정의 숲] → 방 코드 ${code} 로 들어올 수 있어요.</div><div style="margin-top:8px"><a href="../index.html#pick" style="color:#b9f08a">← 게임 선택 (서버 끄기)</a></div><p>${G.day}일째 · ${f >= 0.7 ? '🌙 밤 (좀비 출몰)' : '☀ 낮'} · 접속 ${ps.length}명 · 중계 ${(NET.mqs || []).filter(c => c.connected).length}/${(NET.mqs || []).length} 연결 · 텐트 ${G.B.filter(b => D.I[b.t].tent).length}개</p><div>${ps.map(p => `<div class="kv"><span>${esc(p.n)}</span><span>❤${Math.round(p.hp)} ⚡${Math.round(p.en)}${p.pet ? ' · 펫 ' + esc(p.pet.n) : ''}</span></div>`).join('') || '<i>아직 아무도 없어요</i>'}</div>`; };
+  const sv = $('srv'); if (window.top !== window) { sv.style.padding = '8px'; sv.style.fontSize = '11px'; } const draw = () => { const G = FENG.G; if (!G || NET.dup) return; const ps = Object.values(G.on); const f = ((Date.now() - G.t0) / 720000) % 1; sv.innerHTML = `<h2 style="margin:0">🌲 예정의 숲 서버</h2><div style="font-size:${window.top !== window ? 26 : 54}px;font-weight:900;letter-spacing:6px;color:#ffe08a">${code}</div><div>이 화면을 켜 두면 친구들이 휴대폰에서 [예정의 숲] → 방 코드 ${code} 로 들어올 수 있어요.</div><div style="margin-top:8px"><a href="../index.html#pick" style="color:#b9f08a">← 게임 선택 (서버 끄기)</a></div><p style="font-size:11px;opacity:.7">버전 ${window.FV || '-'}</p><p>${G.day}일째 · ${f >= 0.7 ? '🌙 밤 (좀비 출몰)' : '☀ 낮'} · 접속 ${ps.length}명 · 중계 ${(NET.mqs || []).filter(c => c.connected).length}/${(NET.mqs || []).length} 연결 · 텐트 ${G.B.filter(b => D.I[b.t].tent).length}개</p><div>${ps.map(p => `<div class="kv"><span>${esc(p.n)}</span><span>❤${Math.round(p.hp)} ⚡${Math.round(p.en)}${p.pet ? ' · 펫 ' + esc(p.pet.n) : ''}</span></div>`).join('') || '<i>아직 아무도 없어요</i>'}</div>`; };
   draw(); setInterval(draw, 2000);
 }
 // ── 화면 정보 갱신 ──
@@ -395,7 +396,7 @@ function rMap() {
 }
 function rMenu() {
   const near = [...S.P.values()].filter(p => p.i !== S.id);
-  body('☰ 메뉴', `<div class="kv"><span>방식</span><b>${NET.mode === 'solo' ? '혼자 하기' : NET.mode === 'host' ? '방장 · 코드 ' + S.code : '참가 · 코드 ' + S.code}</b></div>
+  body('☰ 메뉴', `<div class="kv"><span>버전</span><b style="font-size:11px">폰 ${window.FV || '-'} · 서버 ${S.srvV || '예전'}${window.FV && S.srvV && S.srvV >= window.FV ? ' ✔' : NET.mode === 'client' ? ' ⚠' : ''}</b></div><div class="kv"><span>방식</span><b>${NET.mode === 'solo' ? '혼자 하기' : NET.mode === 'host' ? '방장 · 코드 ' + S.code : '참가 · 코드 ' + S.code}</b></div>
     <div class="row"><input id="chat" placeholder="채팅 (근처 사람에게 보여요)" maxlength="60" style="flex:1"><button class="btn pri" id="chatb">보내기</button></div>
     <div style="margin:12px 0 4px;font-weight:800">근처 사람</div>${near.map(p => `<div class="kv"><span>${esc(p.n)}</span><button class="btn sm" data-tr="${p.i}">물건 거래</button></div>`).join('') || '<div style="color:var(--tx2);font-size:12px">근처에 아무도 없어요</div>'}
     <div style="margin:12px 0 4px;font-weight:800">소리</div><div class="tabs">${[['2', '🔊 전체'], ['1', '🔉 효과음만'], ['0', '🔇 끄기']].map(([v, l]) => `<div class="tab ${String(FSND.mode()) === v ? 'on' : ''}" data-snd="${v}">${l}</div>`).join('')}</div>
