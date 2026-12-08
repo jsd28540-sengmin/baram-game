@@ -107,15 +107,16 @@ function onMsg(m) {
       upd(S.P, m.P); S.tm = m.tm; S.night = m.night; S.day = m.day; S.slp = m.slp;
       const me = m.P.find(p => p.i === S.id); if (me) { S.dead = me.dead; S.myAct = me.act; }
       if (m.A) upd(S.A, m.A); if (m.Z) upd(S.Z, m.Z);
-      if (m.B) S.B = m.B; if (m.D) S.dep = new Set(m.D); if (m.H) S.holes = new Set(m.H); if (m.G) S.drops = m.G; if (m.TT) S.tents = m.TT;
+      if (m.B) S.B = m.B; if (m.D) S.dep = new Set(m.D); if (m.H) S.holes = new Set(m.H); if (m.G) S.drops = m.G; if (m.TT) S.tents = m.TT; if (m.PL) S.PL = m.PL;
       for (const f of m.fx || []) addFx(f);
       if (!S.inT) { W.DYN.clear(); for (const b of S.B) for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) W.DYN.set((b.tx + i) + ',' + (b.ty + j), b.i); }
       break;
     }
     case 'msg': H.toast && H.toast(m.m, m.c); break;
     case 'chat': H.toast && H.toast(`💬 ${m.n}: ${m.m}`, '#fff'); { const p = S.P.get(m.i); if (p) { p.say = m.m; p.sayT = now(); } } break;
-    case 'got': H.got && H.got(m.g, m.src); break;
-    case 'act': S.act = { k: m.k, t0: now(), dur: m.dur, wx: m.wx, wy: m.wy }; break;
+    case 'got': if ((m.src === 'dig' || m.src === 'gather') && S.act && (S.act.k === 'dig' || S.act.k === 'gather')) S.act = null; H.got && H.got(m.g, m.src); break;
+    case 'act': if (S.act && S.act.pend && S.act.k === m.k) { S.act.pend = 0; S.act.dur = Math.max(S.act.dur, now() - S.act.t0 + m.dur); } else S.act = { k: m.k, t0: now(), dur: m.dur, wx: m.wx, wy: m.wy }; break;
+    case 'actno': if (S.act && S.act.pend) S.act = null; break;
     case 'bite': if (S.act && S.act.k === 'fish') { S.act.bite = now(); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { } } break;
     case 'fishend': if (S.act && S.act.k === 'fish') S.act = null; break;
     case 'tent': S.inT = m.sid; S.tent = m; if (S._tentSid !== m.sid) { S._tentSid = m.sid; S.ix = m.x; S.iy = m.y; } S.act = null; H.onTent && H.onTent(); break;
@@ -181,8 +182,8 @@ function moveMe(dt) {
   if (S.keys['a'] || S.keys['arrowleft']) ix -= 1; if (S.keys['d'] || S.keys['arrowright']) ix += 1; if (S.keys['w'] || S.keys['arrowup']) iy -= 1; if (S.keys['s'] || S.keys['arrowdown']) iy += 1;
   const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
   if (S.dead || H.panelOpen && H.panelOpen() && !S.place) { ix = iy = 0; }
-  const moving = l > 0.05 && !(busy() && l < 0.5);
-  if (moving && busy()) S.act = null; // 크게 움직이면 하던 일 취소
+  const moving = !busy() && l > 0.05;
+  if (busy()) { ix = iy = 0; } // 파기·채집 중에는 조이스틱에 손가락이 남아 있어도 취소하지 않고 제자리 (짧은 동작)
   if (moving && S.act && S.act.k === 'fish' && l > 0.5) S.act = null;
   if (S.inT && S.sleepMe) { if (moving && !S._wk) { S._wk = 1; NET.send({ t: 'wake' }); setTimeout(() => S._wk = 0, 800); } return; }
   if (S.inT) return moveRoom(dt, moving ? ix : 0, moving ? iy : 0);
@@ -329,7 +330,7 @@ function frame() {
   if (tg && tg.k === 'gather') { const o = tg.o, hh = W.PROP[o.t].tree ? 150 : sprH(o.t, W.PROP[o.t].s) + 6; const b = Math.sin(t / 200) * 3; spr(ctx, tg.ic, o.x, o.y - hh + b, 0.38); }
   if (tg && tg.k === 'feed') spr(ctx, 'fx_heart', tg.a.rx, tg.a.ry - sprH(tg.a.sp + '_d') - 4 + Math.sin(t / 200) * 3, 0.32);
   // 하는 중 게이지
-  if (S.act && S.act.dur) { const k = Math.min(1, (t - S.act.t0) / S.act.dur); bar(ctx, S.x, S.y + 10, 46, k, '#ffd84a'); if (k >= 1 && t - S.act.t0 > S.act.dur + 1200) S.act = null; }
+  if (S.act && S.act.dur) { const k = Math.min(1, (t - S.act.t0) / S.act.dur); bar(ctx, S.x, S.y + 10, 46, k, '#ffd84a'); if (k >= 1 && t - S.act.t0 > S.act.dur + (S.act.pend ? 1500 : 250)) S.act = null; }
   if (S.act && S.act.k === 'fish') { const wx = S.act.wx, wy = S.act.wy, b = S.act.bite ? Math.sin(t / 50) * 4 + 4 : Math.sin(t / 500) * 1.5; spr(ctx, 'fx_bobber', wx, wy + 8 + b, 0.45); if (S.act.bite) label(ctx, '!', wx, wy - 30, '#ffe04a', 30); }
   // 피해 숫자
   S.dmg = S.dmg.filter(d => t - d.t < 900); for (const d of S.dmg) { const k = (t - d.t) / 900; ctx.globalAlpha = 1 - k; label(ctx, '-' + d.v, d.x, d.y - k * 28, d.me ? '#ff8a7a' : '#fff1a8', 16); ctx.globalAlpha = 1; }

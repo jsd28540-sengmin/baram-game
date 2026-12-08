@@ -17,7 +17,7 @@ async function mqConnect(will) { const cs = await mqAll(will); cs.slice(1).forEa
 // 방장 쪽: 손님마다 보낼 것 모아서 보냄 (화면 정보는 최신 것 하나만)
 function makeRemote(emit) {
   const r = { out: [], snap: null, me: null, seen: Date.now(), emit };
-  r.conn = { send(o) { const m = JSON.parse(JSON.stringify(o)); if (m.t === 's') { if (r.snap && r.snap.fx) m.fx = r.snap.fx.concat(m.fx || []).slice(-30); if (r.snap && r.snap.TT && !m.TT) m.TT = r.snap.TT; r.snap = m; return; } if (m.t === 'me') { r.me = m; return; } r.out.push(m); } };
+  r.conn = { send(o) { const m = JSON.parse(JSON.stringify(o)); if (m.t === 's') { if (r.snap && r.snap.fx) m.fx = r.snap.fx.concat(m.fx || []).slice(-30); if (r.snap && r.snap.TT && !m.TT) m.TT = r.snap.TT; if (r.snap && r.snap.PL && !m.PL) m.PL = r.snap.PL; r.snap = m; return; } if (m.t === 'me') { r.me = m; return; } r.out.push(m); } };
   return r;
 }
 function flush() {
@@ -107,7 +107,7 @@ async function join(code, onMsg, status, onHost) {
           const s = buf.toString(); if (!s) { c._hb = 0; return; } // 한 중계가 끊긴 것만으로 '닫힘' 처리하지 않음
           let d; try { d = JSON.parse(s); } catch (e) { return; }
           // 남아 있던 옛 정보(retained)는 '살아있음'으로 치지 않음 → 실제 신호(3초마다)가 와야 입장
-          if (pk && pk.retain && !(Date.now() - d.t < 8000)) { sawOld = true; return; }
+          if (pk && pk.retain) { sawOld = true; return; } // 시계 차이와 상관없이: 남아 있던 정보는 무시하고 실제 신호만 봄
           lastHost = Date.now();
           c._hb = Date.now(); if (!via || Date.now() - (via._hb || 0) > 7000) { via = c; NET.mq = c; } // 지금 쓰는 중계가 조용하면 살아있는 중계로 갈아탐
           if (!found || (hostSid && d.sid !== hostSid)) { const re = found; found = true; hostSid = d.sid; via = c; NET.mq = c; clearTimeout(to); onHost && onHost(d, re); if (!re) res(d); }
@@ -116,7 +116,7 @@ async function join(code, onMsg, status, onHost) {
         let z; try { z = JSON.parse(buf.toString()); } catch (e) { return; } if (Array.isArray(z)) z.forEach(onMsg);
       });
     });
-    setInterval(() => { if (found && Date.now() - lastHost > 12000 && !NET._lostT) { NET._lostT = 1; onHost && onHost(null); } else if (found && Date.now() - lastHost < 12000 && NET._lostT) { NET._lostT = 0; onHost && onHost('back'); } }, 2000);
+    setInterval(() => { if (found && Date.now() - lastHost > 25000 && !NET._lostT) { NET._lostT = 1; onHost && onHost(null); } else if (found && Date.now() - lastHost < 8000 && NET._lostT) { NET._lostT = 0; onHost && onHost('back'); } }, 2000); // 잠깐 늦는 건 알리지 않음
   });
 }
 NET.startSolo = startSolo; NET.host = host; NET.join = join; NET.TP = TP;

@@ -791,7 +791,7 @@ function showServerDash(code, restored) {
   const d = document.createElement('div'); d.id = 'srvdash';
   d.style.cssText = 'position:fixed;inset:0;z-index:70;background:linear-gradient(160deg,#1a1e24,#262b33);display:flex;align-items:center;justify-content:center';
   /* 예정의 숲 서버도 같은 아이패드에서 같은 방 코드로 함께 실행 */
-  if (!document.getElementById('forestsrv')) { const fr = document.createElement('iframe'); fr.id = 'forestsrv'; fr.src = 'forest/index.html#server' + code; fr.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;border:0;pointer-events:none'; document.body.appendChild(fr); }
+  if (!document.getElementById('forestsrv')) { const fr = document.createElement('iframe'); fr.id = 'forestsrv'; fr.src = 'forest/index.html#server' + code; fr.style.cssText = 'position:fixed;right:12px;bottom:60px;width:300px;height:190px;border:2px solid #4d7a2e;border-radius:10px;z-index:72;background:#18200f'; /* 보이게 둬야 iOS가 숲 서버를 느리게 돌리지 않음 */ document.body.appendChild(fr); }
     /* 숲 서버 상태를 실제로 확인해서 표시, 꺼져 있으면 다시 켜기 */
     setInterval(() => { const el = document.getElementById('fsst'), fr = document.getElementById('forestsrv'); if (!el || !fr) return; let w = null; try { w = fr.contentWindow; } catch (e) { }
       const G = w && w.FENG && w.FENG.G, N = w && w.FNET, on = G && N && (N.mqs || []).some(c => c.connected);

@@ -130,19 +130,27 @@ function onMove(p, m) {
   const dt = Math.max(0.05, (now() - p.lastMv) / 1000); p.lastMv = now();
   const d = Math.hypot(x - p.x, y - p.y);
   // 위치 되돌림 연쇄 방지: 막힌 곳이거나 순간이동 수준일 때만 되돌림 (지연으로 조금 앞선 위치는 받아줌)
-  if (W.hit(x, y) || d > 420) { if (now() - (p.corrT || 0) > 400) { p.corrT = now(); to(p, { t: 'pos', x: p.x, y: p.y }); } return; }
-  if (d > 2 && p.act && p.act.k !== 'fishwait') p.act = null; // 움직이면 파기 취소
+  if ((W.hit(x, y) && d > 40) || d > 420) { if (now() - (p.corrT || 0) > 400) { p.corrT = now(); to(p, { t: 'pos', x: p.x, y: p.y }); } return; }
+  if (d > 14 && p.act && p.act.k !== 'fishwait') p.act = null; // 진짜로 걸어가면 파기 취소 (작은 어긋남은 무시)
   if (d > 6 && p.act && p.act.k === 'fishwait') { p.act = null; to(p, { t: 'fishend' }); }
   p.x = x; p.y = y; p.d = m.d | 0; p.a = m.a === 'w' ? 'w' : 'i';
   for (const [ox, oy] of [[0, 0], [-600, 0], [600, 0], [0, -800], [0, 800]]) { const k = ck(x + ox, y + oy); if (!p.ex.has(k)) p.ex.add(k); } // 화면에 보이는 둘레 구역도 지도에
 }
 // ── 땅파기 ──
 const DIGT = [2600, 2000, 1500, 1000];
+// 파기·채집 요청에 폰 위치를 같이 받아 서버 위치를 먼저 맞춤 (마지막 이동이 늦게 와서 취소되는 일 방지)
+function syncPos(p, m) { const x = +m.px, y = +m.py; if (isFinite(x) && isFinite(y) && Math.hypot(x - p.x, y - p.y) < 260 && !W.hit(x, y)) { p.x = x; p.y = y; p.lastMv = now(); } }
 function onDig(p, m) {
-  if (p.act) return; if (p.en < 1) return msg(p, '기력이 없어요. 뭔가 먹어야 해요', '#ffb4b4');
-  const tx = Math.floor(m.x / T), ty = Math.floor(m.y / T);
-  if (Math.hypot((tx + 0.5) * T - p.x, (ty + 0.5) * T - p.y) > 80) return;
-  const g = W.tileAt(tx, ty); if (g < 0 || g === W.G.WATER) return msg(p, '물에서는 팔 수 없어요', '#ffb4b4');
+  syncPos(p, m);
+  const no = t => { to(p, { t: 'actno' }); return msg(p, t, '#ffb4b4'); };
+  if (p.act && p.act.k === 'fishwait') { p.act = null; to(p, { t: 'fishend' }); }
+  if (p.act && p.act.end && now() > p.act.end + 1500) p.act = null; // 끝난 행동이 남아 막지 않게
+  if (p.act) return to(p, { t: 'act', k: p.act.k, dur: Math.max(200, (p.act.end || now()) - now()) });
+  if (p.en < 1) return no('기력이 없어요. 뭔가 먹어야 해요');
+  let tx = Math.floor(m.x / T), ty = Math.floor(m.y / T);
+  // 폰과 서버 위치가 조금 어긋나도 (인터넷 지연) 내 발밑에서 파게 함
+  if (Math.hypot((tx + 0.5) * T - p.x, (ty + 0.5) * T - p.y) > 90) { tx = Math.floor(p.x / T); ty = Math.floor(p.y / T); }
+  const g = W.tileAt(tx, ty); if (g < 0 || g === W.G.WATER) return no('물에서는 팔 수 없어요');
   const again = G.holes[tx + ',' + ty] > now(); // 판 자리도 또 팔 수 있음 (조금 덜 나옴)
   const lv = D.I[p.eq.shovel || 'shovel1'].lv, dur = DIGT[lv - 1];
   // 근처 흙더미(보물 자리)
@@ -173,9 +181,10 @@ function finishDig(p) {
 // ── 채집 ──
 function findObj(id) { const [cx, cy] = String(id).split('_').map(Number); const c = W.chunk(cx, cy); return c && c.obj.find(o => o.id === id); }
 function onGather(p, m) {
-  if (p.act) return; const o = findObj(m.id); if (!o) return; const g = D.GATHER[o.t]; if (!g) return;
-  if (Math.hypot(o.x - p.x, o.y - p.y) > 95) return msg(p, '조금 더 가까이 가세요', '#ffb4b4');
-  if (G.dep[o.id] > now()) return msg(p, '아직 다시 자라는 중이에요', '#ffb4b4');
+  syncPos(p, m);
+  if (p.act && p.act.end && now() > p.act.end + 1500) p.act = null; if (p.act) return; const o = findObj(m.id); if (!o) return; const g = D.GATHER[o.t]; if (!g) return;
+  if (Math.hypot(o.x - p.x, o.y - p.y) > 130) { to(p, { t: 'actno' }); return msg(p, '조금 더 가까이 가세요', '#ffb4b4'); }
+  if (G.dep[o.id] > now()) { to(p, { t: 'actno' }); return msg(p, '아직 다시 자라는 중이에요', '#ffb4b4'); }
   p.act = { k: 'gather', end: now() + 700, id: o.id }; p.a = 'g'; to(p, { t: 'act', k: 'gather', dur: 700 });
 }
 function finishGather(p) {
@@ -580,7 +589,7 @@ function snapshots(t, night) {
       s.H = Object.keys(G.holes).filter(k => { const [a, b] = k.split(','); return Math.abs(a * T - p.x) < 900 && Math.abs(b * T - p.y) < 1100; });
       s.G = G.drops.filter(nearE).map(d => [d.id, d.it, Math.round(d.x), Math.round(d.y)]);
       s.fx = f.filter(nearE);
-      if (t - (p._tT || 0) > 2000) { p._tT = t; s.TT = tents; }
+      if (t - (p._tT || 0) > 1000) { p._tT = t; s.TT = tents; s.PL = ps.filter(q => q !== p).map(q => [q.id, q.n, Math.round(q.inT ? (G.B.find(b => b.sid === q.inT) || q).x : q.x), Math.round(q.inT ? (G.B.find(b => b.sid === q.inT) || q).y : q.y), q.dead ? 1 : 0]); } // 지도: 멀리 있는 친구 위치
     } else s.fx = [];
     to(p, s);
   }

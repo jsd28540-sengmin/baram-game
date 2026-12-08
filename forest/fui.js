@@ -104,7 +104,7 @@ if (sm) { NET.serverOnly = true; $('login').classList.add('hidden'); const sv = 
 let wl = null; const keepAwake = async () => { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wl = await navigator.wakeLock.request('screen'); } catch (e) { } };
 function serverDash(code) {
   if (window.top === window) { keepAwake(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); }); }
-  const sv = $('srv'); const draw = () => { const G = FENG.G; if (!G) return; const ps = Object.values(G.on); const f = ((Date.now() - G.t0) / 720000) % 1; sv.innerHTML = `<h2 style="margin:0">🌲 예정의 숲 서버</h2><div style="font-size:54px;font-weight:900;letter-spacing:8px;color:#ffe08a">${code}</div><div>이 화면을 켜 두면 친구들이 휴대폰에서 [예정의 숲] → 방 코드 ${code} 로 들어올 수 있어요.</div><div style="margin-top:8px"><a href="../index.html#pick" style="color:#b9f08a">← 게임 선택 (서버 끄기)</a></div><p>${G.day}일째 · ${f >= 0.7 ? '🌙 밤 (좀비 출몰)' : '☀ 낮'} · 접속 ${ps.length}명 · 중계 ${(NET.mqs || []).filter(c => c.connected).length}/${(NET.mqs || []).length} 연결 · 텐트 ${G.B.filter(b => D.I[b.t].tent).length}개</p><div>${ps.map(p => `<div class="kv"><span>${esc(p.n)}</span><span>❤${Math.round(p.hp)} ⚡${Math.round(p.en)}${p.pet ? ' · 펫 ' + esc(p.pet.n) : ''}</span></div>`).join('') || '<i>아직 아무도 없어요</i>'}</div>`; };
+  const sv = $('srv'); if (window.top !== window) { sv.style.padding = '8px'; sv.style.fontSize = '11px'; } const draw = () => { const G = FENG.G; if (!G) return; const ps = Object.values(G.on); const f = ((Date.now() - G.t0) / 720000) % 1; sv.innerHTML = `<h2 style="margin:0">🌲 예정의 숲 서버</h2><div style="font-size:${window.top !== window ? 26 : 54}px;font-weight:900;letter-spacing:6px;color:#ffe08a">${code}</div><div>이 화면을 켜 두면 친구들이 휴대폰에서 [예정의 숲] → 방 코드 ${code} 로 들어올 수 있어요.</div><div style="margin-top:8px"><a href="../index.html#pick" style="color:#b9f08a">← 게임 선택 (서버 끄기)</a></div><p>${G.day}일째 · ${f >= 0.7 ? '🌙 밤 (좀비 출몰)' : '☀ 낮'} · 접속 ${ps.length}명 · 중계 ${(NET.mqs || []).filter(c => c.connected).length}/${(NET.mqs || []).length} 연결 · 텐트 ${G.B.filter(b => D.I[b.t].tent).length}개</p><div>${ps.map(p => `<div class="kv"><span>${esc(p.n)}</span><span>❤${Math.round(p.hp)} ⚡${Math.round(p.en)}${p.pet ? ' · 펫 ' + esc(p.pet.n) : ''}</span></div>`).join('') || '<i>아직 아무도 없어요</i>'}</div>`; };
   draw(); setInterval(draw, 2000);
 }
 // ── 화면 정보 갱신 ──
@@ -136,8 +136,8 @@ const tapB = (el, fn) => { el.addEventListener('touchstart', e => { e.preventDef
 H.action = () => {
   const tg = S.target; if (!tg || S.dead) return;
   switch (tg.k) {
-    case 'dig': if (!S.act) NET.send({ t: 'dig', x: tg.x, y: tg.y }); break;
-    case 'gather': if (!S.act) NET.send({ t: 'gather', id: tg.o.id }); break;
+    case 'dig': if (S.act && !S.act.pend && performance.now() - S.act.t0 > S.act.dur) S.act = null; if (!S.act) { const lv = (D.I[S.eq.shovel || 'shovel1'] || { lv: 1 }).lv; S.act = { k: 'dig', t0: performance.now(), dur: [2600, 2000, 1500, 1000][lv - 1], pend: 1 }; NET.send({ t: 'dig', x: tg.x, y: tg.y, px: S.x, py: S.y }); pendCheck(); } break;
+    case 'gather': if (S.act && !S.act.pend && performance.now() - S.act.t0 > S.act.dur) S.act = null; if (!S.act) { S.act = { k: 'gather', t0: performance.now(), dur: 700, pend: 1 }; NET.send({ t: 'gather', id: tg.o.id, px: S.x, py: S.y }); pendCheck(); } break;
     case 'fish': NET.send({ t: 'cast' }); break;
     case 'hook': NET.send({ t: 'hook' }); S.act = null; break;
     case 'hookwait': NET.send({ t: 'hook' }); S.act = null; break;
@@ -151,6 +151,8 @@ H.action = () => {
     case 'furn': furnSel = tg.i; if (D.I[tg.f[0]].store || tg.f[0] === 'dresser') open('stash'); else if (tg.f[0] === 'stove') open('craft'); else NET.send({ t: 'tact', i: tg.i }); break;
   }
 };
+// 누르자마자 게이지가 차오르고, 서버 대답이 4초 넘게 없으면 알려줌
+const pendCheck = () => { const a = S.act; setTimeout(() => { if (S.act === a && a && a.pend) { S.act = null; H.toast('서버 응답이 늦어요. 인터넷 연결을 확인해 주세요', '#ffb4b4'); } }, 4000); };
 H.attack = () => { if (S.inT || S.dead) return; H.atk(); NET.send({ t: 'atk' }); };
 tapB($('bAct'), H.action); tapB($('bAtk'), H.attack);
 tapB($('bEat'), () => { const f = bestFood(); if (!f) { H.toast('먹을 것이 없어요. 열매를 채집하거나 요리해 보세요', '#ffb4b4'); return; } NET.send({ t: 'use', it: f }); });
@@ -181,7 +183,7 @@ H.tapRoom = (sx, sy) => {
 H.tapWorld = (sx, sy) => {
   if (S.inT) return; const [wx, wy] = H.toWorld(sx, sy);
   for (const p of S.P.values()) if (p.i !== S.id && Math.abs(p.rx - wx) < 26 && wy < p.ry + 8 && wy > p.ry - 90) { tradeTo = p; open('player'); return; }
-  for (const b of S.B) if (wx > b.tx * T - 10 && wx < (b.tx + b.w) * T + 10 && wy > b.y - 140 && wy < b.y + 10) { bSel = b; open('build'); return; }
+  for (const b of S.B) if (wx > b.tx * T - 10 && wx < (b.tx + b.w) * T + 10 && wy > b.y - 140 && wy < b.y + 10) { bSel = b; open(b.t === 'workbench' && Math.hypot(b.x - S.x, b.y - S.y) < 190 ? 'craft' : 'build'); return; } // 작업대는 누구 것이든 같이 씀
 };
 // ── 창 ──
 let craftWant = null, pnK = null, bagSel = null, bagTab = '전체', craftTab = '캠프', feedAt = null, furnSel = null, tradeTo = null, bSel = null, trade = null, mapZ = 1, petConfirm = 0;
@@ -297,7 +299,7 @@ const TC = ['#5d9a3a', '#b08a52', '#4f8a34', '#3b6a2a', '#3f8fc0', '#d9c48a', '#
 const mapCache = new Map();
 function chunkImg(cx, cy) { const k = cx * 1000 + cy; let c = mapCache.get(k); if (c) return c; const ch = W.chunk(cx, cy); c = document.createElement('canvas'); c.width = W.CW; c.height = W.CH; const x = c.getContext('2d'); const im = x.createImageData(W.CW, W.CH); for (let i = 0; i < W.CW * W.CH; i++) { let col = TC[ch.ty[i]]; if (ch.bl[i] && ch.ty[i] !== 4) col = '#2c4a20'; const v = parseInt(col.slice(1), 16); im.data[i * 4] = v >> 16; im.data[i * 4 + 1] = (v >> 8) & 255; im.data[i * 4 + 2] = v & 255; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); mapCache.set(k, c); return c; }
 function rMap() {
-  body('🗺 지도', `<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center"><button class="btn sm" id="mz1">－</button><button class="btn sm" id="mz2">＋</button><span style="font-size:12px;color:var(--tx2)">가 본 곳만 보여요 · ${ic('u_tent', 18)} 텐트 · <span style="color:#ffe04a">●</span> 나 · <span style="color:#7ad0ff">●</span> 친구</span></div><canvas id="mapc" style="width:100%;border-radius:8px;background:#16220f;touch-action:none"></canvas>`);
+  body('🗺 지도', `<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center"><button class="btn sm" id="mz1">－</button><button class="btn sm" id="mz2">＋</button><span style="font-size:12px;color:var(--tx2)">가 본 곳만 보여요 · ${ic('u_tent', 18)} 텐트 · <span style="color:#ffe04a">●</span> 나 · <span style="color:#7ad0ff">●</span> 친구(멀리 있어도 보여요)</span></div><canvas id="mapc" style="width:100%;border-radius:8px;background:#16220f;touch-action:none"></canvas>`);
   const c = $('mapc'), wpx = c.clientWidth || 340, hpx = Math.min(innerHeight * 0.62, wpx * 1.25);
   const dpr = Math.min(2, devicePixelRatio || 1); c.width = wpx * dpr; c.height = hpx * dpr; c.style.height = hpx + 'px';
   const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
@@ -307,8 +309,13 @@ function rMap() {
   for (const [cx, cy] of ex) { const px = ox + cx * W.CW * sc, py = oy + cy * W.CH * sc; if (px > c.width || py > c.height || px + W.CW * sc < 0 || py + W.CH * sc < 0) continue; x.drawImage(chunkImg(cx, cy), px, py, W.CW * sc, W.CH * sc); }
   const pt = (wx, wy) => [ox + wx / T * sc, oy + wy / T * sc];
   for (const tt of S.tents) { const [px, py] = pt(tt[0], tt[1]); const s = 22 * dpr; const r = FSPR.u_tent; if (r) x.drawImage(H.IMG, r[0], r[1], r[2], r[3], px - s / 2, py - s, s, s * r[3] / r[2]); if (tt[4] === S.home) { x.fillStyle = '#fff3c4'; x.font = `800 ${10 * dpr}px sans-serif`; x.textAlign = 'center'; x.fillText('우리 집', px, py + 11 * dpr); } }
-  for (const p of S.P.values()) if (p.i !== S.id) { const [px, py] = pt(p.rx, p.ry); x.fillStyle = '#7ad0ff'; x.beginPath(); x.arc(px, py, 4 * dpr, 0, 6.283); x.fill(); }
+  // 친구 위치 (멀리 있어도 모두) + 이름, 화면 밖이면 가장자리에 화살표
+  x.font = `800 ${11 * dpr}px Pretendard, sans-serif`; x.textAlign = 'center';
+  for (const [id, n, wx, wy, dead] of (S.PL || [])) { let [px, py] = pt(wx, wy); const m = 14 * dpr, out = px < m || py < m || px > c.width - m || py > c.height - m; px = Math.max(m, Math.min(c.width - m, px)); py = Math.max(m, Math.min(c.height - m, py));
+    x.fillStyle = dead ? '#999' : '#7ad0ff'; x.strokeStyle = '#000'; x.lineWidth = 2 * dpr; x.beginPath(); x.arc(px, py, 5 * dpr, 0, 6.283); x.fill(); x.stroke();
+    const dist = Math.round(Math.hypot(wx - S.x, wy - S.y) / T); const lbl = `${n}${out ? ' ' + dist + '칸' : ''}`; x.textAlign = px > c.width * 0.8 ? 'right' : px < c.width * 0.2 ? 'left' : 'center'; x.lineWidth = 3 * dpr; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(lbl, px, py - 8 * dpr); x.fillStyle = '#d8f0ff'; x.fillText(lbl, px, py - 8 * dpr); }
   const [mx, my] = pt(S.x, S.y); x.fillStyle = '#ffe04a'; x.strokeStyle = '#000'; x.lineWidth = 2 * dpr; x.beginPath(); x.arc(mx, my, 5 * dpr, 0, 6.283); x.fill(); x.stroke();
+  clearTimeout(H._mapT); H._mapT = setTimeout(() => { if (pnK === 'map') render(); }, 1000); // 1초마다 위치 갱신
   $('mz1').onclick = () => { mapZ = Math.max(0.35, mapZ / 1.5); render(); }; $('mz2').onclick = () => { mapZ = Math.min(4, mapZ * 1.5); render(); };
 }
 function rMenu() {
@@ -359,8 +366,9 @@ function rFurn() {
 }
 function rBuild() {
   const b = bSel; if (!b) return close(); const d = D.I[b.t], mine = b.own === S.n;
-  body(`${ic('i_' + b.t, 26)} ${esc(d.n)}`, `<div class="ds" style="color:var(--tx2)">${esc(b.own)}님이 지었어요 · ${descOf(b.t)}</div><div class="row" style="flex-wrap:wrap">${d.tent ? `<button class="btn pri" id="bhome">${S.home === b.i ? '✔ 우리 집' : '우리 집으로 정하기'}</button>` : ''}${mine ? `<button class="btn red" id="bun">거두기</button>` : ''}</div>`);
+  body(`${ic('i_' + b.t, 26)} ${esc(d.n)}`, `<div class="ds" style="color:var(--tx2)">${esc(b.own)}님이 지었어요 · ${descOf(b.t)}${b.t === 'workbench' || b.t === 'campfire' || b.t === 'garden' ? ' · 누구나 같이 쓸 수 있어요' : ''}</div><div class="row" style="flex-wrap:wrap">${b.t === 'workbench' ? `<button class="btn pri" id="bcraft">🔨 제작하기</button>` : ''}${d.tent ? `<button class="btn pri" id="bhome">${S.home === b.i ? '✔ 우리 집' : '우리 집으로 정하기'}</button>` : ''}${mine ? `<button class="btn red" id="bun">거두기</button>` : ''}</div>`);
   if ($('bhome')) $('bhome').onclick = () => NET.send({ t: 'home', sid: b.i });
+  if ($('bcraft')) $('bcraft').onclick = () => { if (Math.hypot(b.x - S.x, b.y - S.y) > 190) return H.toast('작업대 가까이 가세요', '#ffb4b4'); open('craft'); };
   if ($('bun')) $('bun').onclick = () => { NET.send({ t: 'unbuild', sid: b.i }); close(); };
 }
 function rPlayer() { const p = tradeTo; if (!p) return close(); body(esc(p.n), `<div class="row"><button class="btn pri" id="trq">물건 거래 신청</button></div>`); $('trq').onclick = () => { NET.send({ t: 'treq', to: p.i }); close(); }; }
@@ -385,5 +393,5 @@ function rTrade() {
   $('pnb').querySelectorAll('[data-rm]').forEach(e => e.onclick = () => { const o = offer[+e.dataset.rm]; o[1]--; if (o[1] <= 0) offer.splice(+e.dataset.rm, 1); push(); });
   $('tok').onclick = () => NET.send({ t: 'tok' }); $('tcan').onclick = () => { NET.send({ t: 'tcancel' }); };
 }
-if (window.FV) setInterval(() => { fetch('index.html?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/window\.FV="(\d+)"/); if (!m || m[1] === window.FV) return; if (NET.serverOnly) return; if (!S.ready) return location.reload(); if (!document.getElementById('newver')) { const d = document.createElement('div'); d.id = 'newver'; d.className = 'tm'; d.style.cssText = 'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:80;background:#3d7a1e;cursor:pointer;animation:none;pointer-events:auto'; d.textContent = '새 버전이 있어요 — 눌러서 적용'; d.onclick = () => { try { FENG.G && FENG.saveAll(); } catch (e) { } location.reload(); }; document.body.appendChild(d); } }).catch(() => { }); }, 60000);
+if (window.FV) setInterval(() => { fetch('index.html?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/window\.FV="(\d+)"/); if (!m || m[1] === window.FV) return; if (NET.serverOnly) { try { if (!Object.keys(FENG.G.on).length) { FENG.saveAll(); setTimeout(() => location.reload(), 800); } } catch (e) { } return; } if (!S.ready) return location.reload(); if (!document.getElementById('newver')) { const d = document.createElement('div'); d.id = 'newver'; d.className = 'tm'; d.style.cssText = 'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:80;background:#3d7a1e;cursor:pointer;animation:none;pointer-events:auto'; d.textContent = '새 버전이 있어요 — 눌러서 적용'; d.onclick = () => { try { FENG.G && FENG.saveAll(); } catch (e) { } location.reload(); }; document.body.appendChild(d); } }).catch(() => { }); }, 60000);
 })();

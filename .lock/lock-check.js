@@ -195,6 +195,13 @@ must('ui.js', '휴대폰: 게임 카드 아래에 바로 [이어하기]', '게�
 must('forest/fui.js', "location.hash === '#cont'", '숲: 게임 선택의 이어하기로 바로 입장');
 must('forest/fui.js', '완성! 놓을 자리를 고르고', '숲: 시설 만들면 바로 놓기 화면');
 must('forest/fui.js', '재료가 부족해요: ${miss}', '숲: 제작 실패 이유 안내');
+must('forest/fengine.js', '폰과 서버 위치가 조금 어긋나도', '숲: 지연 있어도 땅파기 됨');
+must('forest/fui.js', '누르자마자 게이지가 차오르고', '숲: 땅파기 게이지 즉시 표시');
+must('forest/fengine.js', '지도: 멀리 있는 친구 위치', '숲: 지도에서 모든 플레이어 위치');
+must('forest/fgame.js', '파기·채집 중에는 조이스틱에 손가락이 남아 있어도', '숲: 조이스틱 잡은 채 파도 취소 안 됨');
+must('forest/fengine.js', 'function syncPos(p, m)', '숲: 파기 요청에 위치 같이 보냄');
+must('ui.js', '보이게 둬야 iOS가 숲 서버를 느리게 돌리지 않음', '아이패드: 숲 서버 창 보이게(느려짐 방지)');
+must('forest/fnet.js', '시계 차이와 상관없이', '숲: 시계 차이 무관한 서버 신호 판정');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');
