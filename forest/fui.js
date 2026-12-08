@@ -238,7 +238,7 @@ function rCraft() {
   B.querySelectorAll('[data-tab]').forEach(e => e.onclick = () => { craftTab = e.dataset.tab; render(); $('pnb').scrollTop = 0; });
   B.querySelectorAll('[data-r]').forEach(e => e.onclick = () => NET.send({ t: 'craft', r: +e.dataset.r, q: +e.dataset.q }));
 }
-function petPreview(sp, st) { setTimeout(() => { const c = $('petc'); if (!c) return; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); const baby = st < 2; H.spr(x, `${sp}${baby ? 'B' : ''}_d`, c.width / 2, c.height - 8, [1.6, 1.9, 1.15, 1.35][st]); }, 0); }
+function petPreview(sp, st) { setTimeout(() => { const c = $('petc'); if (!c) return; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); const baby = st < 2; H.spr(x, `${sp}${baby ? 'B' : ''}_d`, c.width / 2, c.height - 8, Math.min(2.2, FPETSC(sp, st) * 1.6)); }, 0); }
 function rPet() {
   const p = S.pet;
   if (!p) { body(`${ic('u_paw', 26)} 펫`, `<div class="det"><div class="nm">아직 펫이 없어요</div><div class="ds">작업대에서 <b>펫 먹이</b>를 만들어 동물 가까이 가서 [먹이 주기]를 누르면 50% 확률로 친구가 돼요.<br>펫은 한 마리만 키울 수 있고, 새 펫을 들이면 지금 펫은 숲으로 떠나요.<br>펫은 주인을 따라다니며 좀비·사나운 동물과 같이 싸우고, 펫 먹이를 먹으면 아기 → 어린이 → 청년 → 어른으로 자라며 강해져요.</div></div><div class="grid" style="margin-top:8px">${Object.keys(D.ANI).map(k => `<div class="sl" style="flex-direction:column">${ic(k + '_d', 40)}<small style="font-size:10px">${D.ANI[k].n}</small></div>`).join('')}</div>`); return; }

@@ -19,6 +19,9 @@ function spr(c, k, x, y, s, o) {
   if (o.a != null) c.globalAlpha = 1;
 }
 const sprH = (k, s) => SP[k] ? SP[k][5] * (s || 1) : 80;
+// 펫 크기: 아기 다람쥐처럼 작은 그림도 멀리 보는 화면에서 잘 보이게 최소 키 보장
+const petScale = (sp, st) => { const base = [1, 1.2, 0.82, 1][st] || 1, h = sprH(`${sp}${st < 2 ? 'B' : ''}_d`, 1); return Math.max(base, [40, 46, 52, 58][st] / h); };
+window.FPETSC = petScale;
 // HTML 아이콘 (그림 묶음에서 잘라 보여주기)
 const ICC = {};
 function iconURL(k) { // 그림 하나만 정사각 캔버스에 그려서 (옆 그림이 비치지 않게)
@@ -307,7 +310,7 @@ function frame() {
   for (const p of S.P.values()) {
     const mine = p.i === S.id, x = mine ? S.x : p.rx, y = mine ? S.y : p.ry, pp = mine ? Object.assign({}, p, { d: S.d, a: S.a }) : p;
     L.push({ y, f: () => { drawPlayer(ctx, pp, x, y, mine); const hh = 90; bar(ctx, x, y - hh - 6, 40, p.hp / p.hpM, mine ? '#ff6a55' : '#ff6a55'); label(ctx, p.n, x, y - hh - 11, mine ? '#fff3c4' : '#d8f0ff', 12); if (p.say && t - p.sayT < 4500) { label(ctx, p.say, x, y - hh - 28, '#fff', 13); } } });
-    if (p.pet) { const pt = p.pet, px = p._px != null ? p._px : pt.x, py = p._py != null ? p._py : pt.y, baby = pt.st < 2, s = [1, 1.2, 0.82, 1.0][pt.st];
+    if (p.pet) { const pt = p.pet, px = p._px != null ? p._px : pt.x, py = p._py != null ? p._py : pt.y, baby = pt.st < 2, s = petScale(pt.sp, pt.st);
       L.push({ y: py, f: () => { if (pt.st === 3) { ctx.fillStyle = 'rgba(255,230,120,.25)'; ctx.beginPath(); ctx.ellipse(px, py - 2, 28, 9, 0, 0, 6.283); ctx.fill(); } drawAnimal(ctx, pt.sp, baby, pt.d, px, py, pt.mv, s); const hh = sprH(pt.sp + (baby ? 'B' : '') + '_d', s); label(ctx, '♥ ' + pt.n, px, py - hh - 4, '#ffc8e8', 11); if (pt.hp < pt.hpM) bar(ctx, px, py - hh - 2, 30, pt.hp / pt.hpM, '#ff9ed8'); } }); }
   }
   L.sort((a, b) => a.y - b.y); for (const o of L) o.f();
@@ -331,7 +334,10 @@ function frame() {
 function drawObj(o, t) {
   const P = W.PROP[o.t]; let s = P.s, a = 1;
   // 나무·절벽 뒤에 내가 있으면 반투명
-  if ((P.tree || o.t.startsWith('cliff')) && S.y < o.y - 4 && S.y > o.y - (P.tree ? 190 : 150) && Math.abs(S.x - o.x) < (P.tree ? 78 : 96)) a = 0.5;
+  if (P.tree || o.t.startsWith('cliff')) { const hgt = P.tree ? 190 : 150, wd = P.tree ? 78 : 96;
+    const behind = (x, y) => y < o.y - 4 && y > o.y - hgt && Math.abs(x - o.x) < wd;
+    if (behind(S.x, S.y)) a = 0.42; // 나무 뒤의 나·좀비·친구가 가려지지 않게
+    else { for (const z of S.Z.values()) if (behind(z.rx, z.ry)) { a = 0.55; break; } if (a === 1) for (const q of S.P.values()) if (q.i !== S.id && behind(q.rx, q.ry)) { a = 0.55; break; } } }
   const dep = S.dep.has(o.id) && D.GATHER[o.t];
   let rot = 0; if (P.tree) rot = Math.sin(t / 1500 + o.x * 0.01) * 0.008;
   if (o.t === 'tgrass' || o.t === 'reed' || o.t === 'flowers') rot = Math.sin(t / 900 + o.x * 0.05) * 0.04;
@@ -358,14 +364,15 @@ function drawFx(t) {
 }
 // 밤 어둠 + 불빛
 const LC = document.createElement('canvas'), lx = LC.getContext('2d');
-function darkness() { const f = S.tm, n0 = S.NIGHT0; if (f >= n0 + 0.03 && f < 0.97) return 0.74; if (f >= n0 - 0.05 && f < n0 + 0.03) return (f - (n0 - 0.05)) / 0.08 * 0.74; if (f >= 0.97) return (1 - f) / 0.03 * 0.74; return 0; }
+function darkness() { const f = S.tm, n0 = S.NIGHT0; const M = 0.6; if (f >= n0 + 0.03 && f < 0.97) return M; if (f >= n0 - 0.05 && f < n0 + 0.03) return (f - (n0 - 0.05)) / 0.08 * M; if (f >= 0.97) return (1 - f) / 0.03 * M; return 0; }
 function drawNight(t, vx0, vy0) {
   const dk = darkness(); if (dk <= 0.01) return;
   const sc = 0.5, w = Math.ceil(VW * sc), h = Math.ceil(VH * sc); if (LC.width !== w || LC.height !== h) { LC.width = w; LC.height = h; }
   lx.globalCompositeOperation = 'source-over'; lx.clearRect(0, 0, w, h); lx.fillStyle = `rgba(10,16,42,${dk})`; lx.fillRect(0, 0, w, h);
   lx.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, a) => { const [sx, sy] = toScreen(x, y); const X = sx * sc, Y = sy * sc, R = r * Z * sc; const g = lx.createRadialGradient(X, Y, R * 0.15, X, Y, R); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(X - R, Y - R, R * 2, R * 2); };
-  hole(S.x, S.y - 40, 170, 0.9);
+  hole(S.x, S.y - 40, 230, 0.92);
+  for (const z of S.Z.values()) hole(z.rx, z.ry - 40, z.z === 'zk' ? 110 : 70, 0.55); // 밤에도 좀비가 보이게
   for (const p of S.P.values()) if (p.i !== S.id) hole(p.rx, p.ry - 40, 120, 0.7);
   for (const b of S.B) { const L = D.I[b.t].light; if (L) hole(b.x, b.y - 30, L * (b.t === 'campfire' ? 1 + Math.sin(t / 120) * 0.04 : 1), 0.95); }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(LC, 0, 0, cv.width, cv.height);
@@ -422,7 +429,7 @@ function drawRoom(t) {
   for (const p of S.P.values()) { const mine = p.i === S.id, x = mine && !p.sl ? S.ix : p.rx, y = mine && !p.sl ? S.iy : p.ry; const pp = mine ? Object.assign({}, p, { d: S.d, a: S.a }) : p;
     if (p.sl) { L.push({ y: y + 12, f: () => { spr(ctx, `${p.g}_d0`, x + 4, y - 14, 0.78, { rot: -1.5 }); const z = (t / 600) % 3; label(ctx, 'Z'.repeat(1 + Math.floor(z)), x + 30, y - 50 - z * 6, '#cfe8ff', 14); } }); continue; }
     L.push({ y, f: () => { drawPlayer(ctx, pp, x, y, mine); label(ctx, p.n, x, y - 98, mine ? '#fff3c4' : '#d8f0ff', 12); } }); }
-  if (S.pet && !S.pet.down) { const baby = S.pet.st < 2, s = [1, 1.2, 0.82, 1][S.pet.st]; const px = S.ix - 40, py = S.iy + 4; L.push({ y: py, f: () => drawAnimal(ctx, S.pet.sp, baby, S.d, px, py, S.a === 'w', s) }); }
+  if (S.pet && !S.pet.down) { const baby = S.pet.st < 2, s = petScale(S.pet.sp, S.pet.st); const px = S.ix - 40, py = S.iy + 4; L.push({ y: py, f: () => drawAnimal(ctx, S.pet.sp, baby, S.d, px, py, S.a === 'w', s) }); }
   L.sort((a, b) => a.y - b.y); L.forEach(o => o.f());
   // 가까운 가구 표시
   S.target = null; let bd = 70;

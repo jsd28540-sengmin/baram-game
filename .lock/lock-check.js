@@ -172,6 +172,9 @@ must('ui.js', "document.getElementById('gpServer').onclick", '게임 선택 화�
 must('forest/fengine.js', '같은 이름은 처음 만든 기기만 들어올 수 있음', '숲: 같은 이름 가로채기 방지');
 must('forest/fui.js', '입장 확인(welcome)이 올 때까지 첫 화면을 유지', '숲: 입장 실패 시 첫 화면에서 바로 고치기');
 must('forest/fui.js', '이어하기 기록은 실제로 들어간 뒤에만', '숲: 실패한 이름이 이어하기에 남지 않게');
+must('forest/fgame.js', 'const petScale = (sp, st)', '숲: 작은 펫도 잘 보이게 최소 크기');
+must('forest/fgame.js', '나무 뒤의 나·좀비·친구가 가려지지 않게', '숲: 나무 뒤 사람·좀비 반투명');
+must('forest/fgame.js', '밤에도 좀비가 보이게', '숲: 밤 좀비 보이기');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

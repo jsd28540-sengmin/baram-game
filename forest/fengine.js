@@ -64,7 +64,7 @@ function login(c, m) {
   const [sx, sy] = W.spawnPoint();
   const p = { key: (s && s.key) || key, id: nid++, n, c, g: s ? s.g : (m.g === 'f' ? 'f' : 'm'), x: s ? s.x : sx + rnd(-30, 30), y: s ? s.y : sy, d: 0, a: 'i', hp: s ? s.hp : 100, en: s ? s.en : 100,
     inv: s ? s.inv : [], eq: s ? s.eq : { shovel: 'shovel1' }, ex: new Set(s && s.ex || []), home: s && s.home || null, act: null, lastMv: now(), atkT: 0, hitT: 0, dead: 0, inT: null, dirty: 1 };
-  if (!s) { p.inv.push(['apple', 3], ['worm', 2]); }
+  if (!s) { p.inv.push(['apple', 3], ['worm', 2], ['plank', 3]); }
   if (!p.eq.shovel) p.eq.shovel = 'shovel1';
   if (p.hp <= 0) p.hp = 60; [p.x, p.y] = W.unstick(p.x, p.y);
   if (s && s.pet) p.pet = mkPet(p, s.pet.sp, s.pet.n, s.pet.xp);
