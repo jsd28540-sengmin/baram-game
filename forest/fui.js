@@ -208,6 +208,8 @@ H.tapRoom = (sx, sy) => {
 };
 H.tapWorld = (sx, sy) => {
   if (S.inT) return; const [wx, wy] = H.toWorld(sx, sy);
+  // 동물을 누르면 그 자리에 [먹이 주기]·[사냥하기] 버튼
+  for (const a of S.A.values()) { const hh = FSPR[a.sp + '_d'] ? FSPR[a.sp + '_d'][5] : 60; if (Math.abs(a.rx - wx) < 40 && wy < a.ry + 14 && wy > a.ry - hh - 14) { animalPop(sx, sy, a); return; } }
   for (const p of S.P.values()) if (p.i !== S.id && Math.abs(p.rx - wx) < 26 && wy < p.ry + 8 && wy > p.ry - 90) { tradeTo = p; open('player'); return; }
   for (const b of S.B) if (wx > b.tx * T - 10 && wx < (b.tx + b.w) * T + 10 && wy > b.y - 170 && wy < b.y + 14) { bSel = b; if (D.I[b.t].tent && Math.hypot(b.x - S.x, b.y - S.y) < 190) { NET.send({ t: 'enter', sid: b.i }); return; } if (b.t === 'stbox' && Math.hypot(b.x - S.x, b.y - S.y) < 170) { boxMode = b.i; NET.send({ t: 'bopen', sid: b.i }); return; } open(b.t === 'workbench' && Math.hypot(b.x - S.x, b.y - S.y) < 190 ? 'craft' : 'build'); return; } // 작업대는 누구 것이든 같이 씀
 };
@@ -249,6 +251,23 @@ function rBag() {
   B.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { const i = +e.dataset.i; if (!S.inv[i]) return; bagSel = i; B.querySelectorAll('.sl.on,.eqs.on').forEach(x => x.classList.remove('on')); e.classList.add('on'); itemPop(e, S.inv[i][0], null, S.inv[i][1]); });
   B.querySelectorAll('[data-eq]').forEach(e => e.onclick = () => { const k = e.dataset.eq; if (!S.eq[k]) return; bagSel = 'eq:' + k; B.querySelectorAll('.sl.on,.eqs.on').forEach(x => x.classList.remove('on')); e.classList.add('on'); itemPop(e, S.eq[k], k, 1); });
   if (bagSel != null && !$('ipop')) { const el = typeof bagSel === 'number' ? B.querySelector(`[data-i="${bagSel}"]`) : B.querySelector(`[data-eq="${bagSel.slice(3)}"]`); if (el) el.classList.add('on'); }
+}
+// 동물 누르면 뜨는 버튼
+function animalPop(sx, sy, a) {
+  closePop(); const A = D.ANI[a.sp], far = Math.hypot(a.rx - S.x, a.ry - S.y) > 110;
+  const pf = S.inv.filter(x => D.I[x[0]].k === 'pfood');
+  const p = document.createElement('div'); p.id = 'ipop';
+  p.style.cssText = 'position:fixed;z-index:30;width:min(78vw,270px);padding:10px;border-radius:12px;background:#2e2216;border:2px solid #ff9ed8;box-shadow:0 10px 30px rgba(0,0,0,.65)';
+  p.innerHTML = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">${ic(a.sp + '_d', 40)}<div><div style="font-weight:900;font-size:15px;color:#ffd6f0">${A.n}</div><div style="font-size:11px;color:var(--tx2)">${A.carn ? '사나운 동물 · 공격하면 반격해요' : '순한 동물'} · 먹이를 주면 50% 확률로 펫${S.pet ? ` (지금 펫 ${esc(S.pet.n)}은 떠나요)` : ''}</div></div></div>
+    ${far ? `<div style="font-size:11px;color:#ffb4a8;margin-bottom:6px">💡 조금 더 가까이 가야 먹이를 줄 수 있어요</div>` : ''}
+    <div style="display:flex;flex-direction:column;gap:5px">${pf.length ? pf.map(x => `<button class="btn pri" data-af="${x[0]}" style="width:100%;height:40px;justify-content:flex-start">${ic('i_' + x[0], 26)} ${esc(nm(x[0]))} 주기 <small style="margin-left:auto;opacity:.8">${x[1]}개</small></button>`).join('') : `<div style="font-size:12px;color:#d2bf9f">펫 먹이가 없어요. 작업대 [펫 먹이] 탭에서 만들어요.</div><button class="btn" data-ago="craft" style="width:100%;height:38px">🔨 펫 먹이 만들러 가기</button>`}
+    <button class="btn red" data-ago="atk" style="width:100%;height:38px">⚔ 사냥하기</button></div>`;
+  document.body.appendChild(p);
+  const pw = p.offsetWidth, ph = p.offsetHeight; p.style.left = Math.max(8, Math.min(innerWidth - pw - 8, sx - pw / 2)) + 'px'; p.style.top = Math.max(8, Math.min(innerHeight - ph - 8, sy - ph - 20)) + 'px';
+  const tap = (b, fn) => { let d = false; const go = e => { e.preventDefault(); e.stopPropagation(); if (d) return; d = true; closePop(); fn(); }; b.addEventListener('touchend', go, { passive: false }); b.addEventListener('click', go); };
+  p.querySelectorAll('[data-af]').forEach(b => tap(b, () => { const cur = S.A.get(a.i); if (!cur) return H.toast('동물이 사라졌어요', '#ffb4b4'); if (Math.hypot(cur.rx - S.x, cur.ry - S.y) > 120) return H.toast('동물 가까이 가서 주세요', '#ffb4b4'); NET.send({ t: 'feed', aid: a.i, it: b.dataset.af }); }));
+  p.querySelectorAll('[data-ago]').forEach(b => tap(b, () => { if (b.dataset.ago === 'craft') { craftTab = '펫 먹이'; open('craft'); } else { const cur = S.A.get(a.i) || a; S.d = Math.abs(cur.rx - S.x) > Math.abs(cur.ry - S.y) ? (cur.rx < S.x ? 1 : 2) : (cur.ry < S.y ? 3 : 0); NET.send({ t: 'mv', x: S.x, y: S.y, d: S.d, a: 'i' }); H.attack(); } }));
+  setTimeout(() => { const off = e => { if (!p.isConnected) return removeEventListener('pointerdown', off, true); if (!p.contains(e.target)) { closePop(); removeEventListener('pointerdown', off, true); } }; addEventListener('pointerdown', off, true); }, 0);
 }
 // 아이템 누르면 그 옆에 뜨는 행동 버튼 (아이템 종류에 따라 다름)
 function closePop() { const p = $('ipop'); if (p) p.remove(); }
