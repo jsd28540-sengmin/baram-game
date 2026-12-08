@@ -1,0 +1,207 @@
+// 예정의 숲: 아이템 · 레시피 · 드랍표 (방장과 손님이 같이 씀)
+(function () {
+const I = {};
+// k: 종류  e: 기력 회복  h: 체력 회복  atk/def/slot/lv
+const add = (k, list) => list.forEach(a => { const [id, n, o] = a; I[id] = Object.assign({ id, n, k }, o || {}); });
+add('forage', [['apple', '사과', { e: 8 }], ['berry', '산딸기', { e: 4 }], ['blueberry', '블루베리', { e: 4 }], ['acorn', '도토리', { e: 2 }], ['chestnut', '밤', { e: 3 }], ['pinenut', '잣', { e: 3 }], ['mushroom', '버섯', { e: 3 }], ['herb', '약초', { h: 6 }], ['honey', '벌꿀', { e: 10 }]]);
+add('mat', [['worm', '지렁이'], ['seed', '씨앗 주머니'], ['cloth', '텐트 천'], ['rope', '밧줄'], ['cotton', '목화솜'], ['plank', '나뭇조각'], ['stone', '돌멩이'], ['scrap', '고철 조각'], ['nails', '못'],
+  ['jar', '유리병'], ['flint', '부싯돌'], ['leather', '가죽'], ['feather', '깃털'], ['bone', '뼈'], ['clay', '진흙'], ['candle', '양초'], ['lampkit', '랜턴'], ['crystal', '수정'],
+  ['salt', '소금'], ['hide', '털가죽'], ['zcloth', '좀비 누더기', { z: 1 }], ['ztooth', '좀비 이빨', { z: 1 }], ['ooze', '좀비 점액', { z: 1 }], ['zbone', '저주받은 뼈', { z: 2 }], ['dcrystal', '어둠의 수정', { z: 3 }], ['crownpiece', '왕관 조각', { z: 4 }]]);
+add('veg', [['carrot', '당근', { e: 5 }], ['potato', '감자', { e: 4 }], ['corn', '옥수수', { e: 5 }], ['pumpkin', '호박', { e: 6 }], ['wheat', '밀'], ['tomato', '토마토', { e: 5 }], ['onion', '양파', { e: 2 }], ['egg', '새알', { e: 4 }]]);
+add('raw', [['meat', '생고기', { e: 3 }], ['fillet', '생선살', { e: 3 }]]);
+add('food', [['jam', '산딸기 잼', { e: 40 }], ['fruitstick', '과일 꼬치', { e: 25 }], ['roastmush', '버섯 구이', { e: 18 }], ['mushsoup', '버섯 수프', { e: 35, h: 8 }], ['bakedapple', '구운 사과', { e: 28 }], ['honeytoast', '꿀 토스트', { e: 45 }],
+  ['porridge', '도토리 죽', { e: 30 }], ['roastchest', '군밤', { e: 22 }], ['salad', '숲 샐러드', { e: 30, h: 12 }], ['grillfish', '생선 구이', { e: 32, h: 6 }], ['fishstew', '생선 찌개', { e: 55, h: 15 }], ['smokefish', '훈제 생선', { e: 42 }],
+  ['meatstick', '고기 꼬치', { e: 32 }], ['roastmeat', '통고기 구이', { e: 55, h: 10 }], ['meatstew', '고기 스튜', { e: 70, h: 20 }], ['bakedpotato', '버터 감자', { e: 30 }], ['cornsoup', '옥수수 수프', { e: 40 }], ['pumpkinsoup', '호박 수프', { e: 45, h: 8 }],
+  ['bpie', '블루베리 파이', { e: 60 }], ['apie', '사과 파이', { e: 60 }], ['honeycake', '꿀 케이크', { e: 70, h: 10 }], ['nutcookie', '견과 쿠키', { e: 40 }], ['herbtea', '약초 차', { e: 10, h: 30 }], ['honeytea', '꿀 차', { e: 22, h: 40 }],
+  ['smores', '모닥불 스모어', { e: 38 }], ['fishfeast', '황금 생선 요리', { e: 100, h: 60, buff: 1 }], ['legstew', '전설의 숲 스튜', { e: 100, h: 100, buff: 1 }], ['tonic', '숲의 물약', { h: 80 }]]);
+add('pfood', [['pf_berry', '열매 사료', { xp: 10 }], ['pf_carrot', '당근 간식', { xp: 10 }], ['pf_nut', '견과 사료', { xp: 12 }], ['pf_jerky', '육포 간식', { xp: 20 }], ['pf_fish', '생선 간식', { xp: 20 }], ['pf_biscuit', '꿀 비스킷', { xp: 25 }],
+  ['pf_grow', '성장 사료', { xp: 70 }], ['pf_feast', '펫 만찬', { xp: 50 }], ['pf_gold', '황금 뼈 간식', { xp: 160 }]]);
+add('shovel', [['shovel1', '나무 삽', { lv: 1 }], ['shovel2', '돌 삽', { lv: 2 }], ['shovel3', '철 삽', { lv: 3 }], ['shovel4', '황금 삽', { lv: 4 }]]);
+add('rod', [['rod1', '대나무 낚싯대', { lv: 1 }], ['rod2', '나무 낚싯대', { lv: 2 }], ['rod3', '철 낚싯대', { lv: 3 }], ['rod4', '황금 낚싯대', { lv: 4 }]]);
+add('wpn', [['club', '몽둥이', { atk: 6 }], ['knife', '사냥 칼', { atk: 8 }], ['hammer', '망치', { atk: 10 }], ['machete', '정글도', { atk: 13 }], ['axe', '도끼', { atk: 15 }], ['spear', '돌창', { atk: 17, rng: 95 }],
+  ['crossbow', '석궁', { atk: 20, rng: 250 }], ['sword', '강철 검', { atk: 25 }], ['legblade', '숲의 전설검', { atk: 36, rng: 90 }]]);
+add('hat', [['h_straw', '밀짚 모자', { def: 1 }], ['h_beanie', '털모자', { def: 2 }], ['h_ranger', '레인저 모자', { def: 3 }], ['h_helmet', '철 투구', { def: 6 }]]);
+add('top', [['t_shirt', '면 티셔츠', { def: 1 }], ['t_flannel', '체크 셔츠', { def: 2 }], ['t_leather', '가죽 재킷', { def: 4 }], ['t_armor', '숲 갑옷', { def: 8 }]]);
+add('pants', [['p_jeans', '청바지', { def: 1 }], ['p_cargo', '카고 바지', { def: 2 }], ['p_leather', '가죽 바지', { def: 3 }], ['p_armor', '철판 바지', { def: 6 }]]);
+add('bag', [['b_pouch', '허리 주머니', { slot: 4 }], ['b_canvas', '캔버스 가방', { slot: 8 }], ['b_hiking', '등산 배낭', { slot: 14 }], ['b_legend', '전설의 배낭', { slot: 24 }]]);
+add('fish', [['minnow', '피라미', { e: 2 }], ['trout', '송어', { e: 3 }], ['carp', '잉어', { e: 3 }], ['char', '곤들매기', { e: 3 }], ['catfish', '메기', { e: 4 }], ['rtrout', '무지개송어', { e: 4 }], ['crayfish', '가재', { e: 3 }], ['eel', '뱀장어', { e: 4 }], ['perch', '농어', { e: 3 }],
+  ['pike', '강꼬치고기', { e: 5 }], ['sturgeon', '철갑상어', { e: 6 }], ['koi', '비단잉어'], ['ghostfish', '유령 물고기'], ['moonfish', '달빛 물고기']]);
+add('junk', [['boot', '낡은 장화'], ['tincan', '빈 깡통'], ['fchest', '물속 보물상자', { open: 1 }], ['msgbottle', '편지 든 병', { open: 1 }]]);
+add('camp', [['workbench', '작업대', { fp: [2, 1] }], ['campfire', '모닥불', { fp: [1, 1], light: 190 }], ['garden', '텃밭', { fp: [3, 2] }], ['tent1', '작은 텐트', { fp: [3, 2], tent: 1, light: 70 }], ['tent2', '오두막 텐트', { fp: [3, 2], tent: 2, light: 90 }], ['tent3', '요새 텐트', { fp: [4, 2], tent: 3, light: 120 }]]);
+add('furn', [['bed', '나무 침대', { rest: 1 }], ['table', '식탁'], ['chair', '의자'], ['chest', '보관 상자', { store: 1 }], ['stove', '무쇠 난로', { cook: 1 }], ['lantern', '스탠드 랜턴'],
+  ['rug', '둥근 러그', { flat: 1 }], ['bookshelf', '책장'], ['fernpot', '고사리 화분'], ['shelf', '잼 선반'], ['petbed', '펫 바구니'], ['dresser', '서랍장']]);
+for (const k in I) { const it = I[k]; it.ic = 'i_' + k; it.st = ['shovel', 'rod', 'wpn', 'hat', 'top', 'pants', 'bag', 'camp'].includes(it.k) ? 1 : (it.k === 'furn' ? 5 : 30); }
+const EQ = { shovel: '삽', rod: '낚싯대', wpn: '무기', hat: '모자', top: '상의', pants: '하의', bag: '가방' };
+const KN = { forage: '채집물', mat: '재료', veg: '채소', raw: '날것', food: '요리', pfood: '펫 먹이', shovel: '삽', rod: '낚싯대', wpn: '무기', hat: '모자', top: '상의', pants: '하의', bag: '가방', fish: '물고기', junk: '건진 물건', camp: '캠프', furn: '가구' };
+
+// ── 레시피: [결과, 개수, {재료:개수}, 분류]  (모두 작업대에서. 작업대·모닥불은 맨손 제작)
+const R = [];
+const r = (cat, out, q, inp, o) => R.push(Object.assign({ id: R.length, cat, out, q, inp }, o || {}));
+// 재료
+r('재료', 'rope', 1, { cotton: 2 });
+r('재료', 'cloth', 1, { cotton: 3 });
+r('재료', 'nails', 3, { scrap: 1 });
+r('재료', 'leather', 1, { hide: 1, salt: 1 });
+r('재료', 'candle', 2, { honey: 1, cotton: 1 });
+r('재료', 'lampkit', 1, { jar: 1, candle: 1, scrap: 1 });
+r('재료', 'jar', 1, { clay: 2, flint: 1 });
+r('재료', 'flint', 1, { stone: 2 });
+r('재료', 'scrap', 2, { tincan: 1 });
+r('재료', 'leather', 1, { boot: 1 });
+r('재료', 'plank', 2, { acorn: 3, rope: 1 }, { note: '도토리 껍질 압착' });
+r('재료', 'seed', 2, { pumpkin: 1 });
+r('재료', 'seed', 1, { corn: 1 });
+r('재료', 'seed', 1, { tomato: 1 });
+r('재료', 'salt', 1, { ooze: 1, stone: 1 }, { note: '좀비 점액을 졸여서' });
+r('재료', 'crystal', 1, { dcrystal: 1, herb: 2 }, { note: '어둠을 씻어낸 수정' });
+// 생선 손질
+[['minnow', 1], ['trout', 2], ['carp', 2], ['char', 2], ['catfish', 3], ['rtrout', 2], ['crayfish', 1], ['eel', 2], ['perch', 2], ['pike', 3], ['sturgeon', 5]].forEach(([f, n]) => r('손질', 'fillet', n, { [f]: 1 }));
+// 요리
+r('요리', 'jam', 1, { berry: 3, honey: 1, jar: 1 });
+r('요리', 'fruitstick', 1, { apple: 1, berry: 1, blueberry: 1 });
+r('요리', 'roastmush', 1, { mushroom: 2 });
+r('요리', 'mushsoup', 1, { mushroom: 2, onion: 1, salt: 1 });
+r('요리', 'bakedapple', 1, { apple: 1, honey: 1 });
+r('요리', 'honeytoast', 1, { wheat: 2, honey: 1, egg: 1 });
+r('요리', 'porridge', 1, { acorn: 3, wheat: 1 });
+r('요리', 'roastchest', 1, { chestnut: 3 });
+r('요리', 'salad', 1, { herb: 1, tomato: 1, carrot: 1 });
+r('요리', 'grillfish', 1, { fillet: 1, salt: 1 });
+r('요리', 'grillfish', 1, { minnow: 2 });
+r('요리', 'grillfish', 1, { perch: 1 });
+r('요리', 'fishstew', 1, { fillet: 2, potato: 1, carrot: 1 });
+r('요리', 'smokefish', 1, { fillet: 2, salt: 1, plank: 1 });
+r('요리', 'smokefish', 1, { eel: 1, salt: 1, plank: 1 });
+r('요리', 'meatstick', 1, { meat: 1, onion: 1 });
+r('요리', 'roastmeat', 1, { meat: 2, herb: 1, salt: 1 });
+r('요리', 'meatstew', 1, { meat: 2, potato: 1, carrot: 1, onion: 1 });
+r('요리', 'bakedpotato', 1, { potato: 2, salt: 1 });
+r('요리', 'cornsoup', 1, { corn: 2, egg: 1 });
+r('요리', 'pumpkinsoup', 1, { pumpkin: 1, onion: 1, salt: 1 });
+r('요리', 'bpie', 1, { blueberry: 3, wheat: 2, egg: 1 });
+r('요리', 'apie', 1, { apple: 3, wheat: 2, egg: 1 });
+r('요리', 'honeycake', 1, { honey: 2, wheat: 2, egg: 2 });
+r('요리', 'nutcookie', 1, { acorn: 2, pinenut: 2, wheat: 1 });
+r('요리', 'nutcookie', 1, { chestnut: 2, pinenut: 1, wheat: 1 });
+r('요리', 'herbtea', 1, { herb: 2 });
+r('요리', 'honeytea', 1, { honey: 1, herb: 1 });
+r('요리', 'smores', 1, { wheat: 1, honey: 1, egg: 1 }, { fire: 1 });
+r('요리', 'fishfeast', 1, { pike: 1, rtrout: 1, herb: 2, salt: 1 });
+r('요리', 'fishfeast', 1, { koi: 1, fillet: 2, herb: 1 });
+r('요리', 'legstew', 1, { sturgeon: 1, meat: 3, mushroom: 2, crystal: 1 });
+r('요리', 'tonic', 1, { herb: 2, jar: 1, crystal: 1 });
+r('요리', 'tonic', 1, { ghostfish: 1, jar: 1 });
+// 펫 먹이 (동물에게 주면 50% 확률로 펫, 펫에게 주면 성장)
+r('펫 먹이', 'pf_berry', 1, { berry: 2, blueberry: 1 });
+r('펫 먹이', 'pf_carrot', 1, { carrot: 2 });
+r('펫 먹이', 'pf_nut', 1, { acorn: 2, chestnut: 1 });
+r('펫 먹이', 'pf_jerky', 1, { meat: 1, salt: 1 });
+r('펫 먹이', 'pf_fish', 1, { minnow: 2 });
+r('펫 먹이', 'pf_fish', 1, { fillet: 1 });
+r('펫 먹이', 'pf_biscuit', 1, { wheat: 1, honey: 1, egg: 1 });
+r('펫 먹이', 'pf_grow', 1, { pf_jerky: 1, pf_fish: 1, crystal: 1 });
+r('펫 먹이', 'pf_grow', 1, { ghostfish: 1, pf_biscuit: 1 });
+r('펫 먹이', 'pf_feast', 1, { meat: 2, fillet: 2, carrot: 1, egg: 1 });
+r('펫 먹이', 'pf_gold', 1, { moonfish: 1, bone: 2, honey: 2 });
+r('펫 먹이', 'pf_gold', 1, { koi: 1, crownpiece: 1, bone: 2 });
+// 도구 (삽·낚싯대는 전 단계를 재료로 강화)
+r('도구', 'shovel2', 1, { shovel1: 1, plank: 2, stone: 3, rope: 1 });
+r('도구', 'shovel3', 1, { shovel2: 1, scrap: 4, nails: 2, leather: 1 });
+r('도구', 'shovel4', 1, { shovel3: 1, crystal: 3, dcrystal: 1, scrap: 3 });
+r('도구', 'rod1', 1, { plank: 2, rope: 1 });
+r('도구', 'rod2', 1, { rod1: 1, plank: 2, rope: 1, scrap: 1 });
+r('도구', 'rod3', 1, { rod2: 1, scrap: 3, nails: 2, rope: 1 });
+r('도구', 'rod4', 1, { rod3: 1, crystal: 2, feather: 3, dcrystal: 1 });
+r('도구', 'shovel1', 1, { plank: 3 });
+// 무기
+r('무기', 'club', 1, { plank: 3 });
+r('무기', 'knife', 1, { scrap: 2, plank: 1 });
+r('무기', 'hammer', 1, { stone: 2, plank: 2, nails: 1 });
+r('무기', 'machete', 1, { scrap: 3, plank: 1, leather: 1 });
+r('무기', 'axe', 1, { scrap: 3, stone: 2, plank: 2, rope: 1 });
+r('무기', 'spear', 1, { plank: 2, flint: 2, rope: 1, feather: 1 });
+r('무기', 'crossbow', 1, { plank: 3, rope: 2, scrap: 2, nails: 2 });
+r('무기', 'sword', 1, { scrap: 6, leather: 1, ztooth: 4 });
+r('무기', 'legblade', 1, { sword: 1, dcrystal: 3, crownpiece: 1, crystal: 3 });
+// 옷
+r('옷', 'h_straw', 1, { wheat: 4, rope: 1 });
+r('옷', 'h_beanie', 1, { cotton: 3, hide: 1 });
+r('옷', 'h_ranger', 1, { leather: 2, feather: 2 });
+r('옷', 'h_helmet', 1, { scrap: 5, nails: 2, zbone: 2 });
+r('옷', 't_shirt', 1, { cotton: 4 });
+r('옷', 't_flannel', 1, { cloth: 3, cotton: 2 });
+r('옷', 't_leather', 1, { leather: 3, nails: 2 });
+r('옷', 't_armor', 1, { leather: 3, scrap: 4, zcloth: 4, zbone: 2 });
+r('옷', 'p_jeans', 1, { cloth: 3 });
+r('옷', 'p_cargo', 1, { cloth: 3, rope: 1, nails: 1 });
+r('옷', 'p_leather', 1, { leather: 3 });
+r('옷', 'p_armor', 1, { scrap: 4, leather: 2, zbone: 2 });
+r('옷', 'b_pouch', 1, { leather: 1, rope: 1 });
+r('옷', 'b_canvas', 1, { cloth: 4, rope: 2 });
+r('옷', 'b_hiking', 1, { cloth: 4, leather: 2, nails: 2, rope: 2 });
+r('옷', 'b_legend', 1, { leather: 4, dcrystal: 2, crownpiece: 1, lampkit: 1 });
+// 캠프
+r('캠프', 'workbench', 1, { plank: 6 }, { free: 1 });
+r('캠프', 'campfire', 1, { plank: 3, stone: 4, flint: 1 }, { free: 1 });
+r('캠프', 'garden', 1, { plank: 4, seed: 1, clay: 1 });
+r('캠프', 'tent1', 1, { rope: 2, lampkit: 1, cloth: 4, cotton: 3 });
+r('캠프', 'tent2', 1, { tent1: 1, plank: 6, nails: 4, cloth: 2, lampkit: 1 });
+r('캠프', 'tent3', 1, { zcloth: 6, zbone: 4, dcrystal: 2, crownpiece: 1, plank: 8, scrap: 6 }, { note: '좀비 재료로만 만드는 특별한 큰 텐트' });
+// 가구 (나뭇조각으로)
+r('가구', 'bed', 1, { plank: 6, cotton: 4, cloth: 2 });
+r('가구', 'table', 1, { plank: 5, nails: 2 });
+r('가구', 'chair', 1, { plank: 3, nails: 1, cotton: 1 });
+r('가구', 'chest', 1, { plank: 5, nails: 2, scrap: 1 });
+r('가구', 'stove', 1, { scrap: 5, stone: 4, plank: 2 });
+r('가구', 'lantern', 1, { lampkit: 1, plank: 2 });
+r('가구', 'rug', 1, { cotton: 4, cloth: 2 });
+r('가구', 'bookshelf', 1, { plank: 6, nails: 2, feather: 2 });
+r('가구', 'fernpot', 1, { clay: 2, herb: 2, seed: 1 });
+r('가구', 'shelf', 1, { plank: 2, jar: 3, nails: 1 });
+r('가구', 'petbed', 1, { cotton: 3, cloth: 2, rope: 1 });
+r('가구', 'dresser', 1, { plank: 6, nails: 3, scrap: 1 });
+// 가구: 방 꾸미기 게임처럼 캐릭터(키 88) 대비 크기 — sc 그림 배율, d 바닥 깊이, cz 아늑함
+const FURN = { bed: { sc: 1.18, d: 40, cz: 3, use: '잠자기' }, table: { sc: 0.92, d: 26, cz: 2 }, chair: { sc: 0.62, d: 16, cz: 1, use: '앉아 쉬기' }, chest: { sc: 0.74, d: 20, cz: 1, use: '보관 상자' },
+  stove: { sc: 0.9, d: 24, cz: 3, use: '요리하기' }, lantern: { sc: 0.66, d: 14, cz: 2 }, rug: { sc: 1.3, d: 30, cz: 2 }, bookshelf: { sc: 1.02, d: 20, cz: 3, use: '책 읽기' },
+  fernpot: { sc: 0.66, d: 16, cz: 2, use: '약초 따기' }, shelf: { sc: 0.85, d: 14, cz: 2, use: '잼 꺼내기' }, petbed: { sc: 0.76, d: 22, cz: 2, use: '펫 쉬게 하기' }, dresser: { sc: 0.92, d: 20, cz: 2, use: '서랍 정리' } };
+const FW0 = { bed: 96, table: 94, chair: 67, chest: 89, stove: 92, lantern: 66, rug: 107, bookshelf: 96, fernpot: 98, shelf: 108, petbed: 99, dresser: 96 };
+const FSZ = {}; for (const k in FURN) FSZ[k] = [Math.round(FW0[k] * FURN[k].sc * 0.42), FURN[k].d];
+// 아늑함: 같은 가구는 2개까지만 점수
+function cozy(furn) { const c = {}; let s = 0; for (const f of furn) { c[f[0]] = (c[f[0]] || 0) + 1; if (c[f[0]] <= 2) s += (FURN[f[0]] || { cz: 1 }).cz; } return { s, lv: s >= 22 ? 5 : s >= 16 ? 4 : s >= 10 ? 3 : s >= 6 ? 2 : s >= 3 ? 1 : 0 }; }
+const RCATS = ['캠프', '재료', '요리', '손질', '펫 먹이', '도구', '무기', '옷', '가구'];
+
+// ── 땅파기 드랍표: [아이템, 가중치, 최소 삽 단계]
+const DIG = [['worm', 30, 1], ['plank', 22, 1], ['stone', 16, 1], ['seed', 10, 1], ['cotton', 12, 1], ['cloth', 8, 1], ['clay', 9, 1], ['rope', 5, 1], ['flint', 6, 1], ['bone', 5, 1], ['scrap', 7, 1], ['nails', 4, 2], ['salt', 5, 1],
+  ['potato', 4, 1], ['carrot', 3, 1], ['onion', 3, 1], ['feather', 3, 1], ['jar', 3, 2], ['egg', 2, 1], ['crystal', 1.2, 2], ['candle', 1.5, 2],
+  ['knife', 0.8, 1], ['hammer', 0.7, 1], ['h_straw', 0.6, 1], ['t_shirt', 0.6, 1], ['p_jeans', 0.6, 1], ['b_pouch', 0.5, 1],
+  ['h_beanie', 0.4, 2], ['t_flannel', 0.4, 2], ['p_cargo', 0.4, 2], ['b_canvas', 0.35, 2], ['machete', 0.3, 3], ['h_ranger', 0.25, 3], ['t_leather', 0.2, 3], ['p_leather', 0.2, 3], ['b_hiking', 0.12, 3], ['axe', 0.2, 3]];
+// 낚시 드랍표: [아이템, 가중치, 최소 낚싯대 단계]
+const FISH = [['minnow', 26, 1], ['perch', 18, 1], ['carp', 14, 1], ['crayfish', 10, 1], ['trout', 12, 1], ['boot', 6, 1], ['tincan', 6, 1], ['char', 8, 2], ['catfish', 8, 2], ['rtrout', 7, 2], ['eel', 6, 2],
+  ['pike', 5, 3], ['sturgeon', 2.5, 3], ['koi', 2, 2], ['msgbottle', 1.6, 1], ['fchest', 1.2, 1], ['ghostfish', 0.9, 3], ['moonfish', 0.6, 4]];
+// 물속 보물상자: 최상급 장비(낮은 확률) 포함
+const CHEST = [['crystal', 20], ['scrap', 18], ['nails', 12], ['leather', 10], ['lampkit', 8], ['h_helmet', 2.5], ['t_armor', 2], ['p_armor', 2.5], ['b_hiking', 3], ['b_legend', 0.8], ['sword', 2.5], ['crossbow', 3], ['legblade', 0.6], ['dcrystal', 4]];
+// 채집 대상 (월드 물건)
+const GATHER = { apple: { get: [['apple', 2, 3]], re: 150 }, oak: { get: [['acorn', 2, 3]], re: 120 }, pine: { get: [['pinenut', 1, 2]], re: 150 }, pineau: { get: [['chestnut', 2, 3]], re: 150 },
+  hive: { get: [['honey', 1, 2]], re: 220, bee: 1 }, berryR: { get: [['berry', 2, 4]], re: 110 }, berryB: { get: [['blueberry', 2, 4]], re: 110 }, mush: { get: [['mushroom', 1, 3]], re: 140 },
+  flowers: { get: [['herb', 1, 2]], re: 100 }, log: { get: [['plank', 2, 3]], re: 260 }, dead: { get: [['plank', 1, 2]], re: 200 }, reed: { get: [['cotton', 1, 2]], re: 130 }, fern: { get: [['herb', 1, 1], ['seed', 0, 1]], re: 160 },
+  rocks3: { get: [['stone', 1, 2], ['flint', 0, 1]], re: 200 }, stump: { get: [['plank', 1, 1], ['mushroom', 0, 1]], re: 220 } };
+// 동물
+const ANI = {
+  rabbit: { n: '토끼', hp: 20, atk: 0, spd: 120, flee: 1, drop: [['meat', 1, 1], ['hide', 0, 1]], w: 10 },
+  squirrel: { n: '다람쥐', hp: 14, atk: 0, spd: 130, flee: 1, drop: [['meat', 1, 1], ['acorn', 1, 2]], w: 8 },
+  deer: { n: '사슴', hp: 45, atk: 0, spd: 125, flee: 1, drop: [['meat', 2, 3], ['hide', 1, 2], ['bone', 0, 1]], w: 7 },
+  raccoon: { n: '너구리', hp: 30, atk: 0, spd: 100, flee: 1, drop: [['meat', 1, 1], ['hide', 1, 1]], w: 7 },
+  boar: { n: '멧돼지', hp: 60, atk: 6, spd: 95, carn: 1, drop: [['meat', 2, 3], ['hide', 1, 1]], w: 6 },
+  fox: { n: '여우', hp: 38, atk: 4, spd: 115, carn: 1, drop: [['meat', 1, 1], ['hide', 1, 2]], w: 6 },
+  wolf: { n: '늑대', hp: 62, atk: 7, spd: 110, carn: 1, drop: [['meat', 2, 2], ['hide', 1, 2], ['bone', 1, 1]], w: 4 },
+  bear: { n: '곰', hp: 130, atk: 11, spd: 85, carn: 1, drop: [['meat', 4, 5], ['hide', 2, 3], ['bone', 1, 2]], w: 2 } };
+const PET_ST = [{ n: '아기', xp: 0, m: 1 }, { n: '어린이', xp: 40, m: 1.6 }, { n: '청년', xp: 140, m: 2.4 }, { n: '어른', xp: 340, m: 3.4 }];
+// 좀비 3등급 + 좀비왕
+const ZOM = {
+  z1: { n: '썩은 좀비', hp: 36, atk: 4, spd: 62, drop: [['zcloth', 1, 2], ['ooze', 0, 1], ['ztooth', 0, 1]] },
+  z2: { n: '붉은 두건 좀비', hp: 80, atk: 7, spd: 72, drop: [['zcloth', 1, 2], ['ztooth', 1, 2], ['ooze', 1, 1], ['scrap', 0, 2]] },
+  z3: { n: '거대 좀비', hp: 200, atk: 12, spd: 58, drop: [['zbone', 1, 2], ['dcrystal', 0, 1], ['ztooth', 1, 3]], gear: 0.08 },
+  zk: { n: '좀비 왕', hp: 800, atk: 20, spd: 66, drop: [['crownpiece', 1, 1], ['dcrystal', 1, 2], ['zbone', 2, 3]], gear: 0.5 } };
+const ZGEAR = ['h_helmet', 't_armor', 'p_armor', 'sword', 'crossbow', 'b_hiking', 'b_legend', 'legblade'];
+window.FD = { FURN, FSZ, cozy, I, EQ, KN, R, RCATS, DIG, FISH, CHEST, GATHER, ANI, PET_ST, ZOM, ZGEAR, BASE_SLOTS: 20 };
+})();

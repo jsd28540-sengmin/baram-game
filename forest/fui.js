@@ -1,0 +1,355 @@
+// 예정의 숲: 첫 화면 · 화면 정보 · 창(가방·제작·펫·지도·메뉴·거래·보관함)
+(function () {
+const W = FW, D = FD, T = W.T, NET = FNET, S = FS, H = FH;
+const $ = id => document.getElementById(id);
+const ic = (k, s) => ficon(k, s || 28);
+const nm = it => D.I[it] ? D.I[it].n : it;
+const cnt = it => S.inv.reduce((s, x) => s + (x[0] === it ? x[1] : 0), 0);
+const cntE = it => cnt(it) + (S.eq && Object.values(S.eq).includes(it) ? 1 : 0);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// ── 알림 ──
+H.toast = (m, c) => { const d = document.createElement('div'); d.className = 'tm'; d.style.color = c || '#fff'; d.textContent = m; const box = $('toast'); box.appendChild(d); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => d.remove(), 3700); };
+const SRC = { dig: '땅에서', gather: '', fish: '낚시', hunt: '사냥', zombie: '좀비', craft: '제작', chest: '보물상자', rare: '희귀!', garden: '텃밭', pick: '', bottle: '' };
+H.got = (g, src) => { for (const [it, q] of g) { const d = document.createElement('div'); d.className = 'gt'; if (src === 'rare' || (D.I[it] && D.I[it].st === 1 && src !== 'craft')) d.style.background = 'rgba(120,80,10,.9)'; d.innerHTML = `${ic('i_' + it, 26)}<span>+${q} ${esc(nm(it))}</span>`; const box = $('gotl'); box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.remove(), 3100); } if (pnK === 'bag' || pnK === 'craft') safeRender(); };
+// ── 첫 화면 ──
+let gender = 'm';
+const prof = (() => { try { return JSON.parse(localStorage.getItem('forest_profile') || '{}'); } catch (e) { return {}; } })();
+if (prof.n) $('nm').value = prof.n; if (prof.g) gender = prof.g;
+const selG = g => { gender = g; document.querySelectorAll('.gopt').forEach(o => o.classList.toggle('on', o.dataset.g === g)); };
+document.querySelectorAll('.gopt').forEach(o => o.onclick = () => selG(o.dataset.g)); selG(gender);
+const drawPv = () => { for (const [id, k] of [['pvm', 'm_d0'], ['pvf', 'f_d0']]) { const c = $(id), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; H.spr(x, k, 64, 160, 1.7); } };
+if (H.IMG.complete) drawPv(); else H.IMG.addEventListener('load', drawPv);
+const st = (m, c) => { $('netst').textContent = m || ''; $('netst').style.color = c || '#ffe08a'; };
+const err = m => { $('lerr').textContent = m || ''; };
+const lockL = on => document.querySelectorAll('#lbox button').forEach(b => b.disabled = on);
+const needName = () => { const n = $('nm').value.replace(/\s+/g, ' ').trim().slice(0, 10); $('nm').value = n; if (!n) { err('먼저 이름을 적어 주세요'); $('nm').focus(); return null; } if (/[<>"'`]/.test(n)) { err('이름에 특수기호(< > " \' `)는 쓸 수 없어요'); return null; } err(''); try { localStorage.setItem('forest_profile', JSON.stringify({ n, g: gender })); } catch (e) { } return n; };
+// 기기 열쇠: 같은 이름을 다른 사람이 가져가지 못하게 (바람의 대륙과 같은 방식)
+let devKey = ''; try { devKey = localStorage.getItem('forest_key') || ''; if (!devKey) { devKey = 'k' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('forest_key', devKey); } } catch (e) { devKey = 'k' + Math.random().toString(36).slice(2); }
+let loginTO = null, pendingN = null;
+const enterGame = n => {
+  // 입장 확인(welcome)이 올 때까지 첫 화면을 유지 → 실패하면 바로 다시 고칠 수 있음
+  pendingN = n; st('숲으로 들어가는 중…'); NET.send({ t: 'login', n, g: gender, key: devKey });
+  clearTimeout(loginTO); loginTO = setTimeout(() => { if (!S.ready) { lockL(false); st('⚠ 응답이 없어요. 인터넷을 확인하고 다시 눌러 주세요', '#ff8a7a'); } }, 10000);
+};
+H.onReady = () => {
+  clearTimeout(loginTO); $('login').classList.add('hidden'); $('hud').classList.remove('hidden'); $('touch').classList.remove('hidden');
+  // 이어하기 기록은 실제로 들어간 뒤에만 (실패한 이름이 남지 않게)
+  try { localStorage.setItem('forest_last', JSON.stringify(NET.mode === 'solo' ? { role: 'solo', n: S.n } : { role: NET.mode === 'host' ? 'host' : 'guest', code: S.code, n: S.n })); } catch (e) { }
+  try { const L = JSON.parse(localStorage.getItem('forest_chars') || '[]').filter(c => !(c.n === S.n && c.code === (S.code || ''))); L.unshift({ n: S.n, g: S.g, code: S.code || '', t: Date.now() }); localStorage.setItem('forest_chars', JSON.stringify(L.slice(0, 8))); } catch (e) { }
+};
+H.loginFail = m => { clearTimeout(loginTO); lockL(false); connected = true; err(m); st(''); $('nm').focus(); };
+let connected = false;
+$('bSolo').onclick = () => { const n = needName(); if (!n) return; lockL(true); if (connected && NET.mode === 'solo') return enterGame(n); if (connected) { location.reload(); return; } NET.startSolo(FONMSG); connected = true; enterGame(n); };
+async function doHost(n, code) {
+  lockL(true); if (connected && NET.mode === 'host') return enterGame(n);
+  try { const c = await NET.host(code, FONMSG, st); NET.hostName = n; S.code = c; connected = true; enterGame(n); H.toast(`방 코드 ${c} — 친구에게 알려 주세요`, '#ffe08a'); }
+  catch (e) { lockL(false); if (e && e.srvroom) { st(`${e.code}번은 아이패드 서버 방이에요. 서버가 꺼져 있으면 켜 주세요 ([참가하기]로 들어가요). 혼자 하려면 [혼자 하기]`, '#ffe08a'); $('code').value = e.code; return; } if (e && e.busy) { st(`${e.code}번 방은 이미 열려 있어요 (${e.busy.n}). [참가하기]로 들어가세요`, '#ffe08a'); $('code').value = e.code; } else st('⚠ 중계 서버 연결 실패. 인터넷을 확인하거나 [혼자 하기]를 이용하세요', '#ff8a7a'); }
+}
+async function doJoin(n, code) {
+  lockL(true); if (connected && NET.mode === 'client' && NET.code === code) return enterGame(n);
+  try {
+    await NET.join(code, FONMSG, st, (d, re) => { if (!d) { H.toast('방장이 게임을 닫았어요. 다시 열리면 이어집니다', '#ff8a7a'); return; } if (re) { H.toast('방이 다시 열렸어요. 이어서 플레이!', '#9fe8ff'); NET.send({ t: 'login', n: S.n || n, g: gender, key: devKey }); } });
+    S.code = code; connected = true; enterGame(n);
+  } catch (e) { lockL(false); st(e === 'nohost' ? `${code}번 방을 찾을 수 없어요. 방장(또는 아이패드 서버)이 켜져 있는지 확인하세요` : '⚠ 중계 서버 연결 실패. 인터넷을 확인하세요', '#ff8a7a'); }
+}
+$('bHost').onclick = () => { const n = needName(); if (!n) return; const c = $('code').value.trim(); doHost(n, /^\d{4}$/.test(c) ? c : null); };
+$('bJoin').onclick = () => { const n = needName(); if (!n) return; const c = $('code').value.trim(); if (!/^\d{4}$/.test(c)) { err('방 코드 4자리를 적어 주세요'); return; } doJoin(n, c); };
+$('toBaram').onclick = () => { location.href = '../index.html#pick'; };
+// 이 기기에서 만든 캐릭터 (누르면 이름·성별 채움)
+(() => { let L = []; try { L = JSON.parse(localStorage.getItem('forest_chars') || '[]'); } catch (e) { } if (!L.length) return;
+  const box = document.createElement('div'); box.style.cssText = 'margin-top:8px'; box.innerHTML = `<div style="font-size:11px;color:var(--tx2);font-weight:700;margin-bottom:4px">내 캐릭터 (누르면 선택)</div><div style="display:flex;gap:5px;flex-wrap:wrap">${L.map((c, i) => `<span class="tab" data-ch="${i}" style="display:inline-flex;align-items:center;gap:3px">${c.g === 'f' ? '👧' : '👦'} ${esc(c.n)}${c.code ? ` <small style="color:var(--tx2)">${c.code}</small>` : ' <small style="color:var(--tx2)">혼자</small>'}</span>`).join('')}</div>`;
+  $('nm').parentElement.after(box);
+  box.querySelectorAll('[data-ch]').forEach(e => e.onclick = () => { const c = L[+e.dataset.ch]; $('nm').value = c.n; selG(c.g); if (c.code) $('code').value = c.code; err(''); st(c.code ? `${c.code}번 방 캐릭터 — [참가하기] 또는 [방 만들기]` : '혼자 하기 캐릭터 — [혼자 하기]'); });
+})();
+// 이어하기 (마지막으로 한 방식 그대로)
+const last = (() => { try { return JSON.parse(localStorage.getItem('forest_last') || 'null'); } catch (e) { return null; } })();
+const h0 = (location.hash || '').replace('#', '');
+if (/^\d{4}$/.test(h0)) $('code').value = h0;
+else if (last && last.code && last.role !== 'server') $('code').value = last.code;
+if (last && last.n && last.role !== 'server') {
+  const b = document.createElement('button'); b.className = 'btn pri'; b.style.cssText = 'width:100%;margin-top:10px;min-height:42px;font-size:14px;background:#b07a1e;border-color:#e0a63a';
+  b.textContent = last.role === 'solo' ? `▶ 이어하기 · ${last.n} (혼자)` : last.role === 'host' ? `▶ 이어하기 · ${last.n} · 방 ${last.code}` : `▶ 이어하기 · ${last.n} · ${last.code}번 방 참가`;
+  $('lbox').insertBefore(b, $('lbox').children[2]);
+  b.onclick = () => { $('nm').value = last.n; const n = needName(); if (!n) return; if (last.role === 'solo') $('bSolo').onclick(); else if (last.role === 'host') doHost(n, last.code); else doJoin(n, last.code); };
+}
+// 아이패드 서버: forest/index.html#server1234
+const sm = (location.hash || '').match(/^#server(\d{4})?$/i);
+if (sm) { NET.serverOnly = true; $('login').classList.add('hidden'); const sv = $('srv'); sv.classList.remove('hidden'); sv.innerHTML = '<h2>예정의 숲 서버 준비 중…</h2>';
+  (async () => { try { const c = await NET.host(sm[1] || (() => { try { return localStorage.getItem('forest_srv'); } catch (e) { return null; } })() || null, () => { }, m => { sv.innerHTML = `<h2>${esc(m)}</h2>`; }); serverDash(c); } catch (e) { sv.innerHTML = `<h2>서버를 열지 못했어요</h2><p>${e && e.busy ? '같은 코드로 이미 서버가 켜져 있어요' : '인터넷 연결을 확인하세요'}</p>`; setTimeout(() => location.reload(), 15000); } })(); }
+function serverDash(code) {
+  const sv = $('srv'); const draw = () => { const G = FENG.G; if (!G) return; const ps = Object.values(G.on); const f = ((Date.now() - G.t0) / 720000) % 1; sv.innerHTML = `<h2 style="margin:0">🌲 예정의 숲 서버</h2><div style="font-size:54px;font-weight:900;letter-spacing:8px;color:#ffe08a">${code}</div><div>이 화면을 켜 두면 친구들이 [예정의 숲] → 방 코드 ${code} 로 들어올 수 있어요.</div><p>${G.day}일째 · ${f >= 0.7 ? '🌙 밤 (좀비 출몰)' : '☀ 낮'} · 접속 ${ps.length}명 · 텐트 ${G.B.filter(b => D.I[b.t].tent).length}개</p><div>${ps.map(p => `<div class="kv"><span>${esc(p.n)}</span><span>❤${Math.round(p.hp)} ⚡${Math.round(p.en)}${p.pet ? ' · 펫 ' + esc(p.pet.n) : ''}</span></div>`).join('') || '<i>아직 아무도 없어요</i>'}</div>`; };
+  draw(); setInterval(draw, 2000);
+}
+// ── 화면 정보 갱신 ──
+$('enIc').innerHTML = ic('u_energy', 18); $('zwIc').innerHTML = ic('u_zombie', 22);
+$('mbBag').innerHTML = ic('u_bag', 30); $('mbCraft').innerHTML = ic('u_craft', 30); $('mbPet').innerHTML = ic('u_paw', 30); $('mbMap').innerHTML = ic('u_clock', 0);
+$('mbMap').innerHTML = '<span style="font-size:24px;line-height:30px">🗺</span>';
+const clockStr = tm => { const h = tm < 0.7 ? 6 + tm / 0.7 * 13 : 19 + (tm - 0.7) / 0.3 * 11; const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 6) * 10; return `${hh < 12 ? '오전' : '오후'} ${(hh % 12) || 12}:${String(mm).padStart(2, '0')}`; };
+let hudT = 0, lastAct = '', lastEat = '', deadT = 0;
+const ov = document.createElement('div'); ov.id = 'ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#fff;font-weight:900;font-size:20px;text-align:center;pointer-events:auto;transition:background .6s'; document.body.appendChild(ov);
+H.morning = day => { ov.style.display = 'flex'; ov.style.background = 'rgba(255,240,200,.9)'; ov.innerHTML = `<div style="color:#5a3a10;font-size:26px">☀ ${day}일째 아침</div><div style="color:#7a5420;font-size:14px">푹 잤어요! 기력·체력이 가득해요</div>`; setTimeout(() => { ov.style.background = 'rgba(255,240,200,0)'; }, 1600); setTimeout(() => { ov.style.display = 'none'; }, 2300); };
+H.frame = t => {
+  if (t - hudT < 120) return; hudT = t;
+  $('hpf').style.width = Math.max(0, S.hp / S.hpM * 100) + '%'; $('hpt').textContent = `${Math.round(S.hp)}/${S.hpM}`;
+  $('enf').style.width = Math.max(0, S.en) + '%'; $('ent').textContent = `${Math.round(S.en)}`;
+  const night = S.tm >= 0.7; $('ckIc').innerHTML = ic(night ? 'u_moon' : 'u_sun', 22); $('ckT').textContent = `${S.day}일째 ${clockStr(S.tm)}`;
+  const zw = $('zwarn'); if (S.tm >= 0.62 && S.tm < 0.7) { zw.classList.remove('hidden'); zw.classList.add('blink'); zw.lastElementChild.textContent = '곧 밤이에요! 텐트나 모닥불 곁으로'; } else if (night) { zw.classList.remove('hidden', 'blink'); zw.lastElementChild.textContent = '좀비 출몰 중'; } else zw.classList.add('hidden');
+  const tg = S.target; const key = tg ? tg.k + tg.label + tg.ic : '';
+  if (key !== lastAct) { lastAct = key; $('actIc').innerHTML = tg ? ic(tg.ic, tg.k === 'hook' ? 40 : 34) : ''; $('actT').textContent = tg ? tg.label : ''; $('bAct').classList.toggle('bite', !!(tg && tg.k === 'hook')); }
+  const f = bestFood(); const ek = f || ''; if (ek !== lastEat) { lastEat = ek; $('eatIc').innerHTML = f ? ic('i_' + f, 30) : '<span style="font-size:22px">🍽</span>'; }
+  $('bAtk').style.display = S.inT ? 'none' : ''; $('bEat').style.display = '';
+  if (S.dead) { $('actT').textContent = '쓰러짐…'; if (!deadT) deadT = t; const left = Math.max(0, 5 - Math.floor((t - deadT) / 1000)); ov.style.display = 'flex'; ov.style.background = 'rgba(60,0,0,.45)'; ov.innerHTML = `<div>쓰러졌어요…</div><div style="font-size:44px">${left}</div><div style="font-size:13px">우리 집 텐트(없으면 처음 장소)에서 깨어나요</div>`; }
+  else if (deadT) { deadT = 0; ov.style.display = 'none'; }
+  else if (S.sleepMe) { const [a, b] = S.slp || [1, 1]; ov.style.display = 'flex'; ov.style.background = 'rgba(8,10,30,.72)'; ov.innerHTML = `<div style="font-size:30px">Zzz…</div><div>잠자는 중</div><div style="font-size:13px;font-weight:700">${b > 1 ? `모두 잠들면 아침이 와요 (${a}/${b}명 잠듦)` : '곧 아침이 와요'}</div><button class="btn" id="wakeb">일어나기</button>`; const wb = $('wakeb'); if (wb) wb.onclick = () => NET.send({ t: 'wake' }); }
+  else if (ov.innerHTML.includes('Zzz')) ov.style.display = 'none';
+};
+function bestFood() { let best = null, bs = -1e9; for (const [it] of S.inv) { const d = D.I[it]; if (!d || (d.e == null && d.h == null) || d.k === 'pfood') continue; const gain = (d.e || 0) + (S.hp < S.hpM * 0.5 ? (d.h || 0) * 1.5 : (d.h || 0) * 0.3); const over = Math.max(0, S.en + (d.e || 0) - 100); const sc = gain - over * 1.2 - (d.k === 'food' && S.en > 70 ? 15 : 0); if (sc > bs) { bs = sc; best = it; } } return best; }
+// ── 버튼 ──
+const tapB = (el, fn) => { el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false }); el.addEventListener('mousedown', e => { e.stopPropagation(); fn(); }); };
+H.action = () => {
+  const tg = S.target; if (!tg || S.dead) return;
+  switch (tg.k) {
+    case 'dig': if (!S.act) NET.send({ t: 'dig', x: tg.x, y: tg.y }); break;
+    case 'gather': if (!S.act) NET.send({ t: 'gather', id: tg.o.id }); break;
+    case 'fish': NET.send({ t: 'cast' }); break;
+    case 'hook': NET.send({ t: 'hook' }); S.act = null; break;
+    case 'hookwait': NET.send({ t: 'hook' }); S.act = null; break;
+    case 'enter': NET.send({ t: 'enter', sid: tg.b.i }); break;
+    case 'craft': open('craft'); break;
+    case 'plant': NET.send({ t: 'plant', sid: tg.b.i }); break;
+    case 'harvest': NET.send({ t: 'harvest', sid: tg.b.i }); break;
+    case 'wait': H.toast(`조금만 기다려요 (${Math.round(tg.b.gd * 100)}%)`); break;
+    case 'feed': feedAt = tg.a.i; open('feed'); break;
+    case 'exit': NET.send({ t: 'exit' }); S._tentSid = null; break;
+    case 'furn': furnSel = tg.i; if (D.I[tg.f[0]].store || tg.f[0] === 'dresser') open('stash'); else if (tg.f[0] === 'stove') open('craft'); else NET.send({ t: 'tact', i: tg.i }); break;
+  }
+};
+H.attack = () => { if (S.inT || S.dead) return; H.atk(); NET.send({ t: 'atk' }); };
+tapB($('bAct'), H.action); tapB($('bAtk'), H.attack);
+tapB($('bEat'), () => { const f = bestFood(); if (!f) { H.toast('먹을 것이 없어요. 열매를 채집하거나 요리해 보세요', '#ffb4b4'); return; } NET.send({ t: 'use', it: f }); });
+document.querySelectorAll('.mb').forEach(b => tapB(b, () => open(b.dataset.p)));
+// 짓기·놓기
+H.startPlace = (it, move) => {
+  S.place = { it }; close(); $('place').classList.remove('hidden'); $('plOk').style.display = '';
+  if (S.inT) { S.place.room = 1; S.place.move = move == null ? -1 : move; const dv = [[0, 1], [-1, 0], [1, 0], [0, -1]][S.d]; S.place.rx = Math.round(S.ix + dv[0] * 70); S.place.ry = Math.round(S.iy + dv[1] * 60 - (dv[1] ? 0 : 10)); if (move != null) { const f = S.tent.furn[move]; S.place.rx = f[1]; S.place.ry = f[2]; S.place.flip = f[3]; } $('plFlip').classList.remove('hidden'); H.toast('방 안 원하는 곳을 누르거나 끌어서 자리를 고르고 [여기에 놓기]', '#ffe08a'); }
+  else { $('plFlip').classList.add('hidden'); H.toast('캐릭터 앞에 놓여요. 움직여서 자리를 고르세요', '#ffe08a'); }
+};
+const endPlace = () => { S.place = null; $('place').classList.add('hidden'); };
+H.endPlace = endPlace;
+tapB($('plOk'), () => {
+  if (S.place && S.place.room) { const P = S.place; if (!H.furnOk(P.it, P.rx, P.ry, P.move)) { H.toast('다른 가구나 벽·문에 걸려요. 다른 곳을 눌러 주세요', '#ffb4b4'); return; }
+    if (P.move >= 0) { NET.send({ t: 'mvfurn', i: P.move, x: P.rx, y: P.ry }); const f = S.tent.furn[P.move]; if (!!f[3] !== !!P.flip) NET.send({ t: 'tact', i: P.move, flip: 1 }); }
+    else { NET.send({ t: 'furn', it: P.it, x: P.rx, y: P.ry }); if (P.flip) setTimeout(() => { const i = S.tent && S.tent.furn.length - 1; if (i >= 0) NET.send({ t: 'tact', i, flip: 1 }); }, 400); }
+    endPlace(); return; }
+  const p = H.placeInfo(); if (!p) return; if (!p.ok) { H.toast('여기는 놓을 수 없어요', '#ffb4b4'); return; } NET.send({ t: 'build', it: p.it, x: p.x, y: p.y }); endPlace(); });
+tapB($('plFlip'), () => { if (S.place) S.place.flip = S.place.flip ? 0 : 1; });
+tapB($('plNo'), endPlace);
+H.dragRoom = (sx, sy) => { if (!S.place || !S.place.room) return; const [x, y] = H.roomXY(sx, sy); S.place.rx = Math.round(x); S.place.ry = Math.round(y + 20); };
+H.tapRoom = (sx, sy) => {
+  if (S.place && S.place.room) return H.dragRoom(sx, sy);
+  if (!S.tent) return; const [x, y] = H.roomXY(sx, sy); let best = -1, bd = 60;
+  S.tent.furn.forEach((f, i) => { const sc = (D.FURN[f[0]] || { sc: 0.85 }).sc, r = FSPR[f[0]], hh = r ? r[5] * sc : 60, hw = (D.FSZ[f[0]] || [30])[0]; if (x > f[1] - hw && x < f[1] + hw && y > f[2] - hh && y < f[2] + 8) { const d = Math.abs(y - (f[2] - hh / 2)); if (d < bd + 100) { bd = d; best = i; } } });
+  if (best >= 0) { furnSel = best; S.sel = best; open('furn'); }
+};
+H.tapWorld = (sx, sy) => {
+  if (S.inT) return; const [wx, wy] = H.toWorld(sx, sy);
+  for (const p of S.P.values()) if (p.i !== S.id && Math.abs(p.rx - wx) < 26 && wy < p.ry + 8 && wy > p.ry - 90) { tradeTo = p; open('player'); return; }
+  for (const b of S.B) if (wx > b.tx * T - 10 && wx < (b.tx + b.w) * T + 10 && wy > b.y - 140 && wy < b.y + 10) { bSel = b; open('build'); return; }
+};
+// ── 창 ──
+let pnK = null, bagSel = null, bagTab = '전체', craftTab = '캠프', feedAt = null, furnSel = null, tradeTo = null, bSel = null, trade = null, mapZ = 1, petConfirm = 0;
+H.panelOpen = () => !!pnK;
+const open = H.open = k => { pnK = k; $('pn').classList.remove('hidden'); render(); };
+const close = H.close = () => { pnK = null; S.sel = null; $('pn').classList.add('hidden'); };
+$('pnx').onclick = () => { if (pnK === 'trade') NET.send({ t: 'tcancel' }); close(); };
+$('pn').addEventListener('mousedown', e => { if (e.target === $('pn')) { if (pnK === 'trade') return; close(); } });
+$('pn').addEventListener('touchstart', e => { if (e.target === $('pn')) { e.preventDefault(); if (pnK === 'trade') return; close(); } }, { passive: false });
+let meKey = '', pressing = false, pending = false;
+$('pnb').addEventListener('pointerdown', () => { pressing = true; }); addEventListener('pointerup', () => { pressing = false; if (pending) { pending = false; setTimeout(render, 30); } }); addEventListener('pointercancel', () => { pressing = false; });
+const safeRender = () => { if (pressing) { pending = true; return; } render(); };
+H.onMe = () => { const k = JSON.stringify([S.inv, S.eq, S.pet && [S.pet.n, S.pet.xp, S.pet.down], S.sl, pnK === 'pet' ? S.pet && S.pet.hp : 0]); if (k === meKey) return; meKey = k; if (pnK && pnK !== 'map') safeRender(); };
+H.onTent = () => { if (pnK === 'stash' || pnK === 'furn') safeRender(); };
+const body = (title, html) => { $('pnt').innerHTML = title; $('pnb').innerHTML = html; };
+function render() {
+  const b = $('pnb'), sc = b.scrollTop;
+  ({ bag: rBag, craft: rCraft, pet: rPet, map: rMap, menu: rMenu, feed: rFeed, stash: rStash, furn: rFurn, trade: rTrade, player: rPlayer, build: rBuild, help: rHelp }[pnK] || (() => { }))();
+  b.scrollTop = sc;
+}
+const descOf = it => { const d = D.I[it]; if (!d) return ''; const a = []; if (d.e) a.push(`기력 +${d.e}`); if (d.h) a.push(`체력 +${d.h}`); if (d.atk) a.push(`공격력 ${d.atk}${d.rng > 120 ? ' · 멀리 쏨' : d.rng ? ' · 긴 사거리' : ''}`); if (d.def) a.push(`방어력 ${d.def}`); if (d.slot) a.push(`가방 칸 +${d.slot}`); if (d.lv) a.push(d.k === 'shovel' ? `파는 속도·좋은 물건 ${d.lv}단계` : `낚시 ${d.lv}단계 (더 귀한 물고기)`); if (d.xp) a.push(`펫 성장 +${d.xp} · 동물에게 주면 50% 확률로 펫`); if (d.z) a.push('좀비에게서만 얻는 재료'); if (d.tent) a.push('안에서는 좀비에게 안전 · 가구를 놓을 수 있어요'); if (d.k === 'furn') a.push('텐트 안에 놓는 가구' + (d.rest ? ' · 텐트에서 기력 회복' : d.store ? ' · 물건 12칸 보관' : d.cook ? ' · 텐트 안에서 요리 가능' : '')); if (d.light) a.push('밤에 주변을 밝혀요'); if (it === 'campfire') a.push('약한 좀비가 다가오지 못해요'); if (it === 'workbench') a.push('모든 제작은 작업대 곁에서'); if (it === 'garden') a.push('씨앗을 심으면 채소가 자라요'); if (it === 'worm') a.push('낚시 미끼'); if (it === 'seed') a.push('텃밭에 심어요'); if (d.open) a.push('열어 보세요!'); return `${D.KN[d.k] || ''}${a.length ? ' · ' + a.join(' · ') : ''}`; };
+const TABS = { '전체': () => true, '음식': d => d.e != null || d.h != null || d.k === 'pfood', '재료': d => ['mat', 'veg', 'raw', 'forage', 'fish', 'junk'].includes(d.k), '장비': d => d.st === 1 && d.k !== 'camp', '캠프': d => d.k === 'camp' || d.k === 'furn' };
+function rBag() {
+  const EQS = [['wpn', '무기'], ['hat', '모자'], ['top', '상의'], ['pants', '하의'], ['bag', '가방'], ['shovel', '삽'], ['rod', '낚싯대']];
+  let h = `<div class="eqr">${EQS.map(([k, l]) => `<div class="eqs ${S.eq[k] ? 'f' : ''} ${bagSel === 'eq:' + k ? 'on' : ''}" data-eq="${k}">${S.eq[k] ? ic('i_' + S.eq[k], 34) : ''}<small>${l}</small></div>`).join('')}</div>`;
+  h += `<div style="display:flex;justify-content:space-between;color:var(--tx2);font-size:12px;margin:-4px 0 6px"><span>공격 ${S.atk || 3} · 방어 ${S.def || 0}</span><span>${S.inv.length}/${S.sl}칸</span></div>`;
+  h += `<div class="tabs">${Object.keys(TABS).map(k => `<div class="tab ${bagTab === k ? 'on' : ''}" data-tab="${k}">${k}</div>`).join('')}</div><div class="grid">`;
+  const list = S.inv.map((s, i) => [s, i]).filter(([s]) => D.I[s[0]] && TABS[bagTab](D.I[s[0]]));
+  for (const [s, i] of list) h += `<div class="sl ${bagSel === i ? 'on' : ''}" data-i="${i}">${ic('i_' + s[0], 40)}${s[1] > 1 ? `<b>${s[1]}</b>` : ''}</div>`;
+  if (bagTab === '전체') for (let k = S.inv.length; k < S.sl; k++) h += `<div class="sl e"></div>`;
+  h += '</div>';
+  let it = null, eqk = null; if (typeof bagSel === 'number' && S.inv[bagSel]) it = S.inv[bagSel][0]; else if (typeof bagSel === 'string') { eqk = bagSel.slice(3); it = S.eq[eqk]; }
+  if (it) {
+    const d = D.I[it]; const bt = [];
+    if (eqk) { if (eqk !== 'shovel') bt.push(`<button class="btn" data-a="uneq">벗기</button>`); }
+    else {
+      if ((d.e != null || d.h != null) && d.k !== 'pfood') bt.push(`<button class="btn pri" data-a="use">먹기</button>`);
+      if (d.open) bt.push(`<button class="btn pri" data-a="use">열기</button>`);
+      if (['shovel', 'rod', 'wpn', 'hat', 'top', 'pants', 'bag'].includes(d.k)) bt.push(`<button class="btn pri" data-a="equip">장착</button>`);
+      if (d.k === 'pfood' && S.pet) bt.push(`<button class="btn pri" data-a="petfeed">펫에게 주기</button>`);
+      if (d.k === 'camp' && !S.inT) bt.push(`<button class="btn pri" data-a="build">짓기</button>`);
+      if (d.k === 'furn') bt.push(S.inT ? `<button class="btn pri" data-a="furn">텐트에 놓기</button>` : `<span style="font-size:12px;color:var(--tx2)">텐트 안에서 놓을 수 있어요</span>`);
+      bt.push(`<button class="btn red" data-a="drop">버리기 1</button>`); if (S.inv[bagSel][1] > 1) bt.push(`<button class="btn red" data-a="dropall">모두 버리기</button>`);
+    }
+    h += `<div class="det"><div style="display:flex;gap:10px;align-items:center">${ic('i_' + it, 52)}<div><div class="nm">${esc(d.n)}</div><div class="ds">${descOf(it)}</div></div></div><div class="bt">${bt.join('')}</div></div>`;
+  } else h += `<div class="det" style="color:var(--tx2);font-size:12px">물건을 누르면 먹기 · 장착 · 짓기를 할 수 있어요. 가방(장비)을 메면 칸이 늘어나요.</div>`;
+  body(`${ic('u_bag', 26)} 가방`, h);
+  const B = $('pnb');
+  B.querySelectorAll('[data-tab]').forEach(e => e.onclick = () => { bagTab = e.dataset.tab; bagSel = null; render(); });
+  B.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { bagSel = +e.dataset.i; render(); });
+  B.querySelectorAll('[data-eq]').forEach(e => e.onclick = () => { bagSel = S.eq[e.dataset.eq] ? 'eq:' + e.dataset.eq : null; render(); });
+  B.querySelectorAll('[data-a]').forEach(e => e.onclick = () => {
+    const a = e.dataset.a;
+    if (a === 'uneq') { NET.send({ t: 'unequip', s: eqk }); bagSel = null; }
+    else if (a === 'use') NET.send({ t: 'use', it });
+    else if (a === 'equip') { NET.send({ t: 'equip', it }); bagSel = null; }
+    else if (a === 'petfeed') NET.send({ t: 'feed', aid: 'pet', it });
+    else if (a === 'build') { H.startPlace(it); return; }
+    else if (a === 'furn') { H.startPlace(it); return; }
+    else if (a === 'drop') NET.send({ t: 'drop', it, q: 1 });
+    else if (a === 'dropall') { NET.send({ t: 'drop', it, q: S.inv[bagSel][1] }); bagSel = null; }
+  });
+}
+const nearB = (t, r) => S.B.some(b => b.t === t && Math.hypot(b.x - S.x, b.y - S.y) < r);
+function canMake(r) { return Object.entries(r.inp).every(([it, q]) => cntE(it) >= q); }
+function rCraft() {
+  const bench = nearB('workbench', 190) || (S.inT && S.tent && S.tent.furn.some(f => D.I[f[0]].cook));
+  let h = bench ? '' : `<div class="note">🔨 작업대 곁에서 만들 수 있어요. 작업대는 나뭇조각 6개로 어디서나 만들 수 있어요 (캠프 탭).</div>`;
+  h += `<div class="tabs">${['만들 수 있는 것'].concat(D.RCATS).map(k => `<div class="tab ${craftTab === k ? 'on' : ''}" data-tab="${k}">${k}</div>`).join('')}</div>`;
+  let list = D.R.filter(r => craftTab === '만들 수 있는 것' ? canMake(r) : r.cat === craftTab);
+  list = list.slice().sort((a, b) => (canMake(b) - canMake(a)));
+  if (!list.length) h += `<div style="color:var(--tx2);padding:10px">${craftTab === '만들 수 있는 것' ? '지금 재료로 만들 수 있는 것이 없어요. 땅을 파고 채집해 보세요!' : ''}</div>`;
+  for (const r of list) {
+    const ok = canMake(r), need = !r.free && !bench && !(r.cat === '요리' && S.inT);
+    const chips = Object.entries(r.inp).map(([it, q]) => `<span class="chip ${cntE(it) >= q ? 'ok' : 'no'}">${ic('i_' + it, 18)}${esc(nm(it))} ${cntE(it)}/${q}</span>`).join('');
+    h += `<div class="rc ${ok ? '' : 'no'}">${ic('i_' + r.out, 44)}<div style="flex:1;min-width:0"><div class="rn">${esc(nm(r.out))}${r.q > 1 ? ' ×' + r.q : ''}${r.free ? ' <span style="color:#b9f08a;font-size:11px">작업대 없이</span>' : ''}${r.fire ? ' <span style="color:#ffc07a;font-size:11px">모닥불 곁</span>' : ''}</div><div style="font-size:11px;color:var(--tx2)">${descOf(r.out)}${r.note ? ' · ' + r.note : ''}</div><div class="ri">${chips}</div></div>
+      <div style="display:flex;flex-direction:column;gap:4px"><button class="btn pri sm" data-r="${r.id}" data-q="1" ${ok && !need ? '' : 'disabled'}>만들기</button>${ok && !need && D.I[r.out].st > 1 ? `<button class="btn sm" data-r="${r.id}" data-q="5">×5</button>` : ''}</div></div>`;
+  }
+  body(`${ic('u_craft', 26)} 제작 <span style="font-size:12px;color:var(--tx2)">(${D.R.length}가지 레시피)</span>`, h);
+  const B = $('pnb');
+  B.querySelectorAll('[data-tab]').forEach(e => e.onclick = () => { craftTab = e.dataset.tab; render(); $('pnb').scrollTop = 0; });
+  B.querySelectorAll('[data-r]').forEach(e => e.onclick = () => NET.send({ t: 'craft', r: +e.dataset.r, q: +e.dataset.q }));
+}
+function petPreview(sp, st) { setTimeout(() => { const c = $('petc'); if (!c) return; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); const baby = st < 2; H.spr(x, `${sp}${baby ? 'B' : ''}_d`, c.width / 2, c.height - 8, [1.6, 1.9, 1.15, 1.35][st]); }, 0); }
+function rPet() {
+  const p = S.pet;
+  if (!p) { body(`${ic('u_paw', 26)} 펫`, `<div class="det"><div class="nm">아직 펫이 없어요</div><div class="ds">작업대에서 <b>펫 먹이</b>를 만들어 동물 가까이 가서 [먹이 주기]를 누르면 50% 확률로 친구가 돼요.<br>펫은 한 마리만 키울 수 있고, 새 펫을 들이면 지금 펫은 숲으로 떠나요.<br>펫은 주인을 따라다니며 좀비·사나운 동물과 같이 싸우고, 펫 먹이를 먹으면 아기 → 어린이 → 청년 → 어른으로 자라며 강해져요.</div></div><div class="grid" style="margin-top:8px">${Object.keys(D.ANI).map(k => `<div class="sl" style="flex-direction:column">${ic(k + '_d', 40)}<small style="font-size:10px">${D.ANI[k].n}</small></div>`).join('')}</div>`); return; }
+  const stg = D.PET_ST, nx = stg[p.st + 1];
+  const pf = S.inv.filter(s => D.I[s[0]].k === 'pfood');
+  let h = `<div style="display:flex;gap:12px;align-items:center"><canvas id="petc" width="150" height="130" style="width:120px;height:104px;background:#2a1f15;border-radius:10px"></canvas><div style="flex:1"><div class="nm" style="font-size:18px;font-weight:900">${esc(p.n)} <span style="font-size:12px;color:var(--tx2)">${D.ANI[p.sp].n} · ${stg[p.st].n}</span></div>
+    <div class="kv"><span>체력</span><b>${p.down ? '쉬는 중' : p.hp + '/' + p.hpM}</b></div><div class="kv"><span>공격력</span><b>${p.atk}</b></div>
+    <div style="margin-top:6px;font-size:12px">성장 ${p.xp}${nx ? ' / ' + nx.xp + ' (다음: ' + nx.n + ')' : ' (다 자랐어요!)'}</div><div class="bar"><div class="bg"><div class="fg" style="width:${nx ? Math.min(100, (p.xp - stg[p.st].xp) / (nx.xp - stg[p.st].xp) * 100) : 100}%;background:linear-gradient(#ffb6e6,#e05aa8)"></div></div></div></div></div>
+    <div class="row"><input id="petn" placeholder="새 이름" maxlength="8" style="flex:1" value="${esc(p.n)}"><button class="btn" id="petnb">이름 짓기</button></div>
+    <div style="margin:10px 0 4px;font-weight:800">먹이 주기 (성장)</div><div class="grid">${pf.map(s => `<div class="sl" data-pf="${s[0]}">${ic('i_' + s[0], 38)}<b>${s[1]}</b></div>`).join('') || '<div style="grid-column:1/-1;color:var(--tx2);font-size:12px">펫 먹이가 없어요. 작업대 → 펫 먹이 탭에서 만들어요.</div>'}</div>
+    <div style="margin-top:12px;text-align:right"><button class="btn red sm" id="petfree">${petConfirm ? '정말 놓아줄까요? 한 번 더 누르세요' : '숲으로 놓아주기'}</button></div>`;
+  body(`${ic('u_paw', 26)} 펫`, h); petPreview(p.sp, p.st);
+  $('petnb').onclick = () => NET.send({ t: 'petname', n: $('petn').value });
+  $('pnb').querySelectorAll('[data-pf]').forEach(e => e.onclick = () => NET.send({ t: 'feed', aid: 'pet', it: e.dataset.pf }));
+  $('petfree').onclick = () => { if (!petConfirm) { petConfirm = 1; render(); setTimeout(() => { petConfirm = 0; }, 3000); return; } petConfirm = 0; NET.send({ t: 'petfree' }); };
+}
+H.onTamed = m => { open('pet'); };
+function rFeed() {
+  const a = S.A.get(feedAt); const pf = S.inv.filter(s => D.I[s[0]].k === 'pfood');
+  body(`${ic('fx_heart', 26)} ${a ? D.ANI[a.sp].n + '에게' : ''} 먹이 주기`, `<div class="ds" style="color:var(--tx2);margin-bottom:8px">50% 확률로 펫이 돼요.${S.pet ? ` 지금 펫(${esc(S.pet.n)})은 떠나게 돼요.` : ''}</div><div class="grid">${pf.map(s => `<div class="sl" data-pf="${s[0]}">${ic('i_' + s[0], 38)}<b>${s[1]}</b></div>`).join('')}</div>`);
+  $('pnb').querySelectorAll('[data-pf]').forEach(e => e.onclick = () => { NET.send({ t: 'feed', aid: feedAt, it: e.dataset.pf }); close(); });
+}
+// 지도
+const TC = ['#5d9a3a', '#b08a52', '#4f8a34', '#3b6a2a', '#3f8fc0', '#d9c48a', '#5b6a3a'];
+const mapCache = new Map();
+function chunkImg(cx, cy) { const k = cx * 1000 + cy; let c = mapCache.get(k); if (c) return c; const ch = W.chunk(cx, cy); c = document.createElement('canvas'); c.width = W.CW; c.height = W.CH; const x = c.getContext('2d'); const im = x.createImageData(W.CW, W.CH); for (let i = 0; i < W.CW * W.CH; i++) { let col = TC[ch.ty[i]]; if (ch.bl[i] && ch.ty[i] !== 4) col = '#2c4a20'; const v = parseInt(col.slice(1), 16); im.data[i * 4] = v >> 16; im.data[i * 4 + 1] = (v >> 8) & 255; im.data[i * 4 + 2] = v & 255; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); mapCache.set(k, c); return c; }
+function rMap() {
+  body('🗺 지도', `<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center"><button class="btn sm" id="mz1">－</button><button class="btn sm" id="mz2">＋</button><span style="font-size:12px;color:var(--tx2)">가 본 곳만 보여요 · ${ic('u_tent', 18)} 텐트 · <span style="color:#ffe04a">●</span> 나 · <span style="color:#7ad0ff">●</span> 친구</span></div><canvas id="mapc" style="width:100%;border-radius:8px;background:#16220f;touch-action:none"></canvas>`);
+  const c = $('mapc'), wpx = c.clientWidth || 340, hpx = Math.min(innerHeight * 0.62, wpx * 1.25);
+  const dpr = Math.min(2, devicePixelRatio || 1); c.width = wpx * dpr; c.height = hpx * dpr; c.style.height = hpx + 'px';
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  const ex = [...S.ex].map(k => [Math.floor(k / 100), k % 100]); const mcx = S.x / T / W.CW, mcy = S.y / T / W.CH;
+  const sc = 5 * mapZ * dpr; // 칸당 화소
+  const ox = c.width / 2 - mcx * W.CW * sc, oy = c.height / 2 - mcy * W.CH * sc;
+  for (const [cx, cy] of ex) { const px = ox + cx * W.CW * sc, py = oy + cy * W.CH * sc; if (px > c.width || py > c.height || px + W.CW * sc < 0 || py + W.CH * sc < 0) continue; x.drawImage(chunkImg(cx, cy), px, py, W.CW * sc, W.CH * sc); }
+  const pt = (wx, wy) => [ox + wx / T * sc, oy + wy / T * sc];
+  for (const tt of S.tents) { const [px, py] = pt(tt[0], tt[1]); const s = 22 * dpr; const r = FSPR.u_tent; if (r) x.drawImage(H.IMG, r[0], r[1], r[2], r[3], px - s / 2, py - s, s, s * r[3] / r[2]); if (tt[4] === S.home) { x.fillStyle = '#fff3c4'; x.font = `800 ${10 * dpr}px sans-serif`; x.textAlign = 'center'; x.fillText('우리 집', px, py + 11 * dpr); } }
+  for (const p of S.P.values()) if (p.i !== S.id) { const [px, py] = pt(p.rx, p.ry); x.fillStyle = '#7ad0ff'; x.beginPath(); x.arc(px, py, 4 * dpr, 0, 6.283); x.fill(); }
+  const [mx, my] = pt(S.x, S.y); x.fillStyle = '#ffe04a'; x.strokeStyle = '#000'; x.lineWidth = 2 * dpr; x.beginPath(); x.arc(mx, my, 5 * dpr, 0, 6.283); x.fill(); x.stroke();
+  $('mz1').onclick = () => { mapZ = Math.max(0.35, mapZ / 1.5); render(); }; $('mz2').onclick = () => { mapZ = Math.min(4, mapZ * 1.5); render(); };
+}
+function rMenu() {
+  const near = [...S.P.values()].filter(p => p.i !== S.id);
+  body('☰ 메뉴', `<div class="kv"><span>방식</span><b>${NET.mode === 'solo' ? '혼자 하기' : NET.mode === 'host' ? '방장 · 코드 ' + S.code : '참가 · 코드 ' + S.code}</b></div>
+    <div class="row"><input id="chat" placeholder="채팅 (근처 사람에게 보여요)" maxlength="60" style="flex:1"><button class="btn pri" id="chatb">보내기</button></div>
+    <div style="margin:12px 0 4px;font-weight:800">근처 사람</div>${near.map(p => `<div class="kv"><span>${esc(p.n)}</span><button class="btn sm" data-tr="${p.i}">물건 거래</button></div>`).join('') || '<div style="color:var(--tx2);font-size:12px">근처에 아무도 없어요</div>'}
+    <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn" id="help">도움말</button><button class="btn" id="tobaram">게임 선택 (바람의 대륙)</button><button class="btn red" id="out">처음 화면</button></div>`);
+  const sendChat = () => { const v = $('chat').value.trim(); if (v) NET.send({ t: 'chat', m: v }); $('chat').value = ''; };
+  $('chatb').onclick = sendChat; $('chat').onkeydown = e => { if (e.key === 'Enter') sendChat(); };
+  $('pnb').querySelectorAll('[data-tr]').forEach(e => e.onclick = () => { NET.send({ t: 'treq', to: +e.dataset.tr }); close(); });
+  $('help').onclick = () => open('help');
+  $('tobaram').onclick = () => { try { FENG.saveAll && FENG.G && FENG.saveAll(); } catch (e) { } location.href = '../index.html#pick'; };
+  $('out').onclick = () => { try { FENG.G && FENG.saveAll(); } catch (e) { } location.reload(); };
+}
+function rHelp() {
+  body('도움말', `<div class="ds" style="line-height:1.7;font-size:13px">
+  <b>움직이기</b> 화면 왼쪽을 누르고 끌기 (PC: WASD)<br>
+  <b>초록 버튼</b> 앞에 있는 것에 맞춰 바뀌어요 — 땅파기 · 채집 · 낚시 · 들어가기 · 제작 (PC: 스페이스)<br>
+  <b>땅파기</b> 삽으로 파면 재료·씨앗·지렁이·옷·무기가 나와요. 흙더미 자리는 더 좋아요. 삽은 작업대에서 강화해요.<br>
+  <b>제작</b> 나뭇조각 6개로 작업대를 놓고, 그 곁에서 모든 것을 만들어요 (${D.R.length}가지).<br>
+  <b>기력</b> 시간이 지나면 줄어요. 음식을 먹어 채우세요. 벌집을 털면 벌에 쏘일 수 있어요.<br>
+  <b>낚시</b> 낚싯대를 장착하고 지렁이를 들고 물가에서. 찌가 흔들리면 바로 [당겨!]<br>
+  <b>펫</b> 펫 먹이를 동물에게 주면 50% 확률로 친구가 돼요. 한 마리만 키울 수 있어요.<br>
+  <b>밤</b> 좀비가 나와요 (3등급 + 좀비 왕). 텐트 안은 안전하고, 모닥불 곁에는 약한 좀비가 못 와요. 좀비 재료로 특별한 장비와 요새 텐트를 만들어요.<br>
+  <b>텐트</b> 지도에 집 모양으로 보여요. 안에 가구를 놓을 수 있어요. 쓰러지면 우리 집 텐트에서 깨어나요.<br>
+  <b>거래</b> 근처 사람을 누르거나 메뉴에서 — 돈 없이 물건끼리만 바꿔요.</div>`);
+}
+function rStash() {
+  const tn = S.tent; if (!tn) return close();
+  let h = `<div style="font-weight:800;margin-bottom:4px">상자 안 (누르면 꺼내기)</div><div class="grid">${tn.stash.map(s => `<div class="sl" data-get="${s[0]}">${ic('i_' + s[0], 38)}<b>${s[1]}</b></div>`).join('') || '<div style="grid-column:1/-1;color:var(--tx2);font-size:12px">비어 있어요</div>'}</div>
+  <div style="font-weight:800;margin:12px 0 4px">내 가방 (누르면 모두 넣기)</div><div class="grid">${S.inv.map(s => `<div class="sl" data-put="${s[0]}">${ic('i_' + s[0], 38)}${s[1] > 1 ? `<b>${s[1]}</b>` : ''}</div>`).join('')}</div>
+  `;
+  body(`${ic('i_chest', 26)} 보관함 <span style="font-size:12px;color:var(--tx2)">(상자 12칸 · 서랍장 8칸)</span>`, h);
+  $('pnb').querySelectorAll('[data-get]').forEach(e => e.onclick = () => { const s = tn.stash.find(x => x[0] === e.dataset.get); NET.send({ t: 'stash', it: e.dataset.get, q: s ? s[1] : 1, put: 0 }); });
+  $('pnb').querySelectorAll('[data-put]').forEach(e => e.onclick = () => NET.send({ t: 'stash', it: e.dataset.put, q: cnt(e.dataset.put), put: 1 }));
+}
+function rFurn() {
+  const tn = S.tent; const f = tn && tn.furn[furnSel]; if (!f) return close(); const d = D.I[f[0]], U = D.FURN[f[0]] || {};
+  body(`${ic('i_' + f[0], 26)} ${esc(d.n)}`, `<div class="ds" style="color:var(--tx2);margin-bottom:8px">${descOf(f[0])} · 아늑함 +${U.cz || 1}</div><div class="row" style="flex-wrap:wrap">${U.use ? `<button class="btn pri" id="fuse">${U.use}</button>` : ''}<button class="btn" id="fmv">옮기기</button><button class="btn" id="fflip">좌우 방향 바꾸기</button><button class="btn red" id="unf">거두기 (가방으로)</button></div>`);
+  if ($('fuse')) $('fuse').onclick = () => { close(); H.action && (S.target = { k: 'furn', i: furnSel, f }) && H.action(); };
+  $('fmv').onclick = () => H.startPlace(f[0], furnSel);
+  $('fflip').onclick = () => NET.send({ t: 'tact', i: furnSel, flip: 1 });
+  $('unf').onclick = () => { NET.send({ t: 'unfurn', i: furnSel }); close(); };
+}
+function rBuild() {
+  const b = bSel; if (!b) return close(); const d = D.I[b.t], mine = b.own === S.n;
+  body(`${ic('i_' + b.t, 26)} ${esc(d.n)}`, `<div class="ds" style="color:var(--tx2)">${esc(b.own)}님이 지었어요 · ${descOf(b.t)}</div><div class="row" style="flex-wrap:wrap">${d.tent ? `<button class="btn pri" id="bhome">${S.home === b.i ? '✔ 우리 집' : '우리 집으로 정하기'}</button>` : ''}${mine ? `<button class="btn red" id="bun">거두기</button>` : ''}</div>`);
+  if ($('bhome')) $('bhome').onclick = () => NET.send({ t: 'home', sid: b.i });
+  if ($('bun')) $('bun').onclick = () => { NET.send({ t: 'unbuild', sid: b.i }); close(); };
+}
+function rPlayer() { const p = tradeTo; if (!p) return close(); body(esc(p.n), `<div class="row"><button class="btn pri" id="trq">물건 거래 신청</button></div>`); $('trq').onclick = () => { NET.send({ t: 'treq', to: p.i }); close(); }; }
+// 거래
+H.onTreq = m => { tradeFrom = m; pnK = 'treq'; $('pn').classList.remove('hidden'); body('거래 신청', `<div style="font-size:15px;margin-bottom:10px"><b>${esc(m.n)}</b>님이 물건 거래를 신청했어요.</div><div class="row"><button class="btn pri" id="tyes">수락</button><button class="btn red" id="tno">거절</button></div>`); $('tyes').onclick = () => NET.send({ t: 'tacc', from: m.from }); $('tno').onclick = close; };
+let tradeFrom = null, offer = [];
+H.onTrade = m => {
+  if (m.cancel) { trade = null; offer = []; if (pnK === 'trade' || pnK === 'treq') close(); H.toast('거래가 취소됐어요', '#ffb4b4'); return; }
+  if (m.done) { trade = null; offer = []; if (pnK === 'trade') close(); return; }
+  trade = m; if (pnK !== 'trade') { offer = m.mine.map(x => x.slice()); open('trade'); } else render();
+};
+function rTrade() {
+  const t = trade; if (!t) return close();
+  const row = l => l.map(([it, q]) => `<div class="sl">${ic('i_' + it, 38)}<b>${q}</b></div>`).join('') || '<div style="grid-column:1/-1;color:var(--tx2);font-size:12px">아직 없어요</div>';
+  body(`🤝 ${esc(t.with)}님과 거래`, `<div class="ds" style="color:var(--tx2)">돈 없이 물건끼리만 바꿔요. 내 가방 물건을 눌러 올리고 [확인]. 둘 다 확인하면 바뀌어요.</div>
+   <div style="font-weight:800;margin:6px 0 4px">내가 줄 것 ${t.ok1 ? '✔' : ''}</div><div class="grid" id="myo">${offer.map(([it, q], i) => `<div class="sl" data-rm="${i}">${ic('i_' + it, 38)}<b>${q}</b></div>`).join('') || '<div style="grid-column:1/-1;color:var(--tx2);font-size:12px">아래 가방에서 눌러 올리세요</div>'}</div>
+   <div style="font-weight:800;margin:10px 0 4px">${esc(t.with)}님이 줄 것 ${t.ok2 ? '✔' : ''}</div><div class="grid">${row(t.theirs)}</div>
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="tok" ${t.ok1 ? 'disabled' : ''}>확인</button><button class="btn red" id="tcan">취소</button></div>
+   <div style="font-weight:800;margin:12px 0 4px">내 가방</div><div class="grid">${S.inv.map(s => `<div class="sl" data-add="${s[0]}">${ic('i_' + s[0], 38)}${s[1] > 1 ? `<b>${s[1]}</b>` : ''}</div>`).join('')}</div>`);
+  const push = () => NET.send({ t: 'toffer', items: offer });
+  $('pnb').querySelectorAll('[data-add]').forEach(e => e.onclick = () => { const it = e.dataset.add, o = offer.find(x => x[0] === it); if (o) { if (o[1] < cnt(it)) o[1]++; } else if (offer.length < 8) offer.push([it, 1]); push(); });
+  $('pnb').querySelectorAll('[data-rm]').forEach(e => e.onclick = () => { const o = offer[+e.dataset.rm]; o[1]--; if (o[1] <= 0) offer.splice(+e.dataset.rm, 1); push(); });
+  $('tok').onclick = () => NET.send({ t: 'tok' }); $('tcan').onclick = () => { NET.send({ t: 'tcancel' }); };
+}
+if (window.FV) setInterval(() => { fetch('index.html?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/window\.FV="(\d+)"/); if (!m || m[1] === window.FV) return; if (NET.serverOnly) return; if (!S.ready) return location.reload(); if (!document.getElementById('newver')) { const d = document.createElement('div'); d.id = 'newver'; d.className = 'tm'; d.style.cssText = 'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:80;background:#3d7a1e;cursor:pointer;animation:none;pointer-events:auto'; d.textContent = '새 버전이 있어요 — 눌러서 적용'; d.onclick = () => { try { FENG.G && FENG.saveAll(); } catch (e) { } location.reload(); }; document.body.appendChild(d); } }).catch(() => { }); }, 60000);
+})();

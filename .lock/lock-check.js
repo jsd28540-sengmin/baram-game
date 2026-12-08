@@ -144,6 +144,34 @@ must('ui.js', '🗺 지도 맞추기', '보물지도 조각 사용 버튼');
 must('engine.js', "const job = R() < 0.6 ? myBase : pick(['warrior', 'mage', 'healer']);", '보물상자: 연 사람 직업 장비 우선');
 must('game.js', '/* 경험치(초록): 다 차면 레벨업 */', '머리 위 경험치 막대');
 must('game.js', '/* 아이디 옆에 레벨 */', '아이디 옆 레벨 표시');
+// ── 예정의 숲 고정 규칙 ──
+must('index.html', 'id="toForest"', '첫 화면 게임 선택(예정의 숲) 유지');
+must('ui.js', "fr.src = 'forest/index.html#server' + code;", '아이패드 서버가 예정의 숲 서버도 같은 코드로 함께 실행');
+must('forest/fworld.js', 'for (let pass = 0; pass < 30; pass++)', '숲: 못 가는 곳 생기면 물건 치우기(길 항상 이어짐)');
+must('forest/fworld.js', 'if (dx && !dy) for (const s of [1, -1])', '숲: 모서리에 걸리지 않고 미끄러지는 이동');
+must('forest/fworld.js', 'function covered(tx0, ty1, w)', '숲: 나무에 가려지는 자리에 시설 금지');
+must('forest/fengine.js', "길 위에는 지을 수 없어요", '숲: 길 위 건설 금지(길 막힘 방지)');
+must('forest/fengine.js', '판 자리도 또 팔 수 있음', '숲: 땅파기는 물만 빼고 어디든');
+must('forest/fgame.js', "dp.addEventListener('touchstart'", '숲: 바람의 대륙과 같은 조이스틱');
+must('forest/fgame.js', 'Z = Math.max(0.5, Math.min(VW / 720, VH / 1250))', '숲: 멀리 보는 시점');
+must('forest/fgame.js', 'function iconURL(k)', '숲: 아이콘 옆 그림 비침 방지');
+must('forest/fgame.js', 'ctx.drawImage(g, cx * cw - 0.6, cy * chh - 0.6, cw + 1.2, chh + 1.2)', '숲: 바닥 구역 이음새 줄 방지');
+must('forest/fui.js', '▶ 이어하기', '숲: 이어하기 버튼');
+must('forest/fengine.js', 'function furnOk(b, it, x, y, skip)', '숲: 가구 자유 배치(겹침·문 막힘 검사)');
+must('forest/fengine.js', 'function sleepCheck()', '숲: 밤에 침대에서 자면 아침 (모두 자면)');
+must('forest/fdata.js', 'const FURN = { bed: { sc: 1.18', '숲: 캐릭터 대비 가구 크기');
+must('forest/fdata.js', 'function cozy(furn)', '숲: 텐트 아늑함');
+must('forest/fengine.js', '위치 되돌림 연쇄 방지', '숲: 위치 되돌림 연쇄 방지');
+must('forest/fui.js', 'const safeRender = () => { if (pressing)', '숲: 누르는 중 창 다시 그리기 보류(버튼 안 눌림 방지)');
+must('forest/fnet.js', 'throw { srvroom: 1, code }', '숲: 서버 방·혼자 저장 분리');
+must('forest/fworld.js', '바위·나무 정면에 막히면 가까운 틈', '숲: 막힌 물건 자동으로 돌아가기');
+must('forest/fui.js', '우리 집 텐트(없으면 처음 장소)에서 깨어나요', '숲: 쓰러짐 카운트다운(폰에서 계산)');
+must('index.html', '#login{overflow-y:auto;align-items:flex-start}', '첫 화면 잘림 방지');
+must('index.html', 'id="gpick"', '첫 화면 게임 선택 카드(바람의 대륙 / 예정의 숲)');
+must('ui.js', "document.getElementById('gpServer').onclick", '게임 선택 화면의 아이패드 서버 켜기');
+must('forest/fengine.js', '같은 이름은 처음 만든 기기만 들어올 수 있음', '숲: 같은 이름 가로채기 방지');
+must('forest/fui.js', '입장 확인(welcome)이 올 때까지 첫 화면을 유지', '숲: 입장 실패 시 첫 화면에서 바로 고치기');
+must('forest/fui.js', '이어하기 기록은 실제로 들어간 뒤에만', '숲: 실패한 이름이 이어하기에 남지 않게');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

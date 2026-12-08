@@ -33,6 +33,20 @@ input:focus{outline:none;border-color:var(--acc)}
 #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#1a1e24,#2a2f37 60%,#1d2128);z-index:50}
 .lcard{transform:scale(var(--uis));transform-origin:center}
 #step1{width:420px;padding:18px 20px}
+
+/* 첫 게임 선택 화면 */
+#gpick{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#1a1e24,#2a2f37 60%,#1d2128);overflow:auto;padding:16px}
+.gpb{width:min(94vw,640px);margin:auto}
+.gpt{font-size:30px;font-weight:900;color:#fff;text-align:center;letter-spacing:-1px}
+.gps{text-align:center;color:var(--tx2);font-size:12px;margin:4px 0 16px}
+.gpc{display:flex;gap:12px;flex-wrap:wrap}
+.gcard{flex:1 1 240px;min-height:170px;border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;background:linear-gradient(160deg,#24324e,#1a2236);border:2px solid #3b82f6;color:#fff;text-align:center}
+.gcard.forest{background:linear-gradient(160deg,#2f4a20,#1e2e14);border-color:#7fc24a}
+.gcard:active{transform:scale(.98)}
+.gcard .gico{font-size:44px;line-height:1}.gcard b{font-size:22px;font-weight:900}.gcard small{color:#cfd6e2;font-size:12px}.gcard span{margin-top:8px;font-size:12px;font-weight:800;padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.12)}
+/* 게임 선택 (같은 아이패드 서버로 두 게임) — 첫 화면이 길어져도 잘리지 않게 스크롤 */
+#login{overflow-y:auto;align-items:flex-start}#login>.lcard{margin:auto;flex:0 0 auto}
+.gsw{display:flex;gap:6px;margin-bottom:6px}.gsw>*{flex:1;height:30px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-weight:800;font-size:13px;text-decoration:none;border:1px solid var(--line);background:var(--bg2);color:var(--tx2)}.gsw .on{background:#1e2a44;border-color:var(--acc);color:#fff}.gsw a{background:#24361c;border-color:#4d7a2e;color:#d6f5b8}
 #step2{width:780px;height:340px;padding:14px 16px;display:flex;flex-direction:column}
 .title{font-size:30px;font-weight:900;text-align:center;color:#fff;letter-spacing:-1px}
 .sub{text-align:center;color:var(--tx2);font-size:11px;margin-top:2px}
@@ -257,8 +271,20 @@ html,body{height:var(--vhp,100%)}
 <body>
 <canvas id="game"></canvas>
 
+<div id="gpick">
+  <div class="gpb">
+    <div class="gpt">게임 선택</div>
+    <div class="gps">같은 아이패드 서버 · 같은 방 코드로 두 게임을 즐겨요</div>
+    <div class="gpc">
+      <div class="gcard" id="gpBaram"><div class="gico">⚔</div><b>바람의 대륙</b><small>직업·사냥·보스 도트 RPG</small><span>방 만들기 · 이어하기</span></div>
+      <div class="gcard forest" id="gpForest"><div class="gico">🌲</div><b>예정의 숲</b><small>채집·낚시·캠핑, 밤엔 좀비</small><span>방 만들기 · 이어하기</span></div>
+    </div>
+    <button class="btn" id="gpServer" style="width:100%;height:40px;margin-top:12px">📡 이 기기를 아이패드 서버로 켜기 (두 게임 함께)</button>
+  </div>
+</div>
 <div id="login">
   <div id="step1" class="win lcard">
+    <div class="gsw" id="gsw"><b class="on">⚔ 바람의 대륙</b><a href="forest/index.html" id="toForest">🌲 예정의 숲</a></div>
     <div class="title">바람의 대륙</div>
     <div class="sub">친구들과 함께하는 도트 RPG</div>
     <div id="netst"></div>
@@ -299,26 +325,26 @@ html,body{height:var(--vhp,100%)}
 <div id="panel2" class="panel small win hidden"><div class="pn-head"><div class="t" id="ptitle2"></div><button class="xbtn" id="px2"></button></div><div id="pbody2" style="padding:10px 12px"></div></div>
 <div id="tip" class="win hidden"></div>
 <div id="rotate"><span id="rotic"></span><div style="font-size:18px;font-weight:800">가로로 돌려주세요</div><div style="font-size:12px;opacity:.7">바람의 대륙은 가로 화면 전용이에요</div></div>
-<script>window.BUILD="web";window.BUILDV="1795957887";</script>
-<script src="mqtt.min.js?v=1795957887"></script>
-<script src="data.js?v=1795957887"></script>
-<script src="engine.js?v=1795957887"></script>
-<script src="sprites.js?v=1795957887"></script>
-<script src="env.js?v=1795957887"></script>
-<script src="gfx/chars.js?v=1795957887"></script>
-<script src="chars.js?v=1795957887"></script>
-<script src="gfx/atlas.js?v=1795957887"></script>
-<script src="gfx.js?v=1795957887"></script>
-<script src="tent.js?v=1795957887"></script>
-<script src="game.js?v=1795957887"></script>
-<script src="net-rtc.js?v=1795957887"></script>
-<script src="smooth.js?v=1795957887"></script>
-<script src="gfx/mons.js?v=1795957887"></script>
-<script src="monsters.js?v=1795957887"></script>
-<script src="ui.js?v=1795957887"></script>
-<script src="gfx/items.js?v=1795957887"></script>
-<script src="gfx/forms.js?v=1795957887"></script>
-<script src="gfx/classes.js?v=1795957887"></script>
-<script src="assets.js?v=1795957887"></script>
+<script>window.BUILD="web";window.BUILDV="1796724659";</script>
+<script src="mqtt.min.js?v=1796724659"></script>
+<script src="data.js?v=1796724659"></script>
+<script src="engine.js?v=1796724659"></script>
+<script src="sprites.js?v=1796724659"></script>
+<script src="env.js?v=1796724659"></script>
+<script src="gfx/chars.js?v=1796724659"></script>
+<script src="chars.js?v=1796724659"></script>
+<script src="gfx/atlas.js?v=1796724659"></script>
+<script src="gfx.js?v=1796724659"></script>
+<script src="tent.js?v=1796724659"></script>
+<script src="game.js?v=1796724659"></script>
+<script src="net-rtc.js?v=1796724659"></script>
+<script src="smooth.js?v=1796724659"></script>
+<script src="gfx/mons.js?v=1796724659"></script>
+<script src="monsters.js?v=1796724659"></script>
+<script src="ui.js?v=1796724659"></script>
+<script src="gfx/items.js?v=1796724659"></script>
+<script src="gfx/forms.js?v=1796724659"></script>
+<script src="gfx/classes.js?v=1796724659"></script>
+<script src="assets.js?v=1796724659"></script>
 </body>
 </html>
