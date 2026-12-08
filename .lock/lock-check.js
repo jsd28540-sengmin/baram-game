@@ -209,7 +209,7 @@ must('forest/fgame.js', '화면 밖 친구: 화면 가장자리에 방향 화살
 must('forest/fui.js', '근처에 보이는 사람 + 서버가 알려준 멀리 있는 사람', '숲: 지도 친구 위치 빠짐없이');
 must('forest/fdata.js', 'BASE_SLOTS: 40 }', '숲: 기본 가방 40칸');
 must('forest/fgame.js', '쓴 모자를 머리에', '숲: 모자 쓰면 머리에 보임');
-must('forest/index.html', '.det.stk{position:sticky;bottom:-14px;', '숲: 가방 아이템 버튼이 화면 아래 고정');
+must('forest/fui.js', 'function itemPop(anchor, it, eqk, q)', '숲: 아이템 누르면 옆에 행동 버튼');
 must('forest/fui.js', '제작 완료를 화면 가운데에 크게 알림', '숲: 제작 완료 큰 알림');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {

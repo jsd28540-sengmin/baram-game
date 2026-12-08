@@ -192,10 +192,10 @@ H.tapWorld = (sx, sy) => {
   for (const b of S.B) if (wx > b.tx * T - 10 && wx < (b.tx + b.w) * T + 10 && wy > b.y - 140 && wy < b.y + 10) { bSel = b; open(b.t === 'workbench' && Math.hypot(b.x - S.x, b.y - S.y) < 190 ? 'craft' : 'build'); return; } // 작업대는 누구 것이든 같이 씀
 };
 // ── 창 ──
-let craftWant = null, pnK = null, bagSel = null, bagTab = '전체', craftTab = '캠프', feedAt = null, furnSel = null, tradeTo = null, bSel = null, trade = null, mapZ = 1, petConfirm = 0;
+let craftFilter = null, craftWant = null, pnK = null, bagSel = null, bagTab = '전체', craftTab = '캠프', feedAt = null, furnSel = null, tradeTo = null, bSel = null, trade = null, mapZ = 1, petConfirm = 0;
 H.panelOpen = () => !!pnK;
-const open = H.open = k => { pnK = k; $('pn').classList.remove('hidden'); render(); };
-const close = H.close = () => { pnK = null; S.sel = null; $('pn').classList.add('hidden'); };
+const open = H.open = k => { if (k !== 'craft') craftFilter = null; closePop(); pnK = k; $('pn').classList.remove('hidden'); render(); };
+const close = H.close = () => { closePop(); pnK = null; S.sel = null; $('pn').classList.add('hidden'); };
 $('pnx').onclick = () => { if (pnK === 'trade') NET.send({ t: 'tcancel' }); close(); };
 $('pn').addEventListener('mousedown', e => { if (e.target === $('pn')) { if (pnK === 'trade') return; close(); } });
 $('pn').addEventListener('touchstart', e => { if (e.target === $('pn')) { e.preventDefault(); if (pnK === 'trade') return; close(); } }, { passive: false });
@@ -221,39 +221,51 @@ function rBag() {
   for (const [s, i] of list) h += `<div class="sl ${bagSel === i ? 'on' : ''}" data-i="${i}">${ic('i_' + s[0], 40)}${s[1] > 1 ? `<b>${s[1]}</b>` : ''}</div>`;
   if (bagTab === '전체') for (let k = S.inv.length; k < S.sl; k++) h += `<div class="sl e"></div>`;
   h += '</div>';
-  let it = null, eqk = null; if (typeof bagSel === 'number' && S.inv[bagSel]) it = S.inv[bagSel][0]; else if (typeof bagSel === 'string') { eqk = bagSel.slice(3); it = S.eq[eqk]; }
-  if (it) {
-    const d = D.I[it]; const bt = [];
-    if (eqk) { if (eqk !== 'shovel') bt.push(`<button class="btn" data-a="uneq">벗기</button>`); }
-    else {
-      if ((d.e != null || d.h != null) && d.k !== 'pfood') bt.push(`<button class="btn pri" data-a="use">먹기</button>`);
-      if (d.open) bt.push(`<button class="btn pri" data-a="use">열기</button>`);
-      if (['shovel', 'rod', 'wpn', 'hat', 'top', 'pants', 'bag'].includes(d.k)) bt.push(`<button class="btn pri" data-a="equip">장착</button>`);
-      if (d.k === 'pfood' && S.pet) bt.push(`<button class="btn pri" data-a="petfeed">펫에게 주기</button>`);
-      if (d.k === 'camp' && !S.inT) bt.push(`<button class="btn pri" data-a="build">짓기</button>`);
-      if (d.k === 'furn') bt.push(S.inT ? `<button class="btn pri" data-a="furn">텐트에 놓기</button>` : `<span style="font-size:12px;color:var(--tx2)">텐트 안에서 놓을 수 있어요</span>`);
-      bt.push(`<button class="btn red" data-a="drop">버리기 1</button>`); if (S.inv[bagSel][1] > 1) bt.push(`<button class="btn red" data-a="dropall">모두 버리기</button>`);
-    }
-    h += `<div class="det stk"><div style="display:flex;gap:10px;align-items:center">${ic('i_' + it, 52)}<div><div class="nm">${esc(d.n)}</div><div class="ds">${descOf(it)}</div></div></div><div class="bt">${bt.join('')}</div></div>`;
-  } else h += `<div class="det" style="color:var(--tx2);font-size:12px">물건을 누르면 아래에 먹기 · 장착 · 짓기 버튼이 나와요. 같은 칸을 한 번 더 누르면 바로 장착·먹기. 가방(장비)을 메면 칸이 늘어나요.</div>`;
+  h += `<div class="det" style="color:var(--tx2);font-size:12px">물건을 누르면 그 자리에 할 수 있는 버튼(먹기·장착·짓기·버리기…)이 바로 떠요. 가방 장비를 메면 칸이 늘어나요.</div>`;
   body(`${ic('u_bag', 26)} 가방`, h);
   const B = $('pnb');
-  B.querySelectorAll('[data-tab]').forEach(e => e.onclick = () => { bagTab = e.dataset.tab; bagSel = null; render(); });
-  B.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { const i = +e.dataset.i, s0 = S.inv[i]; if (bagSel === i && s0) { const d = D.I[s0[0]]; // 같은 칸을 한 번 더 누르면 바로 장착·먹기
-      if (['shovel', 'rod', 'wpn', 'hat', 'top', 'pants', 'bag'].includes(d.k)) { NET.send({ t: 'equip', it: s0[0] }); bagSel = null; return; } if ((d.e != null || d.h != null) && d.k !== 'pfood') { NET.send({ t: 'use', it: s0[0] }); return; } }
-    bagSel = i; render(); });
-  B.querySelectorAll('[data-eq]').forEach(e => e.onclick = () => { bagSel = S.eq[e.dataset.eq] ? 'eq:' + e.dataset.eq : null; render(); });
-  B.querySelectorAll('[data-a]').forEach(e => e.onclick = () => {
-    const a = e.dataset.a;
+  B.querySelectorAll('[data-tab]').forEach(e => e.onclick = () => { bagTab = e.dataset.tab; bagSel = null; closePop(); render(); });
+  B.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { const i = +e.dataset.i; if (!S.inv[i]) return; bagSel = i; B.querySelectorAll('.sl.on,.eqs.on').forEach(x => x.classList.remove('on')); e.classList.add('on'); itemPop(e, S.inv[i][0], null, S.inv[i][1]); });
+  B.querySelectorAll('[data-eq]').forEach(e => e.onclick = () => { const k = e.dataset.eq; if (!S.eq[k]) return; bagSel = 'eq:' + k; B.querySelectorAll('.sl.on,.eqs.on').forEach(x => x.classList.remove('on')); e.classList.add('on'); itemPop(e, S.eq[k], k, 1); });
+  if (bagSel != null && !$('ipop')) { const el = typeof bagSel === 'number' ? B.querySelector(`[data-i="${bagSel}"]`) : B.querySelector(`[data-eq="${bagSel.slice(3)}"]`); if (el) el.classList.add('on'); }
+}
+// 아이템 누르면 그 옆에 뜨는 행동 버튼 (아이템 종류에 따라 다름)
+function closePop() { const p = $('ipop'); if (p) p.remove(); }
+function itemPop(anchor, it, eqk, q) {
+  closePop(); const d = D.I[it]; if (!d) return; const bt = [];
+  if (eqk) { if (eqk !== 'shovel') bt.push(['uneq', '벗기', '']); else bt.push(['', '삽은 늘 들고 있어요', 'x']); }
+  else {
+    if ((d.e != null || d.h != null) && d.k !== 'pfood') bt.push(['use', `먹기${d.e ? ' (기력+' + d.e + ')' : ''}`, 'pri']);
+    if (d.open) bt.push(['use', '열기', 'pri']);
+    if (['shovel', 'rod', 'wpn', 'hat', 'top', 'pants', 'bag'].includes(d.k)) bt.push(['equip', '장착하기', 'pri']);
+    if (d.k === 'pfood') { if (S.pet) bt.push(['petfeed', '펫에게 주기', 'pri']); bt.push(['', '동물 곁에서 [먹이 주기]로 길들여요', 'x']); }
+    if (d.k === 'camp') bt.push(S.inT ? ['', '밖에서 지을 수 있어요', 'x'] : ['build', '짓기', 'pri']);
+    if (d.k === 'furn') bt.push(S.inT ? ['furn', '텐트에 놓기', 'pri'] : ['', '텐트 안에서 놓을 수 있어요', 'x']);
+    if (it === 'worm') bt.push(['', '낚싯대를 차고 물가에서 [낚시]', 'x']);
+    if (it === 'seed') bt.push(['', '텃밭 곁에서 [씨앗 심기]', 'x']);
+    if (d.k === 'mat' || d.k === 'veg' || d.k === 'fish' || d.k === 'raw' || d.k === 'forage') bt.push(['craftgo', '이걸로 만들 수 있는 것', '']);
+    bt.push(['drop', '버리기 1', 'red']); if (q > 1) bt.push(['dropall', `모두 버리기 (${q})`, 'red']);
+  }
+  const p = document.createElement('div'); p.id = 'ipop';
+  p.style.cssText = 'position:fixed;z-index:30;width:min(78vw,280px);padding:10px;border-radius:12px;background:#2e2216;border:2px solid #e0b45a;box-shadow:0 10px 30px rgba(0,0,0,.65)';
+  p.innerHTML = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">${ic('i_' + it, 40)}<div><div style="font-weight:900;font-size:15px;color:#fff3c4">${esc(d.n)}</div><div style="font-size:11px;color:var(--tx2);line-height:1.4">${descOf(it)}</div></div></div>
+    <div style="display:flex;flex-direction:column;gap:5px">${bt.map(([a, l, c]) => c === 'x' ? `<div style="font-size:11px;color:#d2bf9f;padding:2px 4px">💡 ${l}</div>` : `<button class="btn ${c}" data-pa="${a}" style="width:100%;height:38px">${l}</button>`).join('')}</div>`;
+  document.body.appendChild(p);
+  const r = anchor.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
+  let x = r.left + r.width / 2 - pw / 2, y = r.bottom + 6; if (y + ph > innerHeight - 8) y = r.top - ph - 6; if (y < 8) y = 8;
+  x = Math.max(8, Math.min(innerWidth - pw - 8, x)); p.style.left = x + 'px'; p.style.top = y + 'px';
+  const act = a => { closePop();
     if (a === 'uneq') { NET.send({ t: 'unequip', s: eqk }); bagSel = null; }
     else if (a === 'use') NET.send({ t: 'use', it });
-    else if (a === 'equip') { NET.send({ t: 'equip', it }); bagSel = null; }
+    else if (a === 'equip') { NET.send({ t: 'equip', it }); bagSel = null; H.toast(`${d.n} 장착!`, '#cfe'); }
     else if (a === 'petfeed') NET.send({ t: 'feed', aid: 'pet', it });
-    else if (a === 'build') { H.startPlace(it); return; }
-    else if (a === 'furn') { H.startPlace(it); return; }
+    else if (a === 'build' || a === 'furn') { H.startPlace(it); return; }
     else if (a === 'drop') NET.send({ t: 'drop', it, q: 1 });
-    else if (a === 'dropall') { NET.send({ t: 'drop', it, q: S.inv[bagSel][1] }); bagSel = null; }
-  });
+    else if (a === 'dropall') { NET.send({ t: 'drop', it, q }); bagSel = null; }
+    else if (a === 'craftgo') { craftTab = '만들 수 있는 것'; craftFilter = it; open('craft'); return; }
+  };
+  p.querySelectorAll('[data-pa]').forEach(b => { let done = false; const go = e => { e.preventDefault(); e.stopPropagation(); if (done) return; done = true; act(b.dataset.pa); }; b.addEventListener('touchend', go, { passive: false }); b.addEventListener('click', go); });
+  setTimeout(() => { const off = e => { if (!p.isConnected) return removeEventListener('pointerdown', off, true); if (!p.contains(e.target) && !e.target.closest('[data-i],[data-eq]')) { closePop(); removeEventListener('pointerdown', off, true); } }; addEventListener('pointerdown', off, true); }, 0);
 }
 const nearB = (t, r) => S.B.some(b => b.t === t && Math.hypot(b.x - S.x, b.y - S.y) < r);
 function canMake(r) { return Object.entries(r.inp).every(([it, q]) => cntE(it) >= q); }
@@ -261,7 +273,8 @@ function rCraft() {
   const bench = nearB('workbench', 190) || (S.inT && S.tent && S.tent.furn.some(f => D.I[f[0]].cook));
   let h = bench ? '' : `<div class="note">🔨 작업대 곁에서 만들 수 있어요. 작업대는 나뭇조각 6개로 어디서나 만들 수 있어요 (캠프 탭).</div>`;
   h += `<div class="tabs">${['만들 수 있는 것'].concat(D.RCATS).map(k => `<div class="tab ${craftTab === k ? 'on' : ''}" data-tab="${k}">${k}</div>`).join('')}</div>`;
-  let list = D.R.filter(r => craftTab === '만들 수 있는 것' ? canMake(r) : r.cat === craftTab);
+  let list = craftFilter ? D.R.filter(r => r.inp[craftFilter]) : D.R.filter(r => craftTab === '만들 수 있는 것' ? canMake(r) : r.cat === craftTab);
+  if (craftFilter) h += `<div class="note" style="display:flex;align-items:center;gap:6px">${ic('i_' + craftFilter, 22)} ${esc(nm(craftFilter))}(으)로 만드는 것 <button class="btn sm" id="cfx" style="margin-left:auto">✕ 전체 보기</button></div>`;
   list = list.slice().sort((a, b) => (canMake(b) - canMake(a)));
   if (!list.length) h += `<div style="color:var(--tx2);padding:10px">${craftTab === '만들 수 있는 것' ? '지금 재료로 만들 수 있는 것이 없어요. 땅을 파고 채집해 보세요!' : ''}</div>`;
   for (const r of list) {
@@ -272,7 +285,8 @@ function rCraft() {
   }
   body(`${ic('u_craft', 26)} 제작 <span style="font-size:12px;color:var(--tx2)">(${D.R.length}가지 레시피)</span>`, h);
   const B = $('pnb');
-  B.querySelectorAll('[data-tab]').forEach(e => e.onclick = () => { craftTab = e.dataset.tab; render(); $('pnb').scrollTop = 0; });
+  B.querySelectorAll('[data-tab]').forEach(e => e.onclick = () => { craftTab = e.dataset.tab; craftFilter = null; render(); $('pnb').scrollTop = 0; });
+  if ($('cfx')) $('cfx').onclick = () => { craftFilter = null; render(); };
   B.querySelectorAll('[data-r]').forEach(e => e.onclick = () => {
     const r = D.R[+e.dataset.r];
     if (!canMake(r)) { const miss = Object.entries(r.inp).filter(([it, q]) => cntE(it) < q).map(([it, q]) => `${nm(it)} ${q - cntE(it)}개`).join(', '); H.toast(`재료가 부족해요: ${miss} 더 필요해요${miss.includes('나뭇조각') ? ' (땅파기·통나무 채집으로 얻어요)' : ''}`, '#ffb4b4'); return; }
