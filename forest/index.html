@@ -58,10 +58,18 @@ input:focus{outline:none;border-color:var(--gold)}
 #toast{position:absolute;left:8px;right:72px;top:calc(64px + var(--sat));display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
 .tm{padding:6px 12px;border-radius:8px;background:rgba(20,14,8,.82);font-weight:700;font-size:13px;text-align:center;animation:fo 3.6s forwards}
 @keyframes fo{0%{opacity:0;transform:translateY(-6px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
-#gotl{position:absolute;left:10px;bottom:calc(180px + var(--sab));display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}
+#gotl{position:absolute;left:10px;bottom:calc(250px + var(--sab));display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}
 .gt{display:flex;align-items:center;gap:4px;padding:2px 8px 2px 3px;border-radius:14px;background:rgba(20,14,8,.78);font-weight:800;font-size:13px;animation:fo 3s forwards}
 /* 조작 */
 #touch{position:fixed;inset:0;z-index:6;pointer-events:none}
+/* 음식 퀵슬롯 */
+#qs{position:absolute;left:10px;bottom:calc(178px + var(--sab));display:flex;gap:6px;pointer-events:auto}
+.qs{width:50px;height:50px;border-radius:11px;background:rgba(43,33,24,.85);border:2px solid #8a6a44;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.qs:active{transform:scale(.94)}
+.qs.e{border-style:dashed;opacity:.65}
+.qs.z{opacity:.4}
+.qs b{position:absolute;right:2px;bottom:0;font-size:12px;font-weight:900;text-shadow:0 1px 2px #000,0 0 2px #000}
+.qs i{position:absolute;left:3px;top:1px;font-size:9px;font-style:normal;color:#d2bf9f;font-weight:800}
 /* 바람의 대륙과 같은 조이스틱 */
 #dpad{position:absolute;width:120px;height:120px;left:22px;bottom:max(40px,calc(var(--sab) + 40px));pointer-events:auto;touch-action:none}
 #dpad #jring{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.08),rgba(20,24,30,.55));border:2px solid rgba(255,255,255,.22);box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
@@ -145,6 +153,7 @@ input:focus{outline:none;border-color:var(--gold)}
   </div>
 </div>
 <div id="touch" class="hidden">
+  <div id="qs"></div>
   <div id="dpad"><div id="jring"></div><div id="knob"></div></div>
   <div id="acts"><div class="ab" id="bEat"><span id="eatIc"></span>먹기</div><div class="ab" id="bAtk"><span style="font-size:24px">⚔</span>공격</div><div class="ab" id="bAct"><span id="actIc"></span><span id="actT">땅파기</span></div></div>
   <div id="place" class="hidden"><button class="btn pri" id="plOk">여기에 놓기</button><button class="btn hidden" id="plFlip">↔ 방향</button><button class="btn red" id="plNo">취소</button></div>
@@ -152,15 +161,15 @@ input:focus{outline:none;border-color:var(--gold)}
 <div id="pn" class="hidden"><div id="pnw" class="win"><div class="ph"><span id="pnt"></span><div class="x" id="pnx">✕</div></div><div class="pb" id="pnb"></div></div></div>
 <div id="srv" class="hidden"></div>
 <div id="done"></div>
-<script>window.FV="1796738648";</script>
+<script>window.FV="1796738930";</script>
 <script src="../mqtt.min.js"></script>
-<script src="gfx/f_spr.js?v=1796738648"></script>
-<script src="fdata.js?v=1796738648"></script>
-<script src="fworld.js?v=1796738648"></script>
-<script src="fengine.js?v=1796738648"></script>
-<script src="fnet.js?v=1796738648"></script>
-<script src="fgame.js?v=1796738648"></script>
-<script src="fsnd.js?v=1796738648"></script>
-<script src="fui.js?v=1796738648"></script>
+<script src="gfx/f_spr.js?v=1796738930"></script>
+<script src="fdata.js?v=1796738930"></script>
+<script src="fworld.js?v=1796738930"></script>
+<script src="fengine.js?v=1796738930"></script>
+<script src="fnet.js?v=1796738930"></script>
+<script src="fgame.js?v=1796738930"></script>
+<script src="fsnd.js?v=1796738930"></script>
+<script src="fui.js?v=1796738930"></script>
 </body>
 </html>

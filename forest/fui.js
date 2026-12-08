@@ -137,6 +137,24 @@ H.frame = t => {
   else if (ov.innerHTML.includes('Zzz')) ov.style.display = 'none';
 };
 function bestFood() { let best = null, bs = -1e9; for (const [it] of S.inv) { const d = D.I[it]; if (!d || (d.e == null && d.h == null) || d.k === 'pfood') continue; const gain = (d.e || 0) + (S.hp < S.hpM * 0.5 ? (d.h || 0) * 1.5 : (d.h || 0) * 0.3); const over = Math.max(0, S.en + (d.e || 0) - 100); const sc = gain - over * 1.2 - (d.k === 'food' && S.en > 70 ? 15 : 0); if (sc > bs) { bs = sc; best = it; } } return best; }
+// ── 음식 퀵슬롯 (4칸): 누르면 바로 먹기. 비어 있으면 가진 음식으로 자동 채움, 가방에서 직접 등록도 가능 ──
+const isFood = it => { const d = D.I[it]; return d && (d.e != null || d.h != null) && d.k !== 'pfood'; };
+let QS = [null, null, null, null], qsKey = '';
+const qsLoad = () => { qsKey = 'forest_qs_' + (S.n || ''); try { const v = JSON.parse(localStorage.getItem(qsKey) || 'null'); if (Array.isArray(v)) QS = v.slice(0, 4).concat([null, null, null, null]).slice(0, 4); } catch (e) { } };
+const qsSave = () => { try { localStorage.setItem(qsKey, JSON.stringify(QS)); } catch (e) { } };
+H.qsSet = (i, it) => { QS = QS.map(x => x === it ? null : x); QS[i] = it; qsSave(); drawQS(); H.toast(`${nm(it)} → 퀵슬롯 ${i + 1}번`, '#cfe'); };
+function qsAuto() { // 빈 칸은 기력 많이 주는 음식부터 자동으로
+  const have = S.inv.filter(x => isFood(x[0]) && !QS.includes(x[0])).map(x => x[0]).sort((a, b) => ((D.I[b].e || 0) + (D.I[b].h || 0) * 0.5) - ((D.I[a].e || 0) + (D.I[a].h || 0) * 0.5));
+  let ch = false; for (let i = 0; i < 4 && have.length; i++) if (!QS[i] || (!cnt(QS[i]) && QS[i]._auto)) { QS[i] = have.shift(); ch = true; } if (ch) qsSave();
+}
+function drawQS() {
+  const box = $('qs'); if (!box) return; qsAuto();
+  box.innerHTML = QS.map((it, i) => it ? `<div class="qs ${cnt(it) ? '' : 'z'}" data-q="${i}"><i>${i + 1}</i>${ic('i_' + it, 36)}<b>${cnt(it)}</b></div>` : `<div class="qs e" data-q="${i}"><i>${i + 1}</i><span style="font-size:18px;opacity:.6">🍽</span></div>`).join('');
+  box.querySelectorAll('[data-q]').forEach(e => tapB(e, () => { const it = QS[+e.dataset.q];
+    if (!it) { H.toast('가방에서 음식을 누르고 [퀵슬롯 등록]을 하면 여기서 바로 먹어요', '#ffe08a'); return; }
+    if (!cnt(it)) { H.toast(`${nm(it)}이(가) 없어요. 만들거나 모아 오세요`, '#ffb4b4'); return; }
+    NET.send({ t: 'use', it }); e.style.transform = 'scale(.85)'; setTimeout(() => e.style.transform = '', 120); }));
+}
 // ── 버튼 ──
 const tapB = (el, fn) => { el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false }); el.addEventListener('mousedown', e => { e.stopPropagation(); fn(); }); };
 H.action = () => {
@@ -202,7 +220,7 @@ $('pn').addEventListener('touchstart', e => { if (e.target === $('pn')) { e.prev
 let meKey = '', pressing = false, pending = false;
 $('pnb').addEventListener('pointerdown', () => { pressing = true; }); addEventListener('pointerup', () => { pressing = false; if (pending) { pending = false; setTimeout(render, 30); } }); addEventListener('pointercancel', () => { pressing = false; });
 const safeRender = () => { if (pressing) { pending = true; return; } render(); };
-H.onMe = () => { const k = JSON.stringify([S.inv, S.eq, S.pet && [S.pet.n, S.pet.xp, S.pet.down], S.sl, pnK === 'pet' ? S.pet && S.pet.hp : 0]); if (k === meKey) return; meKey = k; if (pnK && pnK !== 'map') safeRender(); };
+H.onMe = () => { if (!qsKey || qsKey !== 'forest_qs_' + S.n) qsLoad(); drawQS(); const k = JSON.stringify([S.inv, S.eq, S.pet && [S.pet.n, S.pet.xp, S.pet.down], S.sl, pnK === 'pet' ? S.pet && S.pet.hp : 0]); if (k === meKey) return; meKey = k; if (pnK && pnK !== 'map') safeRender(); };
 H.onTent = () => { if (pnK === 'stash' || pnK === 'furn') safeRender(); };
 const body = (title, html) => { $('pnt').innerHTML = title; $('pnb').innerHTML = html; };
 function render() {
@@ -236,6 +254,7 @@ function itemPop(anchor, it, eqk, q) {
   if (eqk) { if (eqk !== 'shovel') bt.push(['uneq', '벗기', '']); else bt.push(['', '삽은 늘 들고 있어요', 'x']); }
   else {
     if ((d.e != null || d.h != null) && d.k !== 'pfood') bt.push(['use', `먹기${d.e ? ' (기력+' + d.e + ')' : ''}`, 'pri']);
+    if (isFood(it)) bt.push(['qs', '퀵슬롯 등록', '']);
     if (d.open) bt.push(['use', '열기', 'pri']);
     if (['shovel', 'rod', 'wpn', 'hat', 'top', 'pants', 'bag'].includes(d.k)) bt.push(['equip', '장착하기', 'pri']);
     if (d.k === 'pfood') { if (S.pet) bt.push(['petfeed', '펫에게 주기', 'pri']); bt.push(['', '동물 곁에서 [먹이 주기]로 길들여요', 'x']); }
@@ -262,6 +281,9 @@ function itemPop(anchor, it, eqk, q) {
     else if (a === 'build' || a === 'furn') { H.startPlace(it); return; }
     else if (a === 'drop') NET.send({ t: 'drop', it, q: 1 });
     else if (a === 'dropall') { NET.send({ t: 'drop', it, q }); bagSel = null; }
+    else if (a === 'qs') { const p2 = document.createElement('div'); p2.id = 'ipop'; p2.style.cssText = 'position:fixed;z-index:31;left:50%;top:40%;transform:translate(-50%,-50%);padding:12px;border-radius:12px;background:#2e2216;border:2px solid #e0b45a;box-shadow:0 10px 30px rgba(0,0,0,.65)';
+      p2.innerHTML = `<div style="font-weight:900;margin-bottom:8px;text-align:center">${esc(d.n)} — 몇 번 칸에 넣을까요?</div><div style="display:flex;gap:8px">${QS.map((q2, i) => `<button class="btn" data-qi="${i}" style="width:56px;height:56px;flex-direction:column;gap:0">${q2 ? ic('i_' + q2, 26) : '🍽'}<small>${i + 1}</small></button>`).join('')}</div>`;
+      document.body.appendChild(p2); p2.querySelectorAll('[data-qi]').forEach(b => b.onclick = () => { p2.remove(); H.qsSet(+b.dataset.qi, it); }); return; }
     else if (a === 'craftgo') { craftTab = '만들 수 있는 것'; craftFilter = it; open('craft'); return; }
   };
   p.querySelectorAll('[data-pa]').forEach(b => { let done = false; const go = e => { e.preventDefault(); e.stopPropagation(); if (done) return; done = true; act(b.dataset.pa); }; b.addEventListener('touchend', go, { passive: false }); b.addEventListener('click', go); });

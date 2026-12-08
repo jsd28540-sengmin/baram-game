@@ -213,6 +213,7 @@ must('forest/fui.js', 'function itemPop(anchor, it, eqk, q)', '숲: 아이템 �
 must('forest/fui.js', '제작 완료를 화면 가운데에 크게 알림', '숲: 제작 완료 큰 알림');
 must('forest/fui.js', 'id=\"benter\"', '숲: 텐트 창에 들어가기 버튼');
 must('forest/fgame.js', "db < 150 && S.y > b.y - 30", '숲: 텐트 앞 넓게 들어가기');
+must('forest/fui.js', '음식 퀵슬롯 (4칸)', '숲: 음식 퀵슬롯');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');
