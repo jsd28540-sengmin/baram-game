@@ -192,10 +192,10 @@ const ANI = {
   squirrel: { n: '다람쥐', hp: 14, atk: 0, spd: 130, flee: 1, drop: [['meat', 1, 1], ['acorn', 1, 2]], w: 8 },
   deer: { n: '사슴', hp: 45, atk: 0, spd: 125, flee: 1, drop: [['meat', 2, 3], ['hide', 1, 2], ['bone', 0, 1]], w: 7 },
   raccoon: { n: '너구리', hp: 30, atk: 0, spd: 100, flee: 1, drop: [['meat', 1, 1], ['hide', 1, 1]], w: 7 },
-  boar: { n: '멧돼지', hp: 60, atk: 6, spd: 95, carn: 1, drop: [['meat', 2, 3], ['hide', 1, 1]], w: 6 },
-  fox: { n: '여우', hp: 38, atk: 4, spd: 115, carn: 1, drop: [['meat', 1, 1], ['hide', 1, 2]], w: 6 },
-  wolf: { n: '늑대', hp: 62, atk: 7, spd: 110, carn: 1, drop: [['meat', 2, 2], ['hide', 1, 2], ['bone', 1, 1]], w: 4 },
-  bear: { n: '곰', hp: 130, atk: 11, spd: 85, carn: 1, drop: [['meat', 4, 5], ['hide', 2, 3], ['bone', 1, 2]], w: 2 } };
+  boar: { n: '멧돼지', hp: 95, atk: 6, spd: 95, carn: 1, drop: [['meat', 2, 3], ['hide', 1, 1]], w: 6 },
+  fox: { n: '여우', hp: 60, atk: 4, spd: 115, carn: 1, drop: [['meat', 1, 1], ['hide', 1, 2]], w: 6 },
+  wolf: { n: '늑대', hp: 105, atk: 7, spd: 110, carn: 1, drop: [['meat', 2, 2], ['hide', 1, 2], ['bone', 1, 1]], w: 4 },
+  bear: { n: '곰', hp: 230, atk: 11, spd: 85, carn: 1, drop: [['meat', 4, 5], ['hide', 2, 3], ['bone', 1, 2]], w: 2 } };
 const PET_ST = [{ n: '아기', xp: 0, m: 1 }, { n: '어린이', xp: 40, m: 1.6 }, { n: '청년', xp: 140, m: 2.4 }, { n: '어른', xp: 340, m: 3.4 }];
 // 좀비 3등급 + 좀비왕
 const ZOM = {

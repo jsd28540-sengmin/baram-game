@@ -224,6 +224,8 @@ must('forest/fengine.js', '날이 갈수록 강해짐', '숲: 날마다 좀비 �
 must('forest/fengine.js', '자동 조준: 사거리 안에서 가장 가까운 적', '숲: 석궁 원거리 자동 조준');
 must('forest/fgame.js', '석궁 화살은 내 것도 보이게', '숲: 내 화살 보이기');
 must('forest/fui.js', '서버가 예전 버전이면 화면 위에 계속 보이는 안내', '숲: 예전 서버 경고 배너');
+must('forest/fengine.js', '0.64부터 밤 (난이도: 밤이 더 김)', '숲: 난이도 상향');
+must('forest/fengine.js', 'function dropOnDeath(p)', '숲: 쓰러지면 물건 일부 떨어뜨림');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

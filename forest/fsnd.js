@@ -80,7 +80,7 @@ setInterval(() => {
   if (!S.ready) return setBgm('bgm_title');
   if (S.inT) return setBgm('bgm_town');
   if ([...S.Z.values()].some(z => z.z === 'zk')) return setBgm('bgm_boss');
-  setBgm(S.tm >= 0.68 ? 'bgm_night' : 'bgm_field');
+  setBgm(S.tm >= (S.NIGHT0 || 0.7) - 0.02 ? 'bgm_night' : 'bgm_field');
 }, 1000);
 // 버튼 누르는 소리
 addEventListener('click', e => { if (e.target.closest && e.target.closest('.btn,.mb,.tab,.sl,.eqs,.gopt')) play('click'); }, true);

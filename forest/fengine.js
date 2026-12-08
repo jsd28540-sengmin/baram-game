@@ -1,7 +1,7 @@
 // 예정의 숲: 방장(서버) 규칙 — 모든 판정은 여기서
 (function () {
 const W = window.FW, D = window.FD, T = W.T;
-const DAY = 12 * 60000, NIGHT0 = 0.7; // 하루 12분, 0.7부터 밤
+const DAY = 12 * 60000, NIGHT0 = 0.64; // 하루 12분, 0.64부터 밤 (난이도: 밤이 더 김)
 const now = () => Date.now();
 const jo = (w, a, b) => { w = String(w); const c = w.charCodeAt(w.length - 1); return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); };
 const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1));
@@ -164,17 +164,17 @@ function digLoot(p, lv, bonus) {
   const ws = D.DIG.filter(x => x[2] <= lv).map(([it, w]) => {
     let k = w * (1 + (lv - 1) * (D.I[it].k === 'mat' ? 0 : 0.35)) * (bonus && D.I[it].k !== 'mat' ? 2.5 : 1);
     const c = cnt(p, it), isGear = D.I[it].st === 1;
-    if (isGear && owns(p, it)) k *= 0.08; // 이미 있는 장비는 거의 안 나옴
+    if (isGear) k *= owns(p, it) ? 0.05 : 0.6; // 이미 있는 장비는 거의 안 나옴
     else if (c >= 20) k *= 0.12; else if (c >= 10) k *= 0.4; // 쓸모없이 쌓이지 않게
     return [it, k];
   });
   let s = ws.reduce((a, b) => a + b[1], 0), r = Math.random() * s; for (const [it, k] of ws) { r -= k; if (r <= 0) return it; } return 'worm';
 }
 function finishDig(p) {
-  const a = p.act; p.act = null; p.a = 'i'; p.en = Math.max(0, p.en - 1);
+  const a = p.act; p.act = null; p.a = 'i'; p.en = Math.max(0, p.en - 2);
   G.holes[a.tx + ',' + a.ty] = now() + 6 * 60000;
   const lv = D.I[p.eq.shovel || 'shovel1'].lv; const got = [];
-  const n = a.spot ? ri(2, 3) : a.again ? 1 : (Math.random() < 0.12 + lv * 0.05 ? 2 : 1);
+  const n = a.spot ? ri(2, 3) : a.again ? 1 : (Math.random() < 0.06 + lv * 0.04 ? 2 : 1);
   for (let i = 0; i < n; i++) { const it = digLoot(p, lv, !!a.spot); const q = D.I[it].k === 'mat' && Math.random() < 0.25 + lv * 0.1 ? 2 : 1; add(p, it, q); got.push([it, q]); }
   if (a.spot) G.dep[a.spot] = now() + 10 * 60000;
   fx('dirt', (a.tx + 0.5) * T, (a.ty + 0.8) * T); to(p, { t: 'got', g: got, src: 'dig' }); sendMe(p);
@@ -190,8 +190,8 @@ function onGather(p, m) {
 }
 function finishGather(p) {
   const a = p.act; p.act = null; p.a = 'i'; const o = findObj(a.id); if (!o || G.dep[o.id] > now()) return; const g = D.GATHER[o.t];
-  G.dep[o.id] = now() + g.re * 1000 * rnd(0.8, 1.2);
-  if (g.bee && Math.random() < 0.45) { p.en = Math.max(0, p.en - 8); p.hp = Math.max(1, p.hp - 3); fx('bees', o.x, o.y - 120); msg(p, '앗, 벌에 쏘였어요! 기력 -8', '#ffb4b4'); }
+  G.dep[o.id] = now() + g.re * 1000 * rnd(1.2, 1.7); // 난이도: 열매가 더 늦게 다시 열림
+  if (g.bee && Math.random() < 0.6) { p.en = Math.max(0, p.en - 12); p.hp = Math.max(1, p.hp - 6); fx('bees', o.x, o.y - 120); msg(p, '앗, 벌에 쏘였어요! 기력 -8', '#ffb4b4'); }
   give(p, g.get, 'gather'); fx('leaf', o.x, o.y - 40); sendMe(p);
 }
 // ── 낚시 ──
@@ -206,7 +206,7 @@ function onCast(p) {
 function onHook(p) {
   const a = p.act; if (!a || a.k !== 'fishwait') return;
   p.act = null; p.a = 'i';
-  if (!a.bitten || now() > a.bitten + 1500) { to(p, { t: 'fishend', miss: 1 }); return msg(p, a.bitten ? '놓쳤어요! 찌가 움직일 때 바로 당기세요' : '너무 일찍 당겼어요', '#ffb4b4'); }
+  if (!a.bitten || now() > a.bitten + 1150) { to(p, { t: 'fishend', miss: 1 }); return msg(p, a.bitten ? '놓쳤어요! 찌가 움직일 때 바로 당기세요' : '너무 일찍 당겼어요', '#ffb4b4'); }
   const lv = D.I[p.eq.rod].lv;
   const ws = D.FISH.filter(f => f[2] <= lv).map(([it, w]) => [it, w * (['koi', 'ghostfish', 'moonfish', 'sturgeon', 'pike', 'fchest'].includes(it) ? 1 + (lv - 1) * 0.5 : 1) * (cnt(p, it) >= 15 ? 0.3 : 1)]);
   let s = ws.reduce((x, y) => x + y[1], 0), r = Math.random() * s, got = 'minnow'; for (const [it, k] of ws) { r -= k; if (r <= 0) { got = it; break; } }
@@ -398,7 +398,7 @@ function onFeed(p, m) {
 }
 // ── 공격 ──
 function onAttack(p) {
-  if (now() - p.atkT < 450 || p.inT) return; p.atkT = now(); p.en = Math.max(0, p.en - 0.3); p.a = 'a'; p.aT = now();
+  if (now() - p.atkT < 450 || p.inT) return; p.atkT = now(); p.en = Math.max(0, p.en - 0.5); p.a = 'a'; p.aT = now();
   const wp = p.eq.wpn ? D.I[p.eq.wpn] : null, range = (wp && wp.rng) || 64, ranged = range > 120;
   const dv = [[0, 1], [-1, 0], [1, 0], [0, -1]][p.d] || [0, 1];
   // 자동 조준: 사거리 안에서 가장 가까운 적 (좀비 먼저). 석궁은 어느 방향이든, 근접은 앞쪽 넓게
@@ -460,7 +460,7 @@ function tick() {
   for (const p of ps) {
     if (p.act && p.act.end && t >= p.act.end) { if (p.act.k === 'dig') finishDig(p); else if (p.act.k === 'gather') finishGather(p); }
     if (p.act && p.act.k === 'fishwait' && !p.act.bitten && t >= p.act.bite) { p.act.bitten = t; to(p, { t: 'bite' }); }
-    if (p.act && p.act.k === 'fishwait' && p.act.bitten && t > p.act.bitten + 1600) { p.act = null; p.a = 'i'; to(p, { t: 'fishend', miss: 1 }); msg(p, '물고기가 도망갔어요', '#ffb4b4'); }
+    if (p.act && p.act.k === 'fishwait' && p.act.bitten && t > p.act.bitten + 1250) { p.act = null; p.a = 'i'; to(p, { t: 'fishend', miss: 1 }); msg(p, '물고기가 도망갔어요', '#ffb4b4'); }
     if (p.a === 'a' && t - p.aT > 350) p.a = 'i';
     if (p.dead) { if (t > p.dead) respawn(p); continue; }
     // 줍기
@@ -476,9 +476,9 @@ function perSecond(t, night) {
   for (const p of Object.values(G.on)) {
     if (p.dead) continue;
     const rest = p.inT && inTentWith(p, 'rest'); const tb = p.inT && tentOf(p), czk = tb ? 1 + D.cozy(tb.furn).lv * 0.25 : 1;
-    if (p.sleep) p.en = Math.min(100, p.en + 2 * czk); else if (rest) p.en = Math.min(100, p.en + 0.6 * czk); else if (p.inT) p.en = Math.max(0, p.en - 0.04); else p.en = Math.max(0, p.en - (p.calm > t ? 0.05 : 0.1));
+    if (p.sleep) p.en = Math.min(100, p.en + 2 * czk); else if (rest) p.en = Math.min(100, p.en + 0.6 * czk); else if (p.inT) p.en = Math.max(0, p.en - 0.04); else p.en = Math.max(0, p.en - (p.calm > t ? 0.09 : 0.17)); // 난이도: 배가 더 빨리 고픔
     if (p.en <= 0) { p.hp -= 0.5; if (!p._enW || t - p._enW > 15000) { p._enW = t; msg(p, '배가 너무 고파요! 음식을 먹으세요', '#ffb4b4'); } }
-    else if (p.en > 30 && p.hp < maxHp(p)) p.hp = Math.min(maxHp(p), p.hp + (p.inT ? czk : 0.2));
+    else if (p.en > 30 && p.hp < maxHp(p)) p.hp = Math.min(maxHp(p), p.hp + (p.inT ? czk * 0.7 : 0.1));
     if (p.hp <= 0) die(p);
     p.dirty = 1; // 숫자(체력·기력)만 바뀜 → 손님 화면은 창을 다시 그리지 않음
     if (p.pet && p.pet.down && t > p.pet.down) { p.pet.down = 0; p.pet.hp = petStats(p.pet).hp; p.pet.x = p.x - 30; p.pet.y = p.y; msg(p, `${jo(p.pet.n, '이', '가')} 기운을 차렸어요`, '#ffd6f0'); }
@@ -490,7 +490,10 @@ function perSecond(t, night) {
   if (night) spawnZombies(t);
   for (const p of Object.values(G.on)) if (p.dirty) sendMe(p);
 }
-function die(p) { p.dead = now() + 5000; p.hp = 0; p.act = null; p.inT = null; cancelTrade(p); msg(p, '쓰러졌어요… 5초 뒤에 텐트(또는 처음 장소)에서 깨어나요', '#ffb4b4'); sendMe(p); }
+function dropOnDeath(p) {
+  const st = p.inv.filter(x => D.I[x[0]].st > 1); for (let k = 0; k < 3 && st.length; k++) { const s0 = st.splice(ri(0, st.length - 1), 1)[0], q = Math.ceil(s0[1] / 2); if (take(p, s0[0], q)) G.drops.push({ id: nid++, it: s0[0], q, x: p.x + rnd(-24, 24), y: p.y + rnd(-10, 16), t: now() + 5 * 60000, own: p.n }); }
+}
+function die(p) { if (!p.inT) dropOnDeath(p); p.dead = now() + 5000; p.hp = 0; p.act = null; p.inT = null; cancelTrade(p); msg(p, '쓰러졌어요… 가진 물건 일부를 그 자리에 떨어뜨렸어요 (10분 안에 주우러 가세요). 5초 뒤에 텐트(또는 처음 장소)에서 깨어나요', '#ffb4b4'); sendMe(p); }
 function respawn(p) {
   p.dead = 0; p.hp = Math.round(maxHp(p) * 0.6); p.en = Math.max(p.en, 50);
   const b = p.home && G.B.find(b => b.sid === p.home); let x, y; if (b) { x = b.x; y = b.y + 24; } else[x, y] = W.spawnPoint();
@@ -521,7 +524,7 @@ function animals(dt, t, ps) {
     if (a.agro && G.on[a.agro.id] === a.agro && !a.agro.dead && !a.agro.inT && dist(a, a.agro) < 420) {
       const p = a.agro, dd = dist(a, p);
       if (dd > 38) { stepE(a, (p.x - a.x) / dd * A.spd, (p.y - a.y) / dd * A.spd, dt); }
-      else if (t - (a.atkT || 0) > 1300) { a.atkT = t; const dmg = Math.max(1, A.atk - def(p)); p.hp -= dmg; p.dirty = 1; fx('dmg', p.x, p.y - 96, { v: dmg, me: 1 }); if (p.hp <= 0) die(p); }
+      else if (t - (a.atkT || 0) > 1050) { a.atkT = t; const dmg = Math.max(2, Math.round(A.atk * 1.7) - def(p)); p.hp -= dmg; p.dirty = 1; fx('dmg', p.x, p.y - 96, { v: dmg, me: 1 }); if (p.hp <= 0) die(p); }
       continue;
     } else a.agro = null;
     if (t > a.wt) { a.wt = t + rnd(1500, 4500); if (Math.random() < 0.55) { const an = Math.random() * 6.283; a.vx = Math.cos(an) * A.spd * 0.35; a.vy = Math.sin(an) * A.spd * 0.35; } else a.vx = a.vy = 0; }
