@@ -202,6 +202,7 @@ must('forest/fgame.js', '파기·채집 중에는 조이스틱에 손가락이 �
 must('forest/fengine.js', 'function syncPos(p, m)', '숲: 파기 요청에 위치 같이 보냄');
 must('ui.js', '보이게 둬야 iOS가 숲 서버를 느리게 돌리지 않음', '아이패드: 숲 서버 창 보이게(느려짐 방지)');
 must('forest/fnet.js', '시계 차이와 상관없이', '숲: 시계 차이 무관한 서버 신호 판정');
+must('forest/fengine.js', '지도: 텐트·작업대·모닥불·텃밭', '숲: 지도에 작업대 위치');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

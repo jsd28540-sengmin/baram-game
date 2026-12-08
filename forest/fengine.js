@@ -574,7 +574,7 @@ function pets(dt, t, ps) {
 // ── 화면 정보 보내기 (각자 근처 것만) ──
 function snapshots(t, night) {
   const ps = Object.values(G.on), f = fxs.splice(0), tm = tday();
-  const tents = G.B.filter(b => D.I[b.t].tent).map(b => [Math.round(b.x), Math.round(b.y), b.t, b.own, b.sid]);
+  const tents = G.B.filter(b => D.I[b.t].tent || b.t === 'workbench' || b.t === 'campfire' || b.t === 'garden').map(b => [Math.round(b.x), Math.round(b.y), b.t, b.own, b.sid]); // 지도: 텐트·작업대·모닥불·텃밭
   for (const p of ps) {
     const nearE = e => Math.abs(e.x - p.x) < 900 && Math.abs(e.y - p.y) < 1100;
     const P = ps.filter(q => q === p || (q.inT === p.inT && (p.inT || nearE(q)))).map(q => ({ i: q.id, n: q.n, g: q.g, x: Math.round(p.inT ? q.ix : q.x), y: Math.round(p.inT ? q.iy : q.y), d: q.d, a: q.a, hp: Math.round(q.hp), hpM: maxHp(q), dead: q.dead ? 1 : 0, act: q.act ? q.act.k : 0, sl: q.sleep ? 1 : 0,
