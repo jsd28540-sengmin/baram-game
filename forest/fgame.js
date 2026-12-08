@@ -225,6 +225,9 @@ function drawPlayer(c, p, x, y, mine) {
   if ((mine ? S.atkT && t - S.atkT < 260 : p.a === 'a')) { const dv = DV[p.d || 0]; const q = Math.sin(Math.min(1, (t - (mine ? S.atkT : t - 120)) / 260) * Math.PI); ox = dv[0] * 7 * q; oy += dv[1] * 5 * q; k = `${g}_${d}1`; }
   if (act === 'gather') oy = -Math.abs(Math.sin(t / 110)) * 3;
   spr(c, k, x + ox, y + oy, 1);
+  // 쓴 모자를 머리에 (뒷모습은 조금 더 깊게)
+  const hat = mine ? S.eq.hat : p.hat;
+  if (hat && SP['i_' + hat]) { const hy = { h_straw: 66, h_beanie: 68, h_ranger: 67, h_helmet: 68 }[hat] || 67; spr(c, 'i_' + hat, x + ox + (d === 'l' ? -2 : d === 'r' ? 2 : 0), y + oy - hy + (d === 'u' ? 2 : 0), 0.62, { flip: d === 'l' }); }
 }
 function drawAnimal(c, sp, baby, d, x, y, mv, s, a) {
   const t = now(), k = `${sp}${baby ? 'B' : ''}_${DL[d] || 'd'}`;
@@ -316,7 +319,7 @@ function frame() {
   for (const z of S.Z.values()) L.push({ y: z.ry, f: () => { drawZombie(ctx, z, z.rx, z.ry); const hh = sprH(z.z + '_d'); bar(ctx, z.rx, z.ry - hh - 8, z.z === 'zk' ? 70 : 40, z.hp / z.hpM, '#c15cff'); if (z.z === 'zk' || z.z === 'z3') label(ctx, D.ZOM[z.z].n, z.rx, z.ry - hh - 12, '#e6b8ff', 11); } });
   for (const p of S.P.values()) {
     const mine = p.i === S.id, x = mine ? S.x : p.rx, y = mine ? S.y : p.ry, pp = mine ? Object.assign({}, p, { d: S.d, a: S.a }) : p;
-    L.push({ y, f: () => { drawPlayer(ctx, pp, x, y, mine); const hh = 90; bar(ctx, x, y - hh - 6, 40, p.hp / p.hpM, mine ? '#ff6a55' : '#ff6a55'); label(ctx, p.n, x, y - hh - 11, mine ? '#fff3c4' : '#d8f0ff', 12); if (p.say && t - p.sayT < 4500) { label(ctx, p.say, x, y - hh - 28, '#fff', 13); } } });
+    L.push({ y, f: () => { drawPlayer(ctx, pp, x, y, mine); const hh = (mine ? S.eq.hat : p.hat) ? 100 : 90; /* 모자 쓰면 이름·체력바를 조금 위로 */ bar(ctx, x, y - hh - 6, 40, p.hp / p.hpM, mine ? '#ff6a55' : '#ff6a55'); label(ctx, p.n, x, y - hh - 11, mine ? '#fff3c4' : '#d8f0ff', 12); if (p.say && t - p.sayT < 4500) { label(ctx, p.say, x, y - hh - 28, '#fff', 13); } } });
     if (p.pet) { const pt = p.pet, px = p._px != null ? p._px : pt.x, py = p._py != null ? p._py : pt.y, baby = pt.st < 2, s = petScale(pt.sp, pt.st);
       L.push({ y: py, f: () => { if (pt.st === 3) { ctx.fillStyle = 'rgba(255,230,120,.25)'; ctx.beginPath(); ctx.ellipse(px, py - 2, 28, 9, 0, 0, 6.283); ctx.fill(); } drawAnimal(ctx, pt.sp, baby, pt.d, px, py, pt.mv, s); const hh = sprH(pt.sp + (baby ? 'B' : '') + '_d', s); label(ctx, '♥ ' + pt.n, px, py + 16, '#ffc8e8', 10); if (pt.hp < pt.hpM) bar(ctx, px, py - hh - 4, 30, pt.hp / pt.hpM, '#ff9ed8'); } }); }
   }

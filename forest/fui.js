@@ -229,12 +229,14 @@ function rBag() {
       if (d.k === 'furn') bt.push(S.inT ? `<button class="btn pri" data-a="furn">텐트에 놓기</button>` : `<span style="font-size:12px;color:var(--tx2)">텐트 안에서 놓을 수 있어요</span>`);
       bt.push(`<button class="btn red" data-a="drop">버리기 1</button>`); if (S.inv[bagSel][1] > 1) bt.push(`<button class="btn red" data-a="dropall">모두 버리기</button>`);
     }
-    h += `<div class="det"><div style="display:flex;gap:10px;align-items:center">${ic('i_' + it, 52)}<div><div class="nm">${esc(d.n)}</div><div class="ds">${descOf(it)}</div></div></div><div class="bt">${bt.join('')}</div></div>`;
-  } else h += `<div class="det" style="color:var(--tx2);font-size:12px">물건을 누르면 먹기 · 장착 · 짓기를 할 수 있어요. 가방(장비)을 메면 칸이 늘어나요.</div>`;
+    h += `<div class="det stk"><div style="display:flex;gap:10px;align-items:center">${ic('i_' + it, 52)}<div><div class="nm">${esc(d.n)}</div><div class="ds">${descOf(it)}</div></div></div><div class="bt">${bt.join('')}</div></div>`;
+  } else h += `<div class="det" style="color:var(--tx2);font-size:12px">물건을 누르면 아래에 먹기 · 장착 · 짓기 버튼이 나와요. 같은 칸을 한 번 더 누르면 바로 장착·먹기. 가방(장비)을 메면 칸이 늘어나요.</div>`;
   body(`${ic('u_bag', 26)} 가방`, h);
   const B = $('pnb');
   B.querySelectorAll('[data-tab]').forEach(e => e.onclick = () => { bagTab = e.dataset.tab; bagSel = null; render(); });
-  B.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { bagSel = +e.dataset.i; render(); });
+  B.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { const i = +e.dataset.i, s0 = S.inv[i]; if (bagSel === i && s0) { const d = D.I[s0[0]]; // 같은 칸을 한 번 더 누르면 바로 장착·먹기
+      if (['shovel', 'rod', 'wpn', 'hat', 'top', 'pants', 'bag'].includes(d.k)) { NET.send({ t: 'equip', it: s0[0] }); bagSel = null; return; } if ((d.e != null || d.h != null) && d.k !== 'pfood') { NET.send({ t: 'use', it: s0[0] }); return; } }
+    bagSel = i; render(); });
   B.querySelectorAll('[data-eq]').forEach(e => e.onclick = () => { bagSel = S.eq[e.dataset.eq] ? 'eq:' + e.dataset.eq : null; render(); });
   B.querySelectorAll('[data-a]').forEach(e => e.onclick = () => {
     const a = e.dataset.a;

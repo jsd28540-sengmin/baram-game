@@ -577,7 +577,7 @@ function snapshots(t, night) {
   const tents = G.B.filter(b => D.I[b.t].tent || b.t === 'workbench' || b.t === 'campfire' || b.t === 'garden').map(b => [Math.round(b.x), Math.round(b.y), b.t, b.own, b.sid]); // 지도: 텐트·작업대·모닥불·텃밭
   for (const p of ps) {
     const nearE = e => Math.abs(e.x - p.x) < 900 && Math.abs(e.y - p.y) < 1100;
-    const P = ps.filter(q => q === p || (q.inT === p.inT && (p.inT || nearE(q)))).map(q => ({ i: q.id, n: q.n, g: q.g, x: Math.round(p.inT ? q.ix : q.x), y: Math.round(p.inT ? q.iy : q.y), d: q.d, a: q.a, hp: Math.round(q.hp), hpM: maxHp(q), dead: q.dead ? 1 : 0, act: q.act ? q.act.k : 0, sl: q.sleep ? 1 : 0,
+    const P = ps.filter(q => q === p || (q.inT === p.inT && (p.inT || nearE(q)))).map(q => ({ i: q.id, n: q.n, g: q.g, x: Math.round(p.inT ? q.ix : q.x), y: Math.round(p.inT ? q.iy : q.y), d: q.d, a: q.a, hp: Math.round(q.hp), hpM: maxHp(q), dead: q.dead ? 1 : 0, act: q.act ? q.act.k : 0, sl: q.sleep ? 1 : 0, hat: q.eq.hat || 0,
       pet: q.pet && !q.pet.down && !q.inT ? { sp: q.pet.sp, st: q.pet.st, n: q.pet.n, x: Math.round(q.pet.x), y: Math.round(q.pet.y), d: q.pet.d, mv: q.pet.mv, a: t - (q.pet.a || 0) < 300 ? 1 : 0, hp: Math.round(q.pet.hp), hpM: petStats(q.pet).hp } : null }));
     const s = { t: 's', P, tm, night: night ? 1 : 0, day: G.day, slp: [ps.filter(q => q.sleep).length, ps.filter(q => !q.dead).length] };
     if (!p.inT) {
