@@ -17,7 +17,7 @@ const prof = (() => { try { return JSON.parse(localStorage.getItem('forest_profi
 if (prof.n) $('nm').value = prof.n; if (prof.g) gender = prof.g;
 const selG = g => { gender = g; document.querySelectorAll('.gopt').forEach(o => o.classList.toggle('on', o.dataset.g === g)); };
 document.querySelectorAll('.gopt').forEach(o => o.onclick = () => selG(o.dataset.g)); selG(gender);
-const drawPv = () => { for (const [id, k] of [['pvm', 'm_d0'], ['pvf', 'f_d0']]) { const c = $(id), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; H.spr(x, k, 64, 160, 1.7); } };
+const drawPv = () => { for (const [id, k] of [['pvm', 'm_d0'], ['pvf', 'f_d0']]) { const c = $(id); if (!c) continue; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; H.spr(x, k, 64, 160, 1.7); } };
 if (H.IMG.complete) drawPv(); else H.IMG.addEventListener('load', drawPv);
 const st = (m, c) => { $('netst').textContent = m || ''; $('netst').style.color = c || '#ffe08a'; };
 const err = m => { $('lerr').textContent = m || ''; };
@@ -72,12 +72,30 @@ if (last && last.n && last.role !== 'server') {
   $('lbox').insertBefore(b, $('lbox').children[2]);
   b.onclick = () => { $('nm').value = last.n; const n = needName(); if (!n) return; if (last.role === 'solo') $('bSolo').onclick(); else if (last.role === 'host') doHost(n, last.code); else doJoin(n, last.code); };
 }
+// 아이패드는 서버 기기: 여기서 캐릭터를 만들지 않고 서버만 엶 (캐릭터는 각자 휴대폰에서)
+(() => {
+  const ua = navigator.userAgent || '';
+  const isPad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (/Android/.test(ua) && !/Mobile/.test(ua));
+  let play = false; try { play = localStorage.getItem('pad_play') === '1'; } catch (e) { }
+  if (!isPad || play || /^#server/i.test(location.hash || '')) return;
+  let fc = null; try { fc = localStorage.getItem('forest_srv'); } catch (e) { }
+  const nc = String(1000 + Math.floor(Math.random() * 9000));
+  $('lbox').innerHTML = `<div class="title">예정의 숲</div><div class="sub">이 아이패드는 게임 서버예요 · 캐릭터는 각자 휴대폰에서 만들어요</div>
+    ${fc ? `<button class="btn pri" id="psC" style="width:100%;height:52px;font-size:16px;margin-top:8px">▶ 이어하기 · 서버 방 ${fc}</button>` : ''}
+    <button class="btn" id="psN" style="width:100%;height:48px;font-size:15px;margin-top:8px">🆕 새 방 만들기 (서버)</button>
+    <a class="back" id="psB">← 게임 선택</a><a class="back" id="psP" style="font-size:11px;opacity:.7">이 아이패드로 직접 플레이하기</a>`;
+  const go = c => { location.hash = '#server' + c; location.reload(); };
+  if ($('psC')) $('psC').onclick = () => go(fc);
+  $('psN').onclick = () => go(nc);
+  $('psB').onclick = () => { location.href = '../index.html#pick'; };
+  $('psP').onclick = () => { try { localStorage.setItem('pad_play', '1'); } catch (e) { } location.reload(); };
+})();
 // 아이패드 서버: forest/index.html#server1234
 const sm = (location.hash || '').match(/^#server(\d{4})?$/i);
 if (sm) { NET.serverOnly = true; $('login').classList.add('hidden'); const sv = $('srv'); sv.classList.remove('hidden'); sv.innerHTML = '<h2>예정의 숲 서버 준비 중…</h2>';
   (async () => { try { const c = await NET.host(sm[1] || (() => { try { return localStorage.getItem('forest_srv'); } catch (e) { return null; } })() || null, () => { }, m => { sv.innerHTML = `<h2>${esc(m)}</h2>`; }); serverDash(c); } catch (e) { sv.innerHTML = `<h2>서버를 열지 못했어요</h2><p>${e && e.busy ? '같은 코드로 이미 서버가 켜져 있어요' : '인터넷 연결을 확인하세요'}</p>`; setTimeout(() => location.reload(), 15000); } })(); }
 function serverDash(code) {
-  const sv = $('srv'); const draw = () => { const G = FENG.G; if (!G) return; const ps = Object.values(G.on); const f = ((Date.now() - G.t0) / 720000) % 1; sv.innerHTML = `<h2 style="margin:0">🌲 예정의 숲 서버</h2><div style="font-size:54px;font-weight:900;letter-spacing:8px;color:#ffe08a">${code}</div><div>이 화면을 켜 두면 친구들이 [예정의 숲] → 방 코드 ${code} 로 들어올 수 있어요.</div><p>${G.day}일째 · ${f >= 0.7 ? '🌙 밤 (좀비 출몰)' : '☀ 낮'} · 접속 ${ps.length}명 · 텐트 ${G.B.filter(b => D.I[b.t].tent).length}개</p><div>${ps.map(p => `<div class="kv"><span>${esc(p.n)}</span><span>❤${Math.round(p.hp)} ⚡${Math.round(p.en)}${p.pet ? ' · 펫 ' + esc(p.pet.n) : ''}</span></div>`).join('') || '<i>아직 아무도 없어요</i>'}</div>`; };
+  const sv = $('srv'); const draw = () => { const G = FENG.G; if (!G) return; const ps = Object.values(G.on); const f = ((Date.now() - G.t0) / 720000) % 1; sv.innerHTML = `<h2 style="margin:0">🌲 예정의 숲 서버</h2><div style="font-size:54px;font-weight:900;letter-spacing:8px;color:#ffe08a">${code}</div><div>이 화면을 켜 두면 친구들이 휴대폰에서 [예정의 숲] → 방 코드 ${code} 로 들어올 수 있어요.</div><div style="margin-top:8px"><a href="../index.html#pick" style="color:#b9f08a">← 게임 선택 (서버 끄기)</a></div><p>${G.day}일째 · ${f >= 0.7 ? '🌙 밤 (좀비 출몰)' : '☀ 낮'} · 접속 ${ps.length}명 · 텐트 ${G.B.filter(b => D.I[b.t].tent).length}개</p><div>${ps.map(p => `<div class="kv"><span>${esc(p.n)}</span><span>❤${Math.round(p.hp)} ⚡${Math.round(p.en)}${p.pet ? ' · 펫 ' + esc(p.pet.n) : ''}</span></div>`).join('') || '<i>아직 아무도 없어요</i>'}</div>`; };
   draw(); setInterval(draw, 2000);
 }
 // ── 화면 정보 갱신 ──

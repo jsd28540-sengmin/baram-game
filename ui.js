@@ -1357,9 +1357,52 @@ function promoCardH(o) {
   ${sks.map(k => `<div style="background:#0003;border-radius:5px;padding:5px 7px;font-size:11px;line-height:1.4"><b style="color:#fff">${ic('zap')} ${k.name}</b> <span class="mut">Lv${k.lv} · ${kindN[k.kind] || ''}${k.cd ? ' · 재사용 ' + Math.round(k.cd / 1000) + '초' : ''}</span><br><span style="color:#cfd4dc">${k.desc || ''}</span></div>`).join('') || o.skills.map(s => `<span class="tab" style="height:22px">${ic('zap')}&nbsp;${s}</span>`).join('')}`;
 }
 
-/* 첫 화면: 게임 선택 → 고른 게임의 방 만들기·이어하기 (서버 링크·방 코드 링크로 왔으면 건너뜀) */
-(function () { var g = document.getElementById('gpick'); var h = location.hash || ''; if (/^#server/i.test(h) || /^#\d{4}$/.test(h)) { g.style.display = 'none'; return; }
-  document.getElementById('gpBaram').onclick = function () { g.style.display = 'none'; };
-  document.getElementById('gpForest').onclick = function () { location.href = 'forest/index.html'; };
-  document.getElementById('gpServer').onclick = function () { g.style.display = 'none'; var b = document.getElementById('lserver'); if (b) b.click(); else setTimeout(function () { var b2 = document.getElementById('lserver'); if (b2) b2.click(); }, 800); };
+/* 첫 화면: 게임 선택
+   - 아이패드(서버 기기): 게임을 고르면 [새 방 만들기] / [이어하기] → 그 게임 서버를 켬 (캐릭터 만들기 없음)
+   - 휴대폰: 게임을 고르면 각자 캐릭터를 만들고 방 코드로 참가 */
+(function () {
+  var g = document.getElementById('gpick'); var h = location.hash || ''; if (/^#server/i.test(h) || /^#\d{4}$/.test(h)) { g.style.display = 'none'; return; }
+  var ua = navigator.userAgent || '';
+  var isPad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (/Android/.test(ua) && !/Mobile/.test(ua));
+  var playHere = false; try { playHere = localStorage.getItem('pad_play') === '1'; } catch (e) { }
+  var srvMode = isPad && !playHere;
+  var newCode = function () { return String(1000 + Math.floor(Math.random() * 9000)); };
+  var bmem = null; try { bmem = JSON.parse(localStorage.getItem('baram_last') || 'null'); } catch (e) { }
+  var fcode = null; try { fcode = localStorage.getItem('forest_srv'); } catch (e) { }
+  var bcode = bmem && bmem.role === 'server' ? bmem.code : null;
+  var sub = g.querySelector('.gps'), srvBtn = document.getElementById('gpServer');
+  if (srvBtn) srvBtn.style.display = 'none';
+  var foot = document.createElement('div'); foot.style.cssText = 'text-align:center;margin-top:14px;font-size:12px;color:#9aa3b2';
+  g.querySelector('.gpb').appendChild(foot);
+  function render() {
+    srvMode = isPad && !playHere;
+    sub.textContent = srvMode ? '이 아이패드는 게임 서버예요. 게임을 고르면 방을 열어요 · 캐릭터는 각자 휴대폰에서 만들어요' : '방 코드를 받아 친구들과 함께 · 캐릭터는 이 휴대폰에서 만들어요';
+    g.querySelectorAll('.gcard span').forEach(function (e) { e.textContent = srvMode ? '📡 서버 열기' : '캐릭터 만들기 · 참가'; });
+    foot.innerHTML = isPad ? (srvMode ? '<a href="#" id="padPlay" style="color:#9aa3b2">이 아이패드로 직접 플레이하기</a>' : '<a href="#" id="padSrv" style="color:#9aa3b2">← 서버 모드로 돌아가기</a>') : '';
+    var pp = document.getElementById('padPlay'), ps = document.getElementById('padSrv');
+    if (pp) pp.onclick = function (e) { e.preventDefault(); playHere = true; try { localStorage.setItem('pad_play', '1'); } catch (x) { } render(); };
+    if (ps) ps.onclick = function (e) { e.preventDefault(); playHere = false; try { localStorage.removeItem('pad_play'); } catch (x) { } render(); };
+  }
+  // 서버 열기 창: 새 방 / 이어하기
+  function srvPick(game) {
+    var cont = game === 'forest' ? fcode : bcode, name = game === 'forest' ? '예정의 숲' : '바람의 대륙';
+    var box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:130;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';
+    box.innerHTML = '<div class="lcard" style="width:min(92vw,420px);padding:18px;display:flex;flex-direction:column;gap:10px;background:#20252d;border:2px solid #444c58;border-radius:12px"><div style="font-size:20px;font-weight:900;color:#fff;text-align:center">' + name + ' 서버</div>' +
+      (cont ? '<button class="btn pri" id="spCont" style="height:52px;font-size:16px">▶ 이어하기 · 방 ' + cont + '</button>' : '') +
+      '<button class="btn" id="spNew" style="height:48px;font-size:15px">🆕 새 방 만들기</button>' +
+      '<div style="font-size:12px;color:#9aa3b2;text-align:center">서버가 켜지면 방 코드가 크게 나와요. 친구들은 휴대폰에서 [' + name + '] → 방 코드로 참가해요.</div>' +
+      '<button class="btn" id="spBack" style="height:36px">취소</button></div>';
+    document.body.appendChild(box);
+    var go = function (code) {
+      if (game === 'forest') { location.href = 'forest/index.html#server' + code; return; }
+      box.remove(); g.style.display = 'none'; var start = function () { NET.serverOnly = true; NET.hostRoom(null, code); };
+      if (window.NET && NET.hostRoom) start(); else setTimeout(start, 800);
+    };
+    var c = document.getElementById('spCont'); if (c) c.onclick = function () { go(cont); };
+    document.getElementById('spNew').onclick = function () { go(newCode()); };
+    document.getElementById('spBack').onclick = function () { box.remove(); };
+  }
+  document.getElementById('gpBaram').onclick = function () { if (srvMode) return srvPick('baram'); g.style.display = 'none'; };
+  document.getElementById('gpForest').onclick = function () { if (srvMode) return srvPick('forest'); location.href = 'forest/index.html'; };
+  render();
 })();

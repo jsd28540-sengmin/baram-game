@@ -168,7 +168,8 @@ must('forest/fworld.js', '바위·나무 정면에 막히면 가까운 틈', '�
 must('forest/fui.js', '우리 집 텐트(없으면 처음 장소)에서 깨어나요', '숲: 쓰러짐 카운트다운(폰에서 계산)');
 must('index.html', '#login{overflow-y:auto;align-items:flex-start}', '첫 화면 잘림 방지');
 must('index.html', 'id="gpick"', '첫 화면 게임 선택 카드(바람의 대륙 / 예정의 숲)');
-must('ui.js', "document.getElementById('gpServer').onclick", '게임 선택 화면의 아이패드 서버 켜기');
+must('ui.js', 'var srvMode = isPad && !playHere;', '아이패드는 서버 기기: 게임 고르면 새 방/이어하기로 서버만 켬(캐릭터 생성 없음)');
+must('forest/fui.js', '아이패드는 서버 기기: 여기서 캐릭터를 만들지 않고 서버만 엶', '숲: 아이패드에서는 캐릭터 만들기 대신 서버 열기');
 must('forest/fengine.js', '같은 이름은 처음 만든 기기만 들어올 수 있음', '숲: 같은 이름 가로채기 방지');
 must('forest/fui.js', '입장 확인(welcome)이 올 때까지 첫 화면을 유지', '숲: 입장 실패 시 첫 화면에서 바로 고치기');
 must('forest/fui.js', '이어하기 기록은 실제로 들어간 뒤에만', '숲: 실패한 이름이 이어하기에 남지 않게');
@@ -181,6 +182,7 @@ must('forest/fworld.js', "return (dy >= 1 && dy <= 4 && dx < 3)", '숲: 앞 나�
 must('forest/fworld.js', 'const nearTrunk = (x, y, w)', '숲: 나무 줄기 앞 바위·덤불 금지');
 must('forest/fgame.js', 'const underBuild = o =>', '숲: 시설 밑 장식 숨김');
 must('forest/fgame.js', "label(ctx, '♥ ' + pt.n, px, py + 16", '숲: 펫 이름은 발 아래(주인 이름과 안 겹침)');
+must('index.html', '#gpick{position:fixed;inset:0;z-index:120;', '세로 폰에서도 게임 선택 화면이 가로 안내에 가리지 않게');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');
