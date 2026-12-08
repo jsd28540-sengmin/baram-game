@@ -242,13 +242,15 @@ function onCraft(p, m) {
 function onBuild(p, m) {
   const it = m.it, d = D.I[it], bd = W.BUILD[it]; if (!d || !bd || cnt(p, it) < 1 || p.inT) return;
   const [w, h] = bd.fp; const tx0 = Math.round(m.x / T - w / 2), ty1 = Math.floor(m.y / T); const ty0 = ty1 - h + 1;
-  if (Math.hypot((tx0 + w / 2) * T - p.x, (ty1 + 1) * T - p.y) > 440) return msg(p, '너무 멀어요', '#ffb4b4');
+  if (Math.hypot((tx0 + w / 2) * T - p.x, (ty1 + 1) * T - p.y) > 600) return msg(p, '너무 멀어요', '#ffb4b4');
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const X = tx0 + i, Y = ty0 + j, g = W.tileAt(X, Y);
     if (g < 0 || g === W.G.WATER || W.blockedT(X, Y)) return msg(p, '여기는 막혀 있어 지을 수 없어요', '#ffb4b4');
     if (g === W.G.PATH) return msg(p, '길 위에는 지을 수 없어요 (길이 막히지 않게)', '#ffb4b4');
   }
   if (W.covered(tx0, ty1, w)) return msg(p, '바로 앞에 나무가 있어 가려져요. 다른 자리를 고르세요', '#ffb4b4');
+  if (!W.buildClear(tx0, ty0, w, h)) return msg(p, '다른 시설이나 나무와 너무 붙어 있어요. 한 칸 띄워 주세요', '#ffb4b4');
+  if (!W.placeOK(it, tx0, ty0, w, h, G.B)) return msg(p, '나무·바위·다른 시설과 그림이 겹쳐요. 조금 떨어진 곳에 지어 주세요', '#ffb4b4');
   // 사람·동물이 그 자리에 있으면 안 됨
   const box = { x0: tx0 * T - 12, x1: (tx0 + w) * T + 12, y0: ty0 * T - 8, y1: (ty1 + 1) * T + 8 };
   const inside = e => e.x > box.x0 && e.x < box.x1 && e.y > box.y0 && e.y < box.y1;

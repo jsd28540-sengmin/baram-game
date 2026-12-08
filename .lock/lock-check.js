@@ -175,6 +175,12 @@ must('forest/fui.js', '이어하기 기록은 실제로 들어간 뒤에만', '�
 must('forest/fgame.js', 'const petScale = (sp, st)', '숲: 작은 펫도 잘 보이게 최소 크기');
 must('forest/fgame.js', '나무 뒤의 나·좀비·친구가 가려지지 않게', '숲: 나무 뒤 사람·좀비 반투명');
 must('forest/fgame.js', '밤에도 좀비가 보이게', '숲: 밤 좀비 보이기');
+must('forest/fworld.js', 'function placeOK(it, tx0, ty0, w, h, blds)', '숲: 시설 그림끼리·나무와 겹침 금지');
+must('forest/fworld.js', '캠핑 빈터: 나무·바위가 없는 풀밭', '숲: 구역마다 캠핑 빈터');
+must('forest/fworld.js', "return (dy >= 1 && dy <= 4 && dx < 3)", '숲: 앞 나무가 뒤 나무 줄기 가리지 않게');
+must('forest/fworld.js', 'const nearTrunk = (x, y, w)', '숲: 나무 줄기 앞 바위·덤불 금지');
+must('forest/fgame.js', 'const underBuild = o =>', '숲: 시설 밑 장식 숨김');
+must('forest/fgame.js', "label(ctx, '♥ ' + pt.n, px, py + 16", '숲: 펫 이름은 발 아래(주인 이름과 안 겹침)');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

@@ -46,7 +46,7 @@ addEventListener('resize', resize); resize();
 const GC = new Map(); const GR = () => Math.min(1.6, Math.max(1, Z * DPR * 0.7));
 const pat = {};
 function patOf(c, k) { const key = k; if (!pat[key] && TEX[k].complete && TEX[k].naturalWidth) pat[key] = c.createPattern(TEX[k], 'repeat'); return pat[key]; }
-const LAYERS = [[W.G.MOSS, '#moss', 0.62, 1], [W.G.DEEP, 'deep', 0.66, 1], [W.G.SWAMP, 'swamp', 0.6, 1], [W.G.SAND, 'sand', 0.72, 1], [W.G.PATH, 'dirt', 0.7, 1], [W.G.WATER, 'water', 0.56, 0]];
+const LAYERS = [[W.G.MOSS, '#moss', 0.62, 1], [W.G.DEEP, 'deep', 0.66, 1], [W.G.SWAMP, 'swamp', 0.6, 1], [W.G.SAND, 'sand', 0.72, 1], [W.G.PATH, 'dirt', 0.92, 1], [W.G.WATER, 'water', 0.56, 0]];
 function groundCanvas(cx, cy) {
   const key = cx * 1000 + cy; let g = GC.get(key); const gr = GR();
   if (g && g.gr === gr) return g.c;
@@ -77,7 +77,10 @@ function groundCanvas(cx, cy) {
       continue;
     }
     m.globalCompositeOperation = 'source-in'; m.fillStyle = tk === '#moss' ? 'rgba(38,78,22,.30)' : patOf(m, tk); m.fillRect(bx - T * 2, by - T * 2, w + T * 4, h + T * 4);
-    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(tmp, 0, 0); x.restore();
+    // 숲 바닥·늪은 반만 섞어서 길(흙)과 헷갈리지 않게
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = type === W.G.DEEP ? 0.5 : type === W.G.SWAMP ? 0.62 : 1; x.drawImage(tmp, 0, 0);
+    if (type === W.G.DEEP) { m.globalCompositeOperation = 'source-in'; m.setTransform(1, 0, 0, 1, 0, 0); m.fillStyle = 'rgba(30,60,18,1)'; m.fillRect(0, 0, tmp.width, tmp.height); x.globalAlpha = 0.18; x.drawImage(tmp, 0, 0); }
+    x.restore();
   }
   GC.set(key, { c, gr }); if (GC.size > 14) { let far = null, fd = -1; for (const [k] of GC) { const kx = Math.floor(k / 1000), ky = k % 1000, d = Math.abs(kx - cx) + Math.abs(ky - cy); if (d > fd) { fd = d; far = k; } } GC.delete(far); }
   return c;
@@ -255,7 +258,7 @@ function target() {
   // 채집
   let best = null, bd = 1e9;
   for (const c of visChunks()) for (const o of c.obj) {
-    const g = D.GATHER[o.t]; if (!g || S.dep.has(o.id)) continue;
+    const g = D.GATHER[o.t]; if (!g || S.dep.has(o.id) || underBuild(o)) continue;
     const reach = W.PROP[o.t].tree ? 62 : W.PROP[o.t].fp ? 70 : 46;
     const d = Math.hypot(o.x - fx, o.y - fy), d2 = Math.hypot(o.x - S.x, o.y - S.y);
     if (Math.min(d, d2) < reach && d < bd) { bd = d; best = o; }
@@ -268,6 +271,7 @@ function target() {
   if (g >= 0 && g !== W.G.WATER) return { k: 'dig', x: (tx + 0.5) * T, y: (ty + 0.5) * T, tx, ty, label: '땅파기', ic: 'fx_mound' };
   return { k: 'none', label: '…', ic: 'fx_mound' };
 }
+const underBuild = o => !W.PROP[o.t].fp && S.B.some(b => o.x > b.tx * T - 20 && o.x < (b.tx + b.w) * T + 20 && o.y > b.y - sprH(b.t, W.BUILD[b.t].s) * 0.7 && o.y < b.y + 24);
 function visChunks() { const r = []; const x0 = Math.floor((cam.x - VW / 2 / Z - 200) / T / W.CW), x1 = Math.floor((cam.x + VW / 2 / Z + 200) / T / W.CW), y0 = Math.floor((cam.y - VH / 2 / Z - 100) / T / W.CH), y1 = Math.floor((cam.y + VH / 2 / Z + 260) / T / W.CH); for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) { const c = W.chunk(cx, cy); if (c) r.push(c); } return r; }
 S.target = null;
 let lastF = now();
@@ -301,6 +305,8 @@ function frame() {
   for (const c of cs) for (const o of c.obj) {
     if (o.x < vx0 - 140 || o.x > vx1 + 140 || o.y < vy0 - 20 || o.y > vy1 + 240) continue;
     if (o.t === 'digspot' && S.dep.has(o.id)) continue;
+    // 시설 밑·바로 뒤에 깔린 풀·꽃·버섯 같은 작은 장식은 숨김 (시설에 꽂혀 보이지 않게)
+    if (underBuild(o)) continue;
     L.push({ y: FLAT.has(o.t) ? o.y - 2000 : o.y, f: () => drawObj(o, t) });
   }
   for (const b of S.B) L.push({ y: b.y, f: () => drawBuild(b, t) });
@@ -311,7 +317,7 @@ function frame() {
     const mine = p.i === S.id, x = mine ? S.x : p.rx, y = mine ? S.y : p.ry, pp = mine ? Object.assign({}, p, { d: S.d, a: S.a }) : p;
     L.push({ y, f: () => { drawPlayer(ctx, pp, x, y, mine); const hh = 90; bar(ctx, x, y - hh - 6, 40, p.hp / p.hpM, mine ? '#ff6a55' : '#ff6a55'); label(ctx, p.n, x, y - hh - 11, mine ? '#fff3c4' : '#d8f0ff', 12); if (p.say && t - p.sayT < 4500) { label(ctx, p.say, x, y - hh - 28, '#fff', 13); } } });
     if (p.pet) { const pt = p.pet, px = p._px != null ? p._px : pt.x, py = p._py != null ? p._py : pt.y, baby = pt.st < 2, s = petScale(pt.sp, pt.st);
-      L.push({ y: py, f: () => { if (pt.st === 3) { ctx.fillStyle = 'rgba(255,230,120,.25)'; ctx.beginPath(); ctx.ellipse(px, py - 2, 28, 9, 0, 0, 6.283); ctx.fill(); } drawAnimal(ctx, pt.sp, baby, pt.d, px, py, pt.mv, s); const hh = sprH(pt.sp + (baby ? 'B' : '') + '_d', s); label(ctx, '♥ ' + pt.n, px, py - hh - 4, '#ffc8e8', 11); if (pt.hp < pt.hpM) bar(ctx, px, py - hh - 2, 30, pt.hp / pt.hpM, '#ff9ed8'); } }); }
+      L.push({ y: py, f: () => { if (pt.st === 3) { ctx.fillStyle = 'rgba(255,230,120,.25)'; ctx.beginPath(); ctx.ellipse(px, py - 2, 28, 9, 0, 0, 6.283); ctx.fill(); } drawAnimal(ctx, pt.sp, baby, pt.d, px, py, pt.mv, s); const hh = sprH(pt.sp + (baby ? 'B' : '') + '_d', s); label(ctx, '♥ ' + pt.n, px, py + 16, '#ffc8e8', 10); if (pt.hp < pt.hpM) bar(ctx, px, py - hh - 4, 30, pt.hp / pt.hpM, '#ff9ed8'); } }); }
   }
   L.sort((a, b) => a.y - b.y); for (const o of L) o.f();
   drawFx(t);
@@ -334,7 +340,7 @@ function frame() {
 function drawObj(o, t) {
   const P = W.PROP[o.t]; let s = P.s, a = 1;
   // 나무·절벽 뒤에 내가 있으면 반투명
-  if (P.tree || o.t.startsWith('cliff')) { const hgt = P.tree ? 190 : 150, wd = P.tree ? 78 : 96;
+  if (P.tree || o.t.startsWith('cliff') || P.fp) { const hgt = P.tree ? 190 : o.t.startsWith('cliff') ? 150 : sprH(o.t, P.s) + 6, wd = P.tree ? 92 : o.t.startsWith('cliff') ? 96 : (SP[o.t] ? SP[o.t][2] * P.s / 2 : 50);
     const behind = (x, y) => y < o.y - 4 && y > o.y - hgt && Math.abs(x - o.x) < wd;
     if (behind(S.x, S.y)) a = 0.42; // 나무 뒤의 나·좀비·친구가 가려지지 않게
     else { for (const z of S.Z.values()) if (behind(z.rx, z.ry)) { a = 0.55; break; } if (a === 1) for (const q of S.P.values()) if (q.i !== S.id && behind(q.rx, q.ry)) { a = 0.55; break; } } }
@@ -345,7 +351,10 @@ function drawObj(o, t) {
   if (o.t === 'hive' && !dep) { for (let i = 0; i < 2; i++) { const bx = o.x - 26 + Math.sin(t / 300 + i * 2) * 14, by = o.y - 118 + Math.cos(t / 260 + i) * 8; ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(bx, by, 2.2, 0, 6.283); ctx.fill(); } }
 }
 function drawBuild(b, t) {
-  const B = W.BUILD[b.t]; spr(ctx, b.t, b.x, b.y, B.s);
+  const B = W.BUILD[b.t], hh = sprH(b.t, B.s), hw = (SP[b.t] ? SP[b.t][2] : 120) * B.s / 2;
+  const behind = (x, y) => y < b.y - 4 && y > b.y - hh - 10 && Math.abs(x - b.x) < hw;
+  let a = behind(S.x, S.y) ? 0.45 : 1; if (a === 1) for (const q of S.P.values()) if (q.i !== S.id && behind(q.rx, q.ry)) { a = 0.6; break; }
+  spr(ctx, b.t, b.x, b.y, B.s, { a });
   if (b.t === 'campfire') { const f = 0.5 + Math.sin(t / 90) * 0.15 + Math.sin(t / 37) * 0.08; ctx.fillStyle = `rgba(255,170,60,${f * 0.25})`; ctx.beginPath(); ctx.ellipse(b.x, b.y - 20, 50, 26, 0, 0, 6.283); ctx.fill(); }
   if (b.t === 'garden' && b.gd >= 1) spr(ctx, 'fx_leaf', b.x, b.y - 92 + Math.sin(t / 250) * 3, 0.4);
   if (D.I[b.t].tent) label(ctx, b.own + '의 텐트', b.x, b.y + 16, '#fff3c4', 11);
@@ -389,10 +398,10 @@ function placeInfo() {
   const test = (tx0, ty1) => { const ty0 = ty1 - h + 1;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const g = W.tileAt(tx0 + i, ty0 + j); if (g < 0 || g === W.G.WATER || g === W.G.PATH || W.blockedT(tx0 + i, ty0 + j)) return false; }
     const x0 = tx0 * T - 12, x1 = (tx0 + w) * T + 12, y0 = ty0 * T - 8, y1 = (ty1 + 1) * T + 8; if (S.x > x0 && S.x < x1 && S.y > y0 && S.y < y1) return false;
-    if (W.blockedT(tx0 + (w >> 1), ty1 + 1)) return false; if (W.covered(tx0, ty1, w)) return false; return true; };
+    if (W.blockedT(tx0 + (w >> 1), ty1 + 1)) return false; if (W.covered(tx0, ty1, w)) return false; if (!W.buildClear(tx0, ty0, w, h)) return false; if (!W.placeOK(it, tx0, ty0, w, h, S.B)) return false; return true; };
   // 바로 앞이 안 되면 가까운 빈 자리를 찾아 줌 (길·물·나무는 피함)
   let best = [bx, by], ok = test(bx, by);
-  if (!ok) { outer: for (let r = 1; r <= 8; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; if (test(bx + i, by + j)) { best = [bx + i, by + j]; ok = true; break outer; } } }
+  if (!ok) { outer: for (let r = 1; r <= 11; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; if (test(bx + i, by + j)) { best = [bx + i, by + j]; ok = true; break outer; } } }
   const [tx0, ty1] = best, ty0 = ty1 - h + 1;
   return { it, tx0, ty0, ty1, w, h, ok, x: (tx0 + w / 2) * T, y: (ty1 + 1) * T - 4 };
 }
