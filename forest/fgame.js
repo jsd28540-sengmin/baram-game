@@ -102,7 +102,7 @@ function lerpAll(dt) { const k = Math.min(1, dt * 11); for (const m of [S.P, S.A
 const H = window.FH = {};
 function onMsg(m) {
   switch (m.t) {
-    case 'welcome': S.id = m.id; S.n = m.n; S.g = m.g; W.setSeed(m.seed); GC.clear(); S.t0 = Date.now() + m.t0; S.DAY = m.DAY; S.NIGHT0 = m.NIGHT0; S.ready = true; H.onReady && H.onReady(); break;
+    case 'welcome': S.srvV = m.v || ''; S.id = m.id; S.n = m.n; S.g = m.g; W.setSeed(m.seed); GC.clear(); S.t0 = Date.now() + m.t0; S.DAY = m.DAY; S.NIGHT0 = m.NIGHT0; S.ready = true; H.onReady && H.onReady(); break;
     case 'pos': S.x = m.x; S.y = m.y; cam.x = m.x; cam.y = m.y - 20; break;
     case 'me': { const hadPet = !!S.pet; S.inv = m.inv; S.eq = m.eq; S.hp = m.hp; S.hpM = m.hpM; S.en = m.en; S.sl = m.sl; S.def = m.def; S.atk = m.atk; S.pet = m.pet; S.ex = new Set(m.ex); S.home = m.home; S.sleepMe = !!m.sleep; if (!m.inT && S.inT) { S.inT = null; S.tent = null; } H.onMe && H.onMe(); break; }
     case 's': {

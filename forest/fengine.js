@@ -69,7 +69,7 @@ function login(c, m) {
   if (p.hp <= 0) p.hp = 60; [p.x, p.y] = W.unstick(p.x, p.y);
   if (s && s.pet) p.pet = mkPet(p, s.pet.sp, s.pet.n, s.pet.xp);
   G.on[p.id] = p; G.players[n] = pack(p);
-  to(p, { t: 'welcome', isNew: !s, id: p.id, seed: G.seed, n, g: p.g, t0: G.t0 - now(), DAY, NIGHT0 });
+  to(p, { t: 'welcome', v: window.FV || '', isNew: !s, id: p.id, seed: G.seed, n, g: p.g, t0: G.t0 - now(), DAY, NIGHT0 });
   sendMe(p); to(p, { t: 'pos', x: p.x, y: p.y });
   all({ t: 'msg', m: `${n}님이 숲에 들어왔어요`, c: '#cfe' });
   if (!s) msg(p, '삽으로 땅을 파서 재료를 모으고, 나뭇조각 6개로 작업대를 만들어 보세요!', '#ffe08a');
@@ -233,7 +233,9 @@ function onEquip(p, it) {
 const near = (p, t, r) => G.B.some(b => (Array.isArray(t) ? t.includes(b.t) : b.t === t) && Math.hypot(b.x - p.x, b.y - p.y) < r);
 function inTentWith(p, f) { if (!p.inT) return false; const b = G.B.find(b => b.sid === p.inT); return b && b.furn.some(x => D.I[x[0]][f]); }
 function onCraft(p, m) {
-  const r = D.R[m.r | 0]; if (!r) return; const times = Math.max(1, Math.min(10, m.q | 0));
+  // 레시피는 번호가 아니라 '결과물+재료'로 찾음 (서버·폰 버전이 달라 번호가 밀려도 엉뚱한 것이 만들어지지 않게)
+  let r = null; if (m.out) { r = D.R.find(x => x.out === m.out && JSON.stringify(x.inp) === m.inp) || null; if (!r) return msg(p, '서버가 예전 버전이라 이 레시피를 몰라요. 아이패드 서버 화면을 새로고침해 주세요', '#ffb4b4'); } else r = D.R[m.r | 0];
+  if (!r) return; const times = Math.max(1, Math.min(10, m.q | 0));
   if (!r.free && !near(p, 'workbench', 190) && !(r.cat === '요리' && inTentWith(p, 'cook'))) return msg(p, '작업대 가까이에서 만들 수 있어요', '#ffb4b4');
   if (r.fire && !near(p, 'campfire', 170)) return msg(p, '모닥불 곁에서 만들 수 있어요', '#ffb4b4');
   let made = 0;

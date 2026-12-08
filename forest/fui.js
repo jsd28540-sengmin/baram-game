@@ -42,6 +42,7 @@ const enterGame = n => {
   S._lf = 0;
 };
 H.onReady = () => {
+  if (window.FV && S.srvV && S.srvV < window.FV) H.toast('⚠ 서버(아이패드)가 예전 버전이에요. 아이패드 서버 화면을 새로고침하면 새 기능이 다 돼요', '#ffd166');
   clearTimeout(loginTO); $('login').classList.add('hidden'); $('hud').classList.remove('hidden'); $('touch').classList.remove('hidden');
   // 이어하기 기록은 실제로 들어간 뒤에만 (실패한 이름이 남지 않게)
   try { localStorage.setItem('forest_last', JSON.stringify(NET.mode === 'solo' ? { role: 'solo', n: S.n } : { role: NET.mode === 'host' ? 'host' : 'guest', code: S.code, n: S.n })); } catch (e) { }
@@ -317,7 +318,7 @@ function rCraft() {
     if (!r.free && !bench && !(r.cat === '요리' && S.inT)) { H.toast('작업대 곁에서 만들 수 있어요. 먼저 [캠프] 탭에서 작업대를 만들어 놓으세요', '#ffb4b4'); return; }
     if (craftBusy && performance.now() - craftBusy < 2500) { H.toast('만드는 중이에요…', '#ffe08a'); return; } // 두 번 눌려 두 개 만들어지지 않게
     craftBusy = performance.now(); e.textContent = '만드는 중…'; e.style.opacity = .6;
-    craftWant = r.out; NET.send({ t: 'craft', r: r.id, q: +e.dataset.q }); });
+    craftWant = r.out; NET.send({ t: 'craft', r: r.id, out: r.out, inp: JSON.stringify(r.inp), q: +e.dataset.q }); });
 }
 function petPreview(sp, st) { setTimeout(() => { const c = $('petc'); if (!c) return; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); const baby = st < 2; H.spr(x, `${sp}${baby ? 'B' : ''}_d`, c.width / 2, c.height - 8, Math.min(2.2, FPETSC(sp, st) * 1.6)); }, 0); }
 function rPet() {
@@ -449,5 +450,5 @@ function rTrade() {
   $('pnb').querySelectorAll('[data-rm]').forEach(e => e.onclick = () => { const o = offer[+e.dataset.rm]; o[1]--; if (o[1] <= 0) offer.splice(+e.dataset.rm, 1); push(); });
   $('tok').onclick = () => NET.send({ t: 'tok' }); $('tcan').onclick = () => { NET.send({ t: 'tcancel' }); };
 }
-if (window.FV) setInterval(() => { fetch('index.html?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/window\.FV="(\d+)"/); if (!m || m[1] === window.FV) return; if (NET.serverOnly) { try { if (!Object.keys(FENG.G.on).length) { FENG.saveAll(); setTimeout(() => location.reload(), 800); } } catch (e) { } return; } if (!S.ready) return location.reload(); if (!document.getElementById('newver')) { const d = document.createElement('div'); d.id = 'newver'; d.className = 'tm'; d.style.cssText = 'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:80;background:#3d7a1e;cursor:pointer;animation:none;pointer-events:auto'; d.textContent = '새 버전이 있어요 — 눌러서 적용'; d.onclick = () => { try { FENG.G && FENG.saveAll(); } catch (e) { } location.reload(); }; document.body.appendChild(d); } }).catch(() => { }); }, 60000);
+if (window.FV) setInterval(() => { fetch('index.html?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/window\.FV="(\d+)"/); if (!m || m[1] === window.FV) return; if (NET.serverOnly) { try { const on = Object.values(FENG.G.on); if (!on.length) { FENG.saveAll(); setTimeout(() => location.reload(), 800); } else if (!H._upd) { H._upd = 1; on.forEach(p => p.c.send({ t: 'msg', m: '🔧 1분 뒤 서버가 새 버전으로 바뀌어요. 잠깐 끊겼다가 자동으로 다시 들어가요 (저장됨)', c: '#ffd166' })); setTimeout(() => { FENG.saveAll(); setTimeout(() => location.reload(), 800); }, 60000); } } catch (e) { } return; } if (!S.ready) return location.reload(); if (!document.getElementById('newver')) { const d = document.createElement('div'); d.id = 'newver'; d.className = 'tm'; d.style.cssText = 'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:80;background:#3d7a1e;cursor:pointer;animation:none;pointer-events:auto'; d.textContent = '새 버전이 있어요 — 눌러서 적용'; d.onclick = () => { try { FENG.G && FENG.saveAll(); } catch (e) { } location.reload(); }; document.body.appendChild(d); } }).catch(() => { }); }, 60000);
 })();
