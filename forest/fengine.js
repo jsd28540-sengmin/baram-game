@@ -586,7 +586,7 @@ function snapshots(t, night) {
   for (const p of ps) {
     const nearE = e => Math.abs(e.x - p.x) < 900 && Math.abs(e.y - p.y) < 1100;
     const P = ps.filter(q => q === p || (q.inT === p.inT && (p.inT || nearE(q)))).map(q => ({ i: q.id, n: q.n, g: q.g, x: Math.round(p.inT ? q.ix : q.x), y: Math.round(p.inT ? q.iy : q.y), d: q.d, a: q.a, hp: Math.round(q.hp), hpM: maxHp(q), dead: q.dead ? 1 : 0, act: q.act ? q.act.k : 0, sl: q.sleep ? 1 : 0, hat: q.eq.hat || 0,
-      pet: q.pet && !q.pet.down && !q.inT ? { sp: q.pet.sp, st: q.pet.st, n: q.pet.n, x: Math.round(q.pet.x), y: Math.round(q.pet.y), d: q.pet.d, mv: q.pet.mv, a: t - (q.pet.a || 0) < 300 ? 1 : 0, hp: Math.round(q.pet.hp), hpM: petStats(q.pet).hp } : null }));
+      pet: q.pet && !q.pet.down ? { inT: q.inT ? 1 : 0, sp: q.pet.sp, st: q.pet.st, n: q.pet.n, x: Math.round(q.pet.x), y: Math.round(q.pet.y), d: q.pet.d, mv: q.pet.mv, a: t - (q.pet.a || 0) < 300 ? 1 : 0, hp: Math.round(q.pet.hp), hpM: petStats(q.pet).hp } : null }));
     const s = { t: 's', P, tm, night: night ? 1 : 0, day: G.day, slp: [ps.filter(q => q.sleep).length, ps.filter(q => !q.dead).length] };
     if (!p.inT) {
       s.A = G.A.filter(nearE).map(a => ({ i: a.id, sp: a.sp, x: Math.round(a.x), y: Math.round(a.y), d: a.d, mv: a.mv, hp: Math.max(0, Math.round(a.hp)), hpM: a.hpM, ag: a.agro ? 1 : 0 }));

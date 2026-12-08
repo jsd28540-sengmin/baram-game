@@ -215,6 +215,7 @@ must('forest/fui.js', 'id=\"benter\"', '숲: 텐트 창에 들어가기 버튼')
 must('forest/fgame.js', "db < 150 && S.y > b.y - 30", '숲: 텐트 앞 넓게 들어가기');
 must('forest/fui.js', '음식 퀵슬롯 (4칸)', '숲: 음식 퀵슬롯');
 must('forest/fengine.js', '밖의 보관함: 근처에서 열기', '숲: 밖에 두는 보관함');
+must('forest/fgame.js', '텐트 안 펫: 방 안을 자유롭게 돌아다님', '숲: 텐트 안 펫 자유 행동');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

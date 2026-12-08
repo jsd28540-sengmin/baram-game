@@ -324,7 +324,7 @@ function frame() {
   for (const p of S.P.values()) {
     const mine = p.i === S.id, x = mine ? S.x : p.rx, y = mine ? S.y : p.ry, pp = mine ? Object.assign({}, p, { d: S.d, a: S.a }) : p;
     L.push({ y, f: () => { drawPlayer(ctx, pp, x, y, mine); const hh = (mine ? S.eq.hat : p.hat) ? 100 : 90; /* 모자 쓰면 이름·체력바를 조금 위로 */ bar(ctx, x, y - hh - 6, 40, p.hp / p.hpM, mine ? '#ff6a55' : '#ff6a55'); label(ctx, p.n, x, y - hh - 11, mine ? '#fff3c4' : '#d8f0ff', 12); if (p.say && t - p.sayT < 4500) { label(ctx, p.say, x, y - hh - 28, '#fff', 13); } } });
-    if (p.pet) { const pt = p.pet, px = p._px != null ? p._px : pt.x, py = p._py != null ? p._py : pt.y, baby = pt.st < 2, s = petScale(pt.sp, pt.st);
+    if (p.pet && !p.pet.inT) { const pt = p.pet, px = p._px != null ? p._px : pt.x, py = p._py != null ? p._py : pt.y, baby = pt.st < 2, s = petScale(pt.sp, pt.st);
       L.push({ y: py, f: () => { if (pt.st === 3) { ctx.fillStyle = 'rgba(255,230,120,.25)'; ctx.beginPath(); ctx.ellipse(px, py - 2, 28, 9, 0, 0, 6.283); ctx.fill(); } drawAnimal(ctx, pt.sp, baby, pt.d, px, py, pt.mv, s); const hh = sprH(pt.sp + (baby ? 'B' : '') + '_d', s); label(ctx, '♥ ' + pt.n, px, py + 16, '#ffc8e8', 10); if (pt.hp < pt.hpM) bar(ctx, px, py - hh - 4, 30, pt.hp / pt.hpM, '#ff9ed8'); } }); }
   }
   L.sort((a, b) => a.y - b.y); for (const o of L) o.f();
@@ -438,7 +438,7 @@ function drawPlace() {
 }
 // ── 텐트 안 그리기 ──
 const RS = { tent1: ['canvasfloor', 'canvaswall'], tent2: ['woodfloor', 'canvaswall'], tent3: ['woodfloor', 'ironwall'] };
-let roomZ = 1, roomO = [0, 0];
+let roomZ = 1, roomO = [0, 0]; const RP = window.__RP = new Map(); // 텐트 안 펫 움직임
 function drawRoom(t) {
   const tn = S.tent, w = tn.rw * CELL, h = tn.rh * CELL;
   const aw = VW - 84; // 오른쪽 메뉴 버튼 자리 비움
@@ -462,7 +462,26 @@ function drawRoom(t) {
   for (const p of S.P.values()) { const mine = p.i === S.id, x = mine && !p.sl ? S.ix : p.rx, y = mine && !p.sl ? S.iy : p.ry; const pp = mine ? Object.assign({}, p, { d: S.d, a: S.a }) : p;
     if (p.sl) { L.push({ y: y + 12, f: () => { spr(ctx, `${p.g}_d0`, x + 4, y - 14, 0.78, { rot: -1.5 }); const z = (t / 600) % 3; label(ctx, 'Z'.repeat(1 + Math.floor(z)), x + 30, y - 50 - z * 6, '#cfe8ff', 14); } }); continue; }
     L.push({ y, f: () => { drawPlayer(ctx, pp, x, y, mine); label(ctx, p.n, x, y - 98, mine ? '#fff3c4' : '#d8f0ff', 12); } }); }
-  if (S.pet && !S.pet.down) { const baby = S.pet.st < 2, s = petScale(S.pet.sp, S.pet.st); const px = S.ix - 40, py = S.iy + 4; L.push({ y: py, f: () => drawAnimal(ctx, S.pet.sp, baby, S.d, px, py, S.a === 'w', s) }); }
+  // 텐트 안 펫: 방 안을 자유롭게 돌아다님 (걷기·앉아 쉬기·펫 바구니에서 자기·주인에게 오기·폴짝 뛰기)
+  const pets = []; for (const p of S.P.values()) { const pt = p.i === S.id ? (S.pet && !S.pet.down ? S.pet : null) : p.pet; if (pt && !(p.i !== S.id && !pt.inT)) pets.push([p, pt]); }
+  for (const [p, pt] of pets) {
+    let R = RP.get(p.i); const ox = p.i === S.id ? S.ix : p.rx, oy = p.i === S.id ? S.iy : p.ry;
+    if (!R || R.sid !== tn.sid) { R = { sid: tn.sid, x: ox - 40, y: oy + 4, tx: ox - 40, ty: oy + 4, m: 'idle', until: t + 800, d: 0 }; RP.set(p.i, R); }
+    if (t > R.until) { // 다음 행동 고르기
+      const bed = tn.furn.find(f => f[0] === 'petbed'), r = Math.random();
+      if (bed && r < 0.22) { R.m = 'walk'; R.tx = bed[1]; R.ty = bed[2] - 4; R.next = 'sleep'; R.until = t + 6000; }
+      else if (r < 0.42) { R.m = 'walk'; R.tx = ox + (Math.random() - 0.5) * 70; R.ty = oy + 10; R.next = 'sit'; R.until = t + 5000; }
+      else if (r < 0.62) { R.m = 'sit'; R.until = t + 2000 + Math.random() * 3000; }
+      else if (r < 0.72) { R.m = 'hop'; R.until = t + 1200; R.t0 = t; }
+      else { for (let k = 0; k < 12; k++) { const x = 30 + Math.random() * (w - 60), y = CELL * 1.4 + Math.random() * (h - CELL * 1.6); if (!roomBlocked(x, y)) { R.tx = x; R.ty = y; break; } } R.m = 'walk'; R.next = 'idle'; R.until = t + 6000; }
+    }
+    if (R.m === 'walk') { const dx = R.tx - R.x, dy = R.ty - R.y, l = Math.hypot(dx, dy); if (l < 4) { R.m = R.next || 'idle'; R.until = t + (R.m === 'sleep' ? 5000 + Math.random() * 4000 : 2000 + Math.random() * 2500); } else { const st = Math.min(l, 1.6), nx = R.x + dx / l * st, ny = R.y + dy / l * st; if (!roomBlocked(nx, ny) || R.next === 'sleep') { R.x = nx; R.y = ny; } else { R.m = 'idle'; R.until = t + 600; } R.d = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0); } }
+    const baby = pt.st < 2, sc = petScale(pt.sp, pt.st), hop = R.m === 'hop' ? -Math.abs(Math.sin((t - R.t0) / 130)) * 12 : 0;
+    L.push({ y: R.y, f: () => { drawAnimal(ctx, pt.sp, baby, R.m === 'sleep' ? 0 : R.d, R.x, R.y + hop, R.m === 'walk', sc, R.m === 'sleep' ? 0.9 : 1); const hh = sprH(`${pt.sp}${baby ? 'B' : ''}_d`, sc);
+      if (R.m === 'sleep') { const z = (t / 700) % 3; label(ctx, 'z'.repeat(1 + Math.floor(z)), R.x + 18, R.y - hh - 2 - z * 4, '#cfe8ff', 11); }
+      else if (R.m === 'hop' && (t - R.t0) < 600) spr(ctx, 'fx_heart', R.x, R.y - hh - 10, 0.28);
+      label(ctx, '♥ ' + pt.n, R.x, R.y + 16, '#ffc8e8', 10); } });
+  }
   L.sort((a, b) => a.y - b.y); L.forEach(o => o.f());
   // 가까운 가구 표시
   S.target = null; let bd = 70;
