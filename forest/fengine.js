@@ -527,15 +527,15 @@ function spawnZombies(t) {
   const dn = dayNo();
   for (const p of Object.values(G.on)) {
     if (p.inT || p.dead) continue;
-    const near = G.Z.filter(z => dist(z, p) < 700).length, cap = Math.min(7, 2 + Math.floor(dn / 2));
-    if (near >= cap || Math.random() > 0.17) continue;
+    const near = G.Z.filter(z => dist(z, p) < 700).length, cap = Math.min(10, 3 + Math.floor(dn / 2));
+    if (near >= cap || Math.random() > 0.24) continue;
     let k = 'z1'; const r = Math.random();
     if (dn >= 2 && G.kingNight !== dn && Math.random() < 0.012 * Math.min(4, dn)) { k = 'zk'; G.kingNight = dn; all({ t: 'msg', m: '⚠ 땅이 울려요… 좀비 왕이 나타났어요!', c: '#ff8a8a' }); }
-    else if (dn >= 2 && r < Math.min(0.25, 0.03 + dn * 0.02)) k = 'z3'; else if (r < (dn >= 2 ? 0.45 : 0.25)) k = 'z2';
+    else if (dn >= 2 && r < Math.min(0.3, 0.06 + dn * 0.03)) k = 'z3'; else if (r < (dn >= 2 ? 0.5 : 0.35)) k = 'z2';
     for (let tr = 0; tr < 12; tr++) {
       const an = Math.random() * 6.283, rr = rnd(360, 520), x = p.x + Math.cos(an) * rr, y = p.y + Math.sin(an) * rr;
       if (W.hit(x, y) || nearFire(x, y, 220) || Object.values(G.on).some(q => dist(q, { x, y }) < 300)) continue;
-      const z = D.ZOM[k]; G.Z.push({ id: 'z' + nid++, z: k, x, y, d: 0, hp: z.hp, hpM: z.hp, born: t, wt: 0 }); break;
+      const z = D.ZOM[k], mul = 1 + Math.min(1.5, (dn - 1) * 0.12); G.Z.push({ id: 'z' + nid++, z: k, x, y, d: 0, hp: Math.round(z.hp * mul), hpM: Math.round(z.hp * mul), am: mul, born: t, wt: 0 }); break; // 날이 갈수록 강해짐
     }
   }
 }
@@ -555,7 +555,7 @@ function zombies(dt, t, ps, night) {
       const fireBlock = (z.z === 'z1' || z.z === 'z2') && nearFire(tg.x, tg.y, 150);
       if (fireBlock) { z.tg = null; const b = G.B.find(b => b.t === 'campfire' && Math.hypot(b.x - z.x, b.y - z.y) < 260); if (b) { const l = Math.hypot(z.x - b.x, z.y - b.y) || 1; stepE(z, (z.x - b.x) / l * Z.spd, (z.y - b.y) / l * Z.spd, dt); } continue; }
       if (d > 36) stepE(z, (tg.x - z.x) / d * Z.spd, (tg.y - z.y) / d * Z.spd, dt);
-      else if (t - (z.atkT || 0) > 1500) { z.atkT = t; z.a = t; const dmg = Math.max(1, Z.atk - def(tg)); tg.hp -= dmg; tg.dirty = 1; fx('dmg', tg.x, tg.y - 96, { v: dmg, me: 1 }); if (tg.hp <= 0) die(tg); }
+      else if (t - (z.atkT || 0) > 1100) { z.atkT = t; z.a = t; const dmg = Math.max(2, Math.round(Z.atk * (z.am || 1)) - def(tg)); tg.hp -= dmg; tg.dirty = 1; fx('dmg', tg.x, tg.y - 96, { v: dmg, me: 1 }); if (tg.hp <= 0) die(tg); }
     } else { if (t > z.wt) { z.wt = t + rnd(2000, 4000); const an = Math.random() * 6.283; z.vx = Math.cos(an) * Z.spd * 0.4; z.vy = Math.sin(an) * Z.spd * 0.4; } stepE(z, z.vx || 0, z.vy || 0, dt); }
   }
 }
@@ -572,7 +572,7 @@ function pets(dt, t, ps) {
       if (d > 40) stepE(pet, (e.x - pet.x) / d * spd, (e.y - pet.y) / d * spd, dt);
       else if (t - pet.atkT > 900) { pet.atkT = t; pet.a = t; hurt(e, S.atk, { owner: p, x: pet.x, y: pet.y }); }
       // 좀비가 펫을 때림
-      if (e.z && d < 44 && t - (e.patk || 0) > 1500) { e.patk = t; pet.hp -= Math.max(1, D.ZOM[e.z].atk * 0.6); if (pet.hp <= 0) { pet.down = t + 20000; pet.tg = null; msg(p, `${jo(pet.n, '이', '가')} 지쳐서 쉬고 있어요 (20초)`, '#ffb4b4'); fx('poof', pet.x, pet.y - 20); } }
+      if (e.z && d < 44 && t - (e.patk || 0) > 1500) { e.patk = t; pet.hp -= Math.max(1, D.ZOM[e.z].atk * (e.am || 1) * 0.6); if (pet.hp <= 0) { pet.down = t + 20000; pet.tg = null; msg(p, `${jo(pet.n, '이', '가')} 지쳐서 쉬고 있어요 (20초)`, '#ffb4b4'); fx('poof', pet.x, pet.y - 20); } }
     } else {
       // 주인 뒤쪽을 따라감
       const back = [[0, -1], [1, 0], [-1, 0], [0, 1]][p.d] || [0, -1];

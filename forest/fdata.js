@@ -199,10 +199,10 @@ const ANI = {
 const PET_ST = [{ n: '아기', xp: 0, m: 1 }, { n: '어린이', xp: 40, m: 1.6 }, { n: '청년', xp: 140, m: 2.4 }, { n: '어른', xp: 340, m: 3.4 }];
 // 좀비 3등급 + 좀비왕
 const ZOM = {
-  z1: { n: '썩은 좀비', hp: 36, atk: 4, spd: 62, drop: [['zcloth', 1, 2], ['ooze', 0, 1], ['ztooth', 0, 1]] },
-  z2: { n: '붉은 두건 좀비', hp: 80, atk: 7, spd: 72, drop: [['zcloth', 1, 2], ['ztooth', 1, 2], ['ooze', 1, 1], ['scrap', 0, 2]] },
-  z3: { n: '거대 좀비', hp: 200, atk: 12, spd: 58, drop: [['zbone', 1, 2], ['dcrystal', 0, 1], ['ztooth', 1, 3]], gear: 0.08 },
-  zk: { n: '좀비 왕', hp: 800, atk: 20, spd: 66, drop: [['crownpiece', 1, 1], ['dcrystal', 1, 2], ['zbone', 2, 3]], gear: 0.5 } };
+  z1: { n: '썩은 좀비', hp: 75, atk: 9, spd: 70, drop: [['zcloth', 1, 2], ['ooze', 0, 1], ['ztooth', 0, 1]] },
+  z2: { n: '붉은 두건 좀비', hp: 160, atk: 14, spd: 80, drop: [['zcloth', 1, 2], ['ztooth', 1, 2], ['ooze', 1, 1], ['scrap', 0, 2]] },
+  z3: { n: '거대 좀비', hp: 420, atk: 24, spd: 64, drop: [['zbone', 1, 2], ['dcrystal', 0, 1], ['ztooth', 1, 3]], gear: 0.08 },
+  zk: { n: '좀비 왕', hp: 1800, atk: 36, spd: 72, drop: [['crownpiece', 1, 1], ['dcrystal', 1, 2], ['zbone', 2, 3]], gear: 0.5 } };
 const ZGEAR = ['h_helmet', 't_armor', 'p_armor', 'sword', 'crossbow', 'b_hiking', 'b_legend', 'legblade'];
 window.FD = { FURN, FSZ, cozy, I, EQ, KN, R, RCATS, DIG, FISH, CHEST, GATHER, ANI, PET_ST, ZOM, ZGEAR, BASE_SLOTS: 40 };
 })();
