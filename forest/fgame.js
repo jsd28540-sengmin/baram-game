@@ -126,6 +126,7 @@ function onMsg(m) {
     case 'trade': H.onTrade && H.onTrade(m); break;
     case 'treq': H.onTreq && H.onTreq(m); break;
     case 'tamed': H.onTamed && H.onTamed(m); break;
+    case 'face': S.d = m.d; S.atkT = now(); break;
     case 'morning': H.morning && H.morning(m.day); break;
     case 'loginfail': H.loginFail && H.loginFail(m.m); break;
     case 'kick': H.toast && H.toast(m.m, '#ff8a7a'); S.ready = false; setTimeout(() => location.reload(), 2500); break;
@@ -136,7 +137,7 @@ window.FONMSG = onMsg;
 function addFx(f) {
   const t = now();
   if (f.k === 'dmg') S.dmg.push({ x: f.x, y: f.y, v: f.v, me: f.me, t });
-  else if (f.k === 'swing') { if (!(S.P.get(S.id) && Math.hypot(f.x - S.x, f.y - S.y + 30) < 60)) S.fx.push(Object.assign({ t, dur: 300 }, f)); }
+  else if (f.k === 'swing') { if (f.r || f.by !== S.id) S.fx.push(Object.assign({ t, dur: f.r ? 420 : 300 }, f)); } // 석궁 화살은 내 것도 보이게
   else S.fx.push(Object.assign({ t, dur: f.k === 'bees' ? 1400 : f.k === 'dirt' ? 600 : 900 }, f));
 }
 // ── 조작 ──
@@ -385,7 +386,7 @@ function drawFx(t) {
   S.fx = S.fx.filter(f => t - f.t < f.dur);
   for (const f of S.fx) {
     const k = (t - f.t) / f.dur;
-    if (f.k === 'swing') { if (f.r && f.tx) { ctx.strokeStyle = `rgba(255,240,200,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + (f.tx - f.x) * Math.min(1, k * 2), f.y + (f.ty - f.y) * Math.min(1, k * 2)); ctx.stroke(); } else { ctx.strokeStyle = `rgba(255,255,230,${0.9 * (1 - k)})`; ctx.lineWidth = 5; ctx.beginPath(); const a0 = [Math.PI / 2, Math.PI, 0, -Math.PI / 2][f.d || 0]; ctx.arc(f.x, f.y, 26, a0 - 1.1 + k * 0.5, a0 + 1.1 * (k * 2 - 1)); ctx.stroke(); } continue; }
+    if (f.k === 'swing') { if (f.r) { const tx = f.tx || f.x + [0, -1, 1, 0][f.d || 0] * 260, ty = f.tx ? f.ty : f.y + [1, 0, 0, -1][f.d || 0] * 260, q = Math.min(1, k * 1.6), ax = f.x + (tx - f.x) * q, ay = f.y + (ty - f.y) * q, an = Math.atan2(ty - f.y, tx - f.x); ctx.save(); ctx.translate(ax, ay); ctx.rotate(an); ctx.globalAlpha = q >= 1 ? Math.max(0, 1 - (k - 0.62) * 3) : 1; ctx.strokeStyle = '#6b4a24'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(6, 0); ctx.stroke(); ctx.fillStyle = '#d8d8d8'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(4, -4); ctx.lineTo(4, 4); ctx.fill(); ctx.fillStyle = '#e44'; ctx.fillRect(-24, -3, 5, 6); ctx.restore(); ctx.globalAlpha = 1; } else { ctx.strokeStyle = `rgba(255,255,230,${0.9 * (1 - k)})`; ctx.lineWidth = 5; ctx.beginPath(); const a0 = [Math.PI / 2, Math.PI, 0, -Math.PI / 2][f.d || 0]; ctx.arc(f.x, f.y, 26, a0 - 1.1 + k * 0.5, a0 + 1.1 * (k * 2 - 1)); ctx.stroke(); } continue; }
     if (f.k === 'poof') { for (let i = 0; i < 6; i++) { const an = i / 6 * 6.283, r = 10 + k * 26; ctx.fillStyle = `rgba(220,220,210,${0.6 * (1 - k)})`; ctx.beginPath(); ctx.arc(f.x + Math.cos(an) * r, f.y + Math.sin(an) * r * 0.6, 7 * (1 - k * 0.5), 0, 6.283); ctx.fill(); } continue; }
     const map = { dirt: 'fx_dirt', leaf: 'fx_leaf', heart: 'fx_heart', bees: 'fx_bees', splash: 'fx_splash', eat: 'fx_eat' };
     const key = map[f.k]; if (!key) continue;

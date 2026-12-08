@@ -399,17 +399,23 @@ function onFeed(p, m) {
 // ── 공격 ──
 function onAttack(p) {
   if (now() - p.atkT < 450 || p.inT) return; p.atkT = now(); p.en = Math.max(0, p.en - 0.3); p.a = 'a'; p.aT = now();
-  const wp = p.eq.wpn ? D.I[p.eq.wpn] : null, range = (wp && wp.rng) || 64;
+  const wp = p.eq.wpn ? D.I[p.eq.wpn] : null, range = (wp && wp.rng) || 64, ranged = range > 120;
   const dv = [[0, 1], [-1, 0], [1, 0], [0, -1]][p.d] || [0, 1];
-  let best = null, bd = 1e9;
+  // 자동 조준: 사거리 안에서 가장 가까운 적 (좀비 먼저). 석궁은 어느 방향이든, 근접은 앞쪽 넓게
+  let best = null, bs = 1e9;
   for (const e of G.Z.concat(G.A)) {
-    if (e.dead) continue; const dx = e.x - p.x, dy = (e.y - p.y), dd = Math.hypot(dx, dy); if (dd > range + 14) continue;
-    const dot = (dx * dv[0] + dy * dv[1]) / (dd || 1); if (dd > 34 && dot < 0.25) continue;
-    if (dd < bd) { bd = dd; best = e; }
+    if (e.dead || e.burn) continue; const dx = e.x - p.x, dy = (e.y - p.y), dd = Math.hypot(dx, dy); if (dd > range + 20) continue;
+    const dot = (dx * dv[0] + dy * dv[1]) / (dd || 1); if (!ranged && dd > 44 && dot < -0.1) continue;
+    const sc = dd - (dot > 0.5 ? 30 : 0) - (e.z ? 60 : 0) - (e.agro === p ? 40 : 0); if (sc < bs) { bs = sc; best = e; }
   }
-  fx('swing', p.x + dv[0] * 30, p.y + dv[1] * 24 - 30, { d: p.d, r: wp && wp.rng > 120 ? 1 : 0, tx: best ? Math.round(best.x) : 0, ty: best ? Math.round(best.y - 30) : 0 });
+  if (best) { const dx = best.x - p.x, dy = best.y - p.y; p.d = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0); } // 적 쪽으로 돌아섬
+  const dv2 = [[0, 1], [-1, 0], [1, 0], [0, -1]][p.d] || [0, 1];
+  fx('swing', p.x + dv2[0] * 30, p.y + dv2[1] * 24 - 30, { d: p.d, r: ranged ? 1 : 0, by: p.id, tx: best ? Math.round(best.x) : 0, ty: best ? Math.round(best.y - 30) : 0 });
+  to(p, { t: 'face', d: p.d });
   if (!best) return;
-  const dmg = atk(p) + ri(0, 2); hurt(best, dmg, p);
+  const dmg = atk(p) + ri(0, 2);
+  if (ranged) { const e = best, dl = Math.min(400, Math.hypot(e.x - p.x, e.y - p.y) * 1.2); setTimeout(() => { if (!e.dead && e.hp > 0) hurt(e, dmg, p); }, dl); } // 화살이 날아가는 시간
+  else hurt(best, dmg, p);
   if (p.pet && !p.pet.down) p.pet.tg = best;
 }
 function hurt(e, dmg, by) {
