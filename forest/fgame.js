@@ -7,6 +7,8 @@ const IMG = new Image(); IMG.src = 'gfx/f_spr.webp' + (window.FV ? '?v=' + windo
 const TEX = {}; ['grass', 'dirt', 'moss', 'deep', 'swamp', 'sand', 'water', 'canvasfloor', 'woodfloor', 'canvaswall', 'ironwall'].forEach(k => { const im = new Image(); im.src = 'gfx/t_' + k + '.png' + (window.FV ? '?v=' + window.FV : ''); TEX[k] = im; });
 const now = () => performance.now();
 // ── 상태 ──
+// 밖에 두는 보관함은 상자 그림을 씀
+if (SP.chest) { SP.stbox = SP.chest; SP.i_stbox = SP.chest; }
 const S = window.FS = { id: null, n: '', g: 'm', x: 0, y: 0, d: 0, a: 'i', ready: false, P: new Map(), A: new Map(), Z: new Map(), B: [], dep: new Set(), holes: new Set(), drops: [], fx: [], tm: 0.1, night: 0, day: 1,
   inv: [], eq: {}, hp: 100, hpM: 100, en: 100, sl: 20, pet: null, ex: new Set(), home: null, inT: null, tent: null, act: null, tents: [], place: null, joy: { x: 0, y: 0 }, keys: {}, dmg: [], t0: 0, DAY: 720000, NIGHT0: 0.7 };
 // ── 그림 그리기 도구 ──
@@ -119,6 +121,7 @@ function onMsg(m) {
     case 'actno': if (S.act && S.act.pend) S.act = null; break;
     case 'bite': if (S.act && S.act.k === 'fish') { S.act.bite = now(); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { } } break;
     case 'fishend': if (S.act && S.act.k === 'fish') S.act = null; break;
+    case 'box': S.box = m; H.onBox && H.onBox(); break;
     case 'tent': S.inT = m.sid; S.tent = m; if (S._tentSid !== m.sid) { S._tentSid = m.sid; S.ix = m.x; S.iy = m.y; } S.act = null; H.onTent && H.onTent(); break;
     case 'trade': H.onTrade && H.onTrade(m); break;
     case 'treq': H.onTreq && H.onTreq(m); break;
@@ -252,6 +255,7 @@ function target() {
     const db = Math.hypot(b.x - S.x, b.y + 14 - S.y);
     if (D.I[b.t].tent && db < 150 && S.y > b.y - 30) return { k: 'enter', b, label: '들어가기', ic: 'u_tent' }; // 텐트 앞 넓게
     if (b.t === 'workbench' && Math.hypot(b.x - S.x, b.y - S.y) < 130) return { k: 'craft', b, label: '제작', ic: 'u_craft' };
+    if (b.t === 'stbox' && Math.hypot(b.x - S.x, b.y - S.y) < 120) return { k: 'box', b, label: '보관함', ic: 'stbox' };
     if (b.t === 'garden' && Math.hypot(b.x - S.x, b.y - S.y) < 120) return b.gd < 0 ? { k: 'plant', b, label: '씨앗 심기', ic: 'i_seed' } : b.gd >= 1 ? { k: 'harvest', b, label: '거두기', ic: 'i_carrot' } : { k: 'wait', b, label: `자라는 중 ${Math.round(b.gd * 100)}%`, ic: 'fx_leaf' };
   }
   if (S.act && S.act.k === 'fish') return S.act.bite ? { k: 'hook', label: '당겨!', ic: 'fx_splash' } : { k: 'hookwait', label: '기다리기…', ic: 'fx_bobber' };

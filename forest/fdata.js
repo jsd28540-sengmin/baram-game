@@ -27,7 +27,7 @@ add('bag', [['b_pouch', '허리 주머니', { slot: 10 }], ['b_canvas', '캔버�
 add('fish', [['minnow', '피라미', { e: 2 }], ['trout', '송어', { e: 3 }], ['carp', '잉어', { e: 3 }], ['char', '곤들매기', { e: 3 }], ['catfish', '메기', { e: 4 }], ['rtrout', '무지개송어', { e: 4 }], ['crayfish', '가재', { e: 3 }], ['eel', '뱀장어', { e: 4 }], ['perch', '농어', { e: 3 }],
   ['pike', '강꼬치고기', { e: 5 }], ['sturgeon', '철갑상어', { e: 6 }], ['koi', '비단잉어'], ['ghostfish', '유령 물고기'], ['moonfish', '달빛 물고기']]);
 add('junk', [['boot', '낡은 장화'], ['tincan', '빈 깡통'], ['fchest', '물속 보물상자', { open: 1 }], ['msgbottle', '편지 든 병', { open: 1 }]]);
-add('camp', [['workbench', '작업대', { fp: [2, 1] }], ['campfire', '모닥불', { fp: [1, 1], light: 190 }], ['garden', '텃밭', { fp: [3, 2] }], ['tent1', '작은 텐트', { fp: [3, 2], tent: 1, light: 70 }], ['tent2', '오두막 텐트', { fp: [3, 2], tent: 2, light: 90 }], ['tent3', '요새 텐트', { fp: [4, 2], tent: 3, light: 120 }]]);
+add('camp', [['workbench', '작업대', { fp: [2, 1] }], ['campfire', '모닥불', { fp: [1, 1], light: 190 }], ['garden', '텃밭', { fp: [3, 2] }], ['tent1', '작은 텐트', { fp: [3, 2], tent: 1, light: 70 }], ['tent2', '오두막 텐트', { fp: [3, 2], tent: 2, light: 90 }], ['tent3', '요새 텐트', { fp: [4, 2], tent: 3, light: 120 }], ['stbox', '보관함', { fp: [2, 1], box: 40 }]]);
 add('furn', [['bed', '나무 침대', { rest: 1 }], ['table', '식탁'], ['chair', '의자'], ['chest', '보관 상자', { store: 1 }], ['stove', '무쇠 난로', { cook: 1 }], ['lantern', '스탠드 랜턴'],
   ['rug', '둥근 러그', { flat: 1 }], ['bookshelf', '책장'], ['fernpot', '고사리 화분'], ['shelf', '잼 선반'], ['petbed', '펫 바구니'], ['dresser', '서랍장']]);
 for (const k in I) { const it = I[k]; it.ic = 'i_' + k; it.st = ['shovel', 'rod', 'wpn', 'hat', 'top', 'pants', 'bag', 'camp'].includes(it.k) ? 1 : (it.k === 'furn' ? 10 : 99); } // 한 칸에 99개까지
@@ -143,6 +143,7 @@ r('옷', 'b_legend', 1, { leather: 4, dcrystal: 2, crownpiece: 1, lampkit: 1 });
 // 캠프
 r('캠프', 'workbench', 1, { plank: 6 }, { free: 1 });
 r('캠프', 'campfire', 1, { plank: 3, stone: 4, flint: 1 }, { free: 1 });
+r('캠프', 'stbox', 1, { plank: 5, stone: 2 }, { note: '밖에 두는 보관함 · 40칸 · 누구나 같이 써요' });
 r('캠프', 'garden', 1, { plank: 4, seed: 1, clay: 1 });
 r('캠프', 'tent1', 1, { rope: 2, lampkit: 1, cloth: 4, cotton: 3 });
 r('캠프', 'tent2', 1, { tent1: 1, plank: 6, nails: 4, cloth: 2, lampkit: 1 });

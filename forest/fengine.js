@@ -114,6 +114,7 @@ function handle(p, m) {
     case 'tact': return onTact(p, m);
     case 'wake': if (p.sleep) { p.sleep = null; msg(p, '잠에서 깼어요', '#cfe'); sendMe(p); } return;
     case 'stash': return onStash(p, m);
+    case 'bopen': { const b = G.B.find(x => x.sid === m.sid && x.t === 'stbox'); if (!b || Math.hypot(b.x - p.x, b.y - p.y) > 170) return msg(p, '보관함 가까이 가세요', '#ffb4b4'); p.boxSid = b.sid; return sendBox(p, b); }
     case 'feed': return onFeed(p, m);
     case 'petname': if (p.pet) { p.pet.n = String(m.n || '').trim().slice(0, 8) || p.pet.n; sendMe(p); msg(p, `펫 이름을 '${p.pet.n}'(이)라고 지었어요`, '#ffd6f0'); } return;
     case 'petfree': if (p.pet) { msg(p, `${jo(p.pet.n, '이', '가')} 숲으로 돌아갔어요`, '#ffd6f0'); fx('leaf', p.pet.x, p.pet.y); p.pet = null; sendMe(p); } return;
@@ -269,6 +270,7 @@ function onBuild(p, m) {
   take(p, it, 1);
   const b = { sid: G.sid++, t: it, tx: tx0, ty: ty0, w, h, x: (tx0 + w / 2) * T, y: (ty1 + 1) * T - 4, own: p.n, furn: [], stash: [] };
   if (it === 'garden') b.gd = null;
+  if (it === 'stbox') b.stash = [];
   G.B.push(b); occupy(b, 1);
   if (d.tent && !p.home) p.home = b.sid;
   fx('leaf', b.x, b.y - 30); msg(p, `${jo(d.n, '을', '를')} 지었어요!`, '#cfe'); sendMe(p); saveAll();
@@ -277,6 +279,7 @@ function onUnbuild(p, m) {
   const b = G.B.find(b => b.sid === m.sid); if (!b) return; if (b.own !== p.n) return msg(p, '지은 사람만 거둘 수 있어요', '#ffb4b4');
   if (Math.hypot(b.x - p.x, b.y - p.y) > 160) return;
   if (Object.values(G.on).some(q => q.inT === b.sid)) return msg(p, '안에 사람이 있어요', '#ffb4b4');
+  if (b.t === 'stbox' && b.stash.length) return msg(p, '보관함을 먼저 비워 주세요', '#ffb4b4');
   const back = [[b.t, 1]].concat(b.furn.map(f => [f[0], 1])).concat(b.stash);
   if (!back.every(([it, q]) => canAdd(p, it, q))) { if (!canAdd(p, b.t, 1)) return msg(p, '가방 칸이 부족해요', '#ffb4b4'); }
   occupy(b, 0); G.B.splice(G.B.indexOf(b), 1); back.forEach(([it, q]) => add(p, it, q));
@@ -347,12 +350,17 @@ function onUnfurn(p, m) {
   if (!canAdd(p, f[0], 1)) return msg(p, '가방 칸이 부족해요', '#ffb4b4');
   b.furn.splice(m.i | 0, 1); add(p, f[0], 1); for (const id in G.on) if (G.on[id].inT === b.sid) sendTent(G.on[id], b); sendMe(p);
 }
+// 밖의 보관함: 근처에서 열기 → 누구나 넣고 꺼냄
+function sendBox(p, b) { to(p, { t: 'box', sid: b.sid, own: b.own, stash: b.stash, cap: D.I[b.t].box }); }
 function onStash(p, m) {
-  const b = tentOf(p); if (!b || !b.furn.some(f => D.I[f[0]].store || f[0] === 'dresser')) return; const it = m.it; if (!D.I[it]) return;
-  const cap = b.furn.reduce((a, f) => a + (D.I[f[0]].store ? 30 : f[0] === 'dresser' ? 20 : 0), 0);
+  let b, cap;
+  if (m.sid) { b = G.B.find(x => x.sid === m.sid && x.t === 'stbox'); if (!b || p.inT || Math.hypot(b.x - p.x, b.y - p.y) > 170) return msg(p, '보관함 가까이 가세요', '#ffb4b4'); cap = D.I.stbox.box; }
+  else { b = tentOf(p); if (!b || !b.furn.some(f => D.I[f[0]].store || f[0] === 'dresser')) return; cap = b.furn.reduce((a, f) => a + (D.I[f[0]].store ? 30 : f[0] === 'dresser' ? 20 : 0), 0); }
+  const it = m.it; if (!D.I[it]) return;
   if (m.put) { const q = Math.min(+m.q || 1, cnt(p, it)); if (q < 1) return; const s = b.stash.find(s => s[0] === it); if (!s && b.stash.length >= cap) return msg(p, '보관 상자가 가득 찼어요', '#ffb4b4'); take(p, it, q); if (s) s[1] += q; else b.stash.push([it, q]); }
   else { const s = b.stash.find(s => s[0] === it); if (!s) return; const q = Math.min(+m.q || 1, s[1]); const got = add(p, it, q, 1); s[1] -= got; if (!s[1]) b.stash.splice(b.stash.indexOf(s), 1); if (got < q) msg(p, '가방이 가득 찼어요', '#ffb4b4'); }
-  for (const id in G.on) if (G.on[id].inT === b.sid) sendTent(G.on[id], b); sendMe(p);
+  if (m.sid) { for (const id in G.on) if (G.on[id].boxSid === b.sid) sendBox(G.on[id], b); } else for (const id in G.on) if (G.on[id].inT === b.sid) sendTent(G.on[id], b);
+  sendMe(p);
 }
 // ── 텃밭 ──
 const GROW = 4 * 60000;

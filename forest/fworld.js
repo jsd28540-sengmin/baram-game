@@ -11,7 +11,7 @@ const PROP = {
   reed: { s: 0.9, fp: null }, lily: { s: 0.8, fp: null, water: 1 }, pebble: { s: 0.9, fp: null }, digspot: { s: 0.9, fp: null } };
 // 지어 놓는 시설
 // 차지하는 칸 폭 = 그림 폭에 맞춤 (그림이 칸보다 넓으면 옆 시설과 겹쳐 보임)
-const BUILD = { workbench: { s: 1, fp: [4, 1], px: [154, 113] }, campfire: { s: 0.8, fp: [3, 1], px: [144, 110] }, garden: { s: 1.2, fp: [5, 2], px: [148, 110] }, tent1: { s: 1.4, fp: [6, 2], px: [150, 108] }, tent2: { s: 1.4, fp: [6, 2], px: [152, 132] }, tent3: { s: 1.55, fp: [7, 3], px: [172, 145] } };
+const BUILD = { workbench: { s: 1, fp: [4, 1], px: [154, 113] }, campfire: { s: 0.8, fp: [3, 1], px: [144, 110] }, garden: { s: 1.2, fp: [5, 2], px: [148, 110] }, tent1: { s: 1.4, fp: [6, 2], px: [150, 108] }, tent2: { s: 1.4, fp: [6, 2], px: [152, 132] }, tent3: { s: 1.55, fp: [7, 3], px: [172, 145] }, stbox: { s: 0.82, fp: [3, 1], px: [89, 76] } };
 const h32 = (...a) => { let h = 2166136261 >>> 0; for (const v of a) { const s = String(v); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } h ^= 124; h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; };
 const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 let SEED = 1;

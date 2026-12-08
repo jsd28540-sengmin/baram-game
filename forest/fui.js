@@ -167,6 +167,7 @@ H.action = () => {
     case 'hookwait': NET.send({ t: 'hook' }); S.act = null; break;
     case 'enter': NET.send({ t: 'enter', sid: tg.b.i }); break;
     case 'craft': open('craft'); break;
+    case 'box': boxMode = tg.b.i; NET.send({ t: 'bopen', sid: tg.b.i }); break;
     case 'plant': NET.send({ t: 'plant', sid: tg.b.i }); break;
     case 'harvest': NET.send({ t: 'harvest', sid: tg.b.i }); break;
     case 'wait': H.toast(`조금만 기다려요 (${Math.round(tg.b.gd * 100)}%)`); break;
@@ -207,13 +208,13 @@ H.tapRoom = (sx, sy) => {
 H.tapWorld = (sx, sy) => {
   if (S.inT) return; const [wx, wy] = H.toWorld(sx, sy);
   for (const p of S.P.values()) if (p.i !== S.id && Math.abs(p.rx - wx) < 26 && wy < p.ry + 8 && wy > p.ry - 90) { tradeTo = p; open('player'); return; }
-  for (const b of S.B) if (wx > b.tx * T - 10 && wx < (b.tx + b.w) * T + 10 && wy > b.y - 170 && wy < b.y + 14) { bSel = b; if (D.I[b.t].tent && Math.hypot(b.x - S.x, b.y - S.y) < 190) { NET.send({ t: 'enter', sid: b.i }); return; } open(b.t === 'workbench' && Math.hypot(b.x - S.x, b.y - S.y) < 190 ? 'craft' : 'build'); return; } // 작업대는 누구 것이든 같이 씀
+  for (const b of S.B) if (wx > b.tx * T - 10 && wx < (b.tx + b.w) * T + 10 && wy > b.y - 170 && wy < b.y + 14) { bSel = b; if (D.I[b.t].tent && Math.hypot(b.x - S.x, b.y - S.y) < 190) { NET.send({ t: 'enter', sid: b.i }); return; } if (b.t === 'stbox' && Math.hypot(b.x - S.x, b.y - S.y) < 170) { boxMode = b.i; NET.send({ t: 'bopen', sid: b.i }); return; } open(b.t === 'workbench' && Math.hypot(b.x - S.x, b.y - S.y) < 190 ? 'craft' : 'build'); return; } // 작업대는 누구 것이든 같이 씀
 };
 // ── 창 ──
-let craftFilter = null, craftWant = null, pnK = null, bagSel = null, bagTab = '전체', craftTab = '캠프', feedAt = null, furnSel = null, tradeTo = null, bSel = null, trade = null, mapZ = 1, petConfirm = 0;
+let boxMode = 0, craftFilter = null, craftWant = null, pnK = null, bagSel = null, bagTab = '전체', craftTab = '캠프', feedAt = null, furnSel = null, tradeTo = null, bSel = null, trade = null, mapZ = 1, petConfirm = 0;
 H.panelOpen = () => !!pnK;
 const open = H.open = k => { if (k !== 'craft') craftFilter = null; closePop(); pnK = k; $('pn').classList.remove('hidden'); render(); };
-const close = H.close = () => { closePop(); pnK = null; S.sel = null; $('pn').classList.add('hidden'); };
+const close = H.close = () => { boxMode = 0; closePop(); pnK = null; S.sel = null; $('pn').classList.add('hidden'); };
 $('pnx').onclick = () => { if (pnK === 'trade') NET.send({ t: 'tcancel' }); close(); };
 $('pn').addEventListener('mousedown', e => { if (e.target === $('pn')) { if (pnK === 'trade') return; close(); } });
 $('pn').addEventListener('touchstart', e => { if (e.target === $('pn')) { e.preventDefault(); if (pnK === 'trade') return; close(); } }, { passive: false });
@@ -221,6 +222,7 @@ let meKey = '', pressing = false, pending = false;
 $('pnb').addEventListener('pointerdown', () => { pressing = true; }); addEventListener('pointerup', () => { pressing = false; if (pending) { pending = false; setTimeout(render, 30); } }); addEventListener('pointercancel', () => { pressing = false; });
 const safeRender = () => { if (pressing) { pending = true; return; } render(); };
 H.onMe = () => { if (!qsKey || qsKey !== 'forest_qs_' + S.n) qsLoad(); drawQS(); const k = JSON.stringify([S.inv, S.eq, S.pet && [S.pet.n, S.pet.xp, S.pet.down], S.sl, pnK === 'pet' ? S.pet && S.pet.hp : 0]); if (k === meKey) return; meKey = k; if (pnK && pnK !== 'map') safeRender(); };
+H.onBox = () => { if (boxMode && S.box && S.box.sid === boxMode) { if (pnK === 'stash') safeRender(); else open('stash'); } };
 H.onTent = () => { if (pnK === 'stash' || pnK === 'furn') safeRender(); };
 const body = (title, html) => { $('pnt').innerHTML = title; $('pnb').innerHTML = html; };
 function render() {
@@ -228,7 +230,7 @@ function render() {
   ({ bag: rBag, craft: rCraft, pet: rPet, map: rMap, menu: rMenu, feed: rFeed, stash: rStash, furn: rFurn, trade: rTrade, player: rPlayer, build: rBuild, help: rHelp }[pnK] || (() => { }))();
   b.scrollTop = sc;
 }
-const descOf = it => { const d = D.I[it]; if (!d) return ''; const a = []; if (d.e) a.push(`기력 +${d.e}`); if (d.h) a.push(`체력 +${d.h}`); if (d.atk) a.push(`공격력 ${d.atk}${d.rng > 120 ? ' · 멀리 쏨' : d.rng ? ' · 긴 사거리' : ''}`); if (d.def) a.push(`방어력 ${d.def}`); if (d.slot) a.push(`가방 칸 +${d.slot}`); if (d.lv) a.push(d.k === 'shovel' ? `파는 속도·좋은 물건 ${d.lv}단계` : `낚시 ${d.lv}단계 (더 귀한 물고기)`); if (d.xp) a.push(`펫 성장 +${d.xp} · 동물에게 주면 50% 확률로 펫`); if (d.z) a.push('좀비에게서만 얻는 재료'); if (d.tent) a.push('안에서는 좀비에게 안전 · 가구를 놓을 수 있어요'); if (d.k === 'furn') a.push('텐트 안에 놓는 가구' + (d.rest ? ' · 텐트에서 기력 회복' : d.store ? ' · 물건 30칸 보관' : d.cook ? ' · 텐트 안에서 요리 가능' : '')); if (d.light) a.push('밤에 주변을 밝혀요'); if (it === 'campfire') a.push('약한 좀비가 다가오지 못해요'); if (it === 'workbench') a.push('모든 제작은 작업대 곁에서'); if (it === 'garden') a.push('씨앗을 심으면 채소가 자라요'); if (it === 'worm') a.push('낚시 미끼'); if (it === 'seed') a.push('텃밭에 심어요'); if (d.open) a.push('열어 보세요!'); return `${D.KN[d.k] || ''}${a.length ? ' · ' + a.join(' · ') : ''}`; };
+const descOf = it => { const d = D.I[it]; if (!d) return ''; const a = []; if (d.e) a.push(`기력 +${d.e}`); if (d.h) a.push(`체력 +${d.h}`); if (d.atk) a.push(`공격력 ${d.atk}${d.rng > 120 ? ' · 멀리 쏨' : d.rng ? ' · 긴 사거리' : ''}`); if (d.def) a.push(`방어력 ${d.def}`); if (d.slot) a.push(`가방 칸 +${d.slot}`); if (d.lv) a.push(d.k === 'shovel' ? `파는 속도·좋은 물건 ${d.lv}단계` : `낚시 ${d.lv}단계 (더 귀한 물고기)`); if (d.xp) a.push(`펫 성장 +${d.xp} · 동물에게 주면 50% 확률로 펫`); if (d.z) a.push('좀비에게서만 얻는 재료'); if (d.tent) a.push('안에서는 좀비에게 안전 · 가구를 놓을 수 있어요'); if (d.k === 'furn') a.push('텐트 안에 놓는 가구' + (d.rest ? ' · 텐트에서 기력 회복' : d.store ? ' · 물건 30칸 보관' : d.cook ? ' · 텐트 안에서 요리 가능' : '')); if (d.light) a.push('밤에 주변을 밝혀요'); if (it === 'campfire') a.push('약한 좀비가 다가오지 못해요'); if (it === 'workbench') a.push('모든 제작은 작업대 곁에서'); if (it === 'stbox') a.push('밖에 두는 보관함 · 40칸 · 누구나 같이 써요'); if (it === 'garden') a.push('씨앗을 심으면 채소가 자라요'); if (it === 'worm') a.push('낚시 미끼'); if (it === 'seed') a.push('텃밭에 심어요'); if (d.open) a.push('열어 보세요!'); return `${D.KN[d.k] || ''}${a.length ? ' · ' + a.join(' · ') : ''}`; };
 const TABS = { '전체': () => true, '음식': d => d.e != null || d.h != null || d.k === 'pfood', '재료': d => ['mat', 'veg', 'raw', 'forage', 'fish', 'junk'].includes(d.k), '장비': d => d.st === 1 && d.k !== 'camp', '캠프': d => d.k === 'camp' || d.k === 'furn' };
 function rBag() {
   const EQS = [['wpn', '무기'], ['hat', '모자'], ['top', '상의'], ['pants', '하의'], ['bag', '가방'], ['shovel', '삽'], ['rod', '낚싯대']];
@@ -401,13 +403,13 @@ function rHelp() {
   <b>거래</b> 근처 사람을 누르거나 메뉴에서 — 돈 없이 물건끼리만 바꿔요.</div>`);
 }
 function rStash() {
-  const tn = S.tent; if (!tn) return close();
+  const ob = !S.inT && boxMode && S.box && S.box.sid === boxMode; const tn = ob ? S.box : S.tent; if (!tn) return close();
   let h = `<div style="font-weight:800;margin-bottom:4px">상자 안 (누르면 꺼내기)</div><div class="grid">${tn.stash.map(s => `<div class="sl" data-get="${s[0]}">${ic('i_' + s[0], 38)}<b>${s[1]}</b></div>`).join('') || '<div style="grid-column:1/-1;color:var(--tx2);font-size:12px">비어 있어요</div>'}</div>
   <div style="font-weight:800;margin:12px 0 4px">내 가방 (누르면 모두 넣기)</div><div class="grid">${S.inv.map(s => `<div class="sl" data-put="${s[0]}">${ic('i_' + s[0], 38)}${s[1] > 1 ? `<b>${s[1]}</b>` : ''}</div>`).join('')}</div>
   `;
-  body(`${ic('i_chest', 26)} 보관함 <span style="font-size:12px;color:var(--tx2)">(상자 30칸 · 서랍장 20칸)</span>`, h);
-  $('pnb').querySelectorAll('[data-get]').forEach(e => e.onclick = () => { const s = tn.stash.find(x => x[0] === e.dataset.get); NET.send({ t: 'stash', it: e.dataset.get, q: s ? s[1] : 1, put: 0 }); });
-  $('pnb').querySelectorAll('[data-put]').forEach(e => e.onclick = () => NET.send({ t: 'stash', it: e.dataset.put, q: cnt(e.dataset.put), put: 1 }));
+  body(`${ic('i_chest', 26)} 보관함 <span style="font-size:12px;color:var(--tx2)">${ob ? `(${tn.stash.length}/${tn.cap}칸 · ${esc(tn.own)}님이 만듦 · 누구나 사용)` : '(상자 30칸 · 서랍장 20칸)'}</span>`, h);
+  $('pnb').querySelectorAll('[data-get]').forEach(e => e.onclick = () => { const s = tn.stash.find(x => x[0] === e.dataset.get); NET.send({ t: 'stash', it: e.dataset.get, q: s ? s[1] : 1, put: 0, sid: ob ? tn.sid : 0 }); });
+  $('pnb').querySelectorAll('[data-put]').forEach(e => e.onclick = () => NET.send({ t: 'stash', it: e.dataset.put, q: cnt(e.dataset.put), put: 1, sid: ob ? tn.sid : 0 }));
 }
 function rFurn() {
   const tn = S.tent; const f = tn && tn.furn[furnSel]; if (!f) return close(); const d = D.I[f[0]], U = D.FURN[f[0]] || {};
