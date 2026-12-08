@@ -794,7 +794,8 @@ function showServerDash(code, restored) {
   if (!document.getElementById('forestsrv')) { const fr = document.createElement('iframe'); fr.id = 'forestsrv'; fr.src = 'forest/index.html#server' + code; fr.style.cssText = 'position:fixed;right:12px;bottom:60px;width:300px;height:190px;border:2px solid #4d7a2e;border-radius:10px;z-index:72;background:#18200f'; /* 보이게 둬야 iOS가 숲 서버를 느리게 돌리지 않음 */ document.body.appendChild(fr); }
     /* 숲 서버 상태를 실제로 확인해서 표시, 꺼져 있으면 다시 켜기 */
     setInterval(() => { const el = document.getElementById('fsst'), fr = document.getElementById('forestsrv'); if (!el || !fr) return; let w = null; try { w = fr.contentWindow; } catch (e) { }
-      const G = w && w.FENG && w.FENG.G, N = w && w.FNET, on = G && N && (N.mqs || []).some(c => c.connected);
+      const G = w && w.FENG && w.FENG.G, N = w && w.FNET, on = G && N && !N.dup && (N.mqs || []).some(c => c.connected);
+      if (N && (N.busy || N.dup)) { el.style.color = '#ffe08a'; el.textContent = `🌲 예정의 숲 서버(코드 ${code})가 다른 화면에서 이미 켜져 있어요 — 그 서버를 함께 써요`; fr._bad = 0; return; }
       if (on) { el.style.color = '#b9f08a'; el.textContent = `🌲 예정의 숲 서버 켜짐 (코드 ${code}) · 접속 ${Object.keys(G.on).length}명`; fr._bad = 0; }
       else { el.style.color = '#ffb4a8'; el.textContent = `🌲 예정의 숲 서버 연결 중… (코드 ${code})`; if (++fr._bad > 10) { fr._bad = 0; fr.src = 'forest/index.html?r=' + Date.now() + '#server' + code; } } }, 2000);
   d.innerHTML = `<div class="win lcard" style="width:780px;height:340px;padding:18px 22px;display:flex;gap:20px">

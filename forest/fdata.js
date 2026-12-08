@@ -23,14 +23,14 @@ add('wpn', [['club', '몽둥이', { atk: 6 }], ['knife', '사냥 칼', { atk: 8 
 add('hat', [['h_straw', '밀짚 모자', { def: 1 }], ['h_beanie', '털모자', { def: 2 }], ['h_ranger', '레인저 모자', { def: 3 }], ['h_helmet', '철 투구', { def: 6 }]]);
 add('top', [['t_shirt', '면 티셔츠', { def: 1 }], ['t_flannel', '체크 셔츠', { def: 2 }], ['t_leather', '가죽 재킷', { def: 4 }], ['t_armor', '숲 갑옷', { def: 8 }]]);
 add('pants', [['p_jeans', '청바지', { def: 1 }], ['p_cargo', '카고 바지', { def: 2 }], ['p_leather', '가죽 바지', { def: 3 }], ['p_armor', '철판 바지', { def: 6 }]]);
-add('bag', [['b_pouch', '허리 주머니', { slot: 4 }], ['b_canvas', '캔버스 가방', { slot: 8 }], ['b_hiking', '등산 배낭', { slot: 14 }], ['b_legend', '전설의 배낭', { slot: 24 }]]);
+add('bag', [['b_pouch', '허리 주머니', { slot: 10 }], ['b_canvas', '캔버스 가방', { slot: 20 }], ['b_hiking', '등산 배낭', { slot: 35 }], ['b_legend', '전설의 배낭', { slot: 60 }]]);
 add('fish', [['minnow', '피라미', { e: 2 }], ['trout', '송어', { e: 3 }], ['carp', '잉어', { e: 3 }], ['char', '곤들매기', { e: 3 }], ['catfish', '메기', { e: 4 }], ['rtrout', '무지개송어', { e: 4 }], ['crayfish', '가재', { e: 3 }], ['eel', '뱀장어', { e: 4 }], ['perch', '농어', { e: 3 }],
   ['pike', '강꼬치고기', { e: 5 }], ['sturgeon', '철갑상어', { e: 6 }], ['koi', '비단잉어'], ['ghostfish', '유령 물고기'], ['moonfish', '달빛 물고기']]);
 add('junk', [['boot', '낡은 장화'], ['tincan', '빈 깡통'], ['fchest', '물속 보물상자', { open: 1 }], ['msgbottle', '편지 든 병', { open: 1 }]]);
 add('camp', [['workbench', '작업대', { fp: [2, 1] }], ['campfire', '모닥불', { fp: [1, 1], light: 190 }], ['garden', '텃밭', { fp: [3, 2] }], ['tent1', '작은 텐트', { fp: [3, 2], tent: 1, light: 70 }], ['tent2', '오두막 텐트', { fp: [3, 2], tent: 2, light: 90 }], ['tent3', '요새 텐트', { fp: [4, 2], tent: 3, light: 120 }]]);
 add('furn', [['bed', '나무 침대', { rest: 1 }], ['table', '식탁'], ['chair', '의자'], ['chest', '보관 상자', { store: 1 }], ['stove', '무쇠 난로', { cook: 1 }], ['lantern', '스탠드 랜턴'],
   ['rug', '둥근 러그', { flat: 1 }], ['bookshelf', '책장'], ['fernpot', '고사리 화분'], ['shelf', '잼 선반'], ['petbed', '펫 바구니'], ['dresser', '서랍장']]);
-for (const k in I) { const it = I[k]; it.ic = 'i_' + k; it.st = ['shovel', 'rod', 'wpn', 'hat', 'top', 'pants', 'bag', 'camp'].includes(it.k) ? 1 : (it.k === 'furn' ? 5 : 30); }
+for (const k in I) { const it = I[k]; it.ic = 'i_' + k; it.st = ['shovel', 'rod', 'wpn', 'hat', 'top', 'pants', 'bag', 'camp'].includes(it.k) ? 1 : (it.k === 'furn' ? 10 : 99); } // 한 칸에 99개까지
 const EQ = { shovel: '삽', rod: '낚싯대', wpn: '무기', hat: '모자', top: '상의', pants: '하의', bag: '가방' };
 const KN = { forage: '채집물', mat: '재료', veg: '채소', raw: '날것', food: '요리', pfood: '펫 먹이', shovel: '삽', rod: '낚싯대', wpn: '무기', hat: '모자', top: '상의', pants: '하의', bag: '가방', fish: '물고기', junk: '건진 물건', camp: '캠프', furn: '가구' };
 
@@ -203,5 +203,5 @@ const ZOM = {
   z3: { n: '거대 좀비', hp: 200, atk: 12, spd: 58, drop: [['zbone', 1, 2], ['dcrystal', 0, 1], ['ztooth', 1, 3]], gear: 0.08 },
   zk: { n: '좀비 왕', hp: 800, atk: 20, spd: 66, drop: [['crownpiece', 1, 1], ['dcrystal', 1, 2], ['zbone', 2, 3]], gear: 0.5 } };
 const ZGEAR = ['h_helmet', 't_armor', 'p_armor', 'sword', 'crossbow', 'b_hiking', 'b_legend', 'legblade'];
-window.FD = { FURN, FSZ, cozy, I, EQ, KN, R, RCATS, DIG, FISH, CHEST, GATHER, ANI, PET_ST, ZOM, ZGEAR, BASE_SLOTS: 20 };
+window.FD = { FURN, FSZ, cozy, I, EQ, KN, R, RCATS, DIG, FISH, CHEST, GATHER, ANI, PET_ST, ZOM, ZGEAR, BASE_SLOTS: 40 };
 })();

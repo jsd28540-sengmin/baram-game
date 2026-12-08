@@ -53,11 +53,11 @@ async function host(code, onMsg, status) {
   const cs = await mqAll({ topic: TP + code + '/host', payload: '', retain: true, qos: 0 });
   status('방 정보를 확인하는 중...');
   let other = null, backup = null; const sid = Math.random().toString(36).slice(2, 9);
-  const pre = (topic, buf, pk) => { const s = buf.toString(); if (topic.endsWith('/host') && s) { try { const d = JSON.parse(s); if (!pk.retain || Date.now() - d.t < 20000) other = d; } catch (e) { } } else if (topic.endsWith('/save') && s) { try { const b = JSON.parse(s); if (!backup || (b.t || 0) > (backup.t || 0)) backup = b; } catch (e) { } } };
+  const pre = (topic, buf, pk) => { const s = buf.toString(); if (topic.endsWith('/host') && s) { try { const d = JSON.parse(s); if (!pk.retain) other = d; } catch (e) { } } /* 실제로 살아있는 서버만 (남은 정보는 무시) */ else if (topic.endsWith('/save') && s) { try { const b = JSON.parse(s); if (!backup || (b.t || 0) > (backup.t || 0)) backup = b; } catch (e) { } } };
   cs.forEach(c => { c.on('message', pre); c.subscribe([TP + code + '/host', TP + code + '/save']); });
-  await new Promise(r => setTimeout(r, 2500));
+  await new Promise(r => setTimeout(r, 4000)); // 살아있는 서버 신호(3초마다)를 기다림
   cs.forEach(c => { c.removeListener('message', pre); c.unsubscribe(TP + code + '/host'); });
-  if (other && other.sid !== sid && !(NET.serverOnly && other.srv)) { cs.forEach(c => c.end(true)); throw { busy: other, code }; }
+  if (other && other.sid !== sid) { cs.forEach(c => c.end(true)); throw { busy: other, code }; } // 같은 코드로 서버가 두 개 생기지 않게
   // 아이패드 서버 방 코드로 휴대폰이 방을 열면 서버 저장과 섞이므로 막음
   if (!NET.serverOnly && backup && backup.srv) { cs.forEach(c => c.end(true)); throw { srvroom: 1, code }; }
   const local = loadLocal(code);
@@ -65,11 +65,15 @@ async function host(code, onMsg, status) {
   NET.mqs = cs; NET.mq = cs[0]; NET.code = code; NET.mode = 'host';
   if (NET.serverOnly) try { localStorage.setItem('forest_srv', code); } catch (e) { }
   FENG.start(pickB ? backup.s : local && local.s, makeSaver(code));
-  const pub = () => cs.forEach(c => { try { c.publish(TP + code + '/host', JSON.stringify({ n: NET.hostName || '서버', t: Date.now(), sid, srv: NET.serverOnly ? 1 : 0 }), { retain: true }); } catch (e) { } });
+  const st0 = Date.now();
+  const pub = () => { if (NET.dup) return; cs.forEach(c => { try { c.publish(TP + code + '/host', JSON.stringify({ n: NET.hostName || '서버', t: Date.now(), st: st0, sid, srv: NET.serverOnly ? 1 : 0 }), { retain: true }); } catch (e) { } }); };
   NET.pub = pub;
   cs.forEach(c => {
     c.subscribe(TP + code + '/h'); c.on('connect', () => { c.subscribe(TP + code + '/h'); pub(); });
-    c.on('message', (topic, buf) => {
+    c.subscribe(TP + code + '/host');
+    c.on('message', (topic, buf, pk) => {
+      if (topic.endsWith('/host')) { if (pk && pk.retain) return; let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; } if (d && d.sid && d.sid !== sid && (d.st || 0) < st0 && !NET.dup) { NET.dup = d; FENG.saveAll(); for (const [k, r] of NET.remotes) { NET.remotes.delete(k); r.conn.onclose && r.conn.onclose(); } if (NET.onDup) NET.onDup(d); } return; } /* 같은 코드 서버가 먼저 켜져 있으면 이 서버는 멈춤 */
+      if (NET.dup) return;
       if (!topic.endsWith('/h')) return; let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; } if (!d || typeof d.cid !== 'string') return;
       let r = NET.remotes.get(d.cid);
       if (d.bye) { if (r) { NET.remotes.delete(d.cid); r.conn.onclose && r.conn.onclose(); } return; }

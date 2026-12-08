@@ -336,7 +336,23 @@ function frame() {
   S.dmg = S.dmg.filter(d => t - d.t < 900); for (const d of S.dmg) { const k = (t - d.t) / 900; ctx.globalAlpha = 1 - k; label(ctx, '-' + d.v, d.x, d.y - k * 28, d.me ? '#ff8a7a' : '#fff1a8', 16); ctx.globalAlpha = 1; }
   // 밤
   drawNight(t, vx0, vy0, vx1, vy1);
+  drawFriends(vx0, vy0, vx1, vy1);
   H.frame && H.frame(t);
+}
+// 화면 밖 친구: 화면 가장자리에 방향 화살표 + 이름 + 거리
+function drawFriends(vx0, vy0, vx1, vy1) {
+  const L = new Map(); for (const q of S.P.values()) if (q.i !== S.id) L.set(q.i, [q.n, q.rx, q.ry]); for (const e of (S.PL || [])) if (!L.has(e[0])) L.set(e[0], [e[1], e[2], e[3]]);
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (const [n, x, y] of L.values()) {
+    if (x > vx0 + 20 && x < vx1 - 20 && y > vy0 + 60 && y < vy1 - 20) continue;
+    const [sx, sy] = toScreen(x, y - 40), cx = VW / 2, cy = VH / 2, dx = sx - cx, dy = sy - cy;
+    const k = Math.min((VW / 2 - (dx > 0 ? 96 : 34)) / Math.abs(dx || 1e-6), (VH / 2 - 120) / Math.abs(dy || 1e-6)), px = cx + dx * k, py = cy + dy * k, a = Math.atan2(dy, dx);
+    ctx.fillStyle = 'rgba(122,208,255,.95)'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(px + Math.cos(a) * 12, py + Math.sin(a) * 12); ctx.lineTo(px + Math.cos(a + 2.4) * 10, py + Math.sin(a + 2.4) * 10); ctx.lineTo(px + Math.cos(a - 2.4) * 10, py + Math.sin(a - 2.4) * 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const d = Math.round(Math.hypot(x - S.x, y - S.y) / T), txt = `${n} ${d}칸`; ctx.font = '800 12px Pretendard, sans-serif'; ctx.textAlign = px > VW * 0.75 ? 'right' : px < VW * 0.25 ? 'left' : 'center';
+    const ty = py + (Math.sin(a) > 0.3 ? -16 : 24); ctx.lineWidth = 3; ctx.strokeText(txt, px, ty); ctx.fillStyle = '#d8f0ff'; ctx.fillText(txt, px, ty);
+  }
+  ctx.restore();
 }
 function drawObj(o, t) {
   const P = W.PROP[o.t]; let s = P.s, a = 1;

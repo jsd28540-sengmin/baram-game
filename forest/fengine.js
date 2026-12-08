@@ -349,7 +349,7 @@ function onUnfurn(p, m) {
 }
 function onStash(p, m) {
   const b = tentOf(p); if (!b || !b.furn.some(f => D.I[f[0]].store || f[0] === 'dresser')) return; const it = m.it; if (!D.I[it]) return;
-  const cap = b.furn.reduce((a, f) => a + (D.I[f[0]].store ? 12 : f[0] === 'dresser' ? 8 : 0), 0);
+  const cap = b.furn.reduce((a, f) => a + (D.I[f[0]].store ? 30 : f[0] === 'dresser' ? 20 : 0), 0);
   if (m.put) { const q = Math.min(+m.q || 1, cnt(p, it)); if (q < 1) return; const s = b.stash.find(s => s[0] === it); if (!s && b.stash.length >= cap) return msg(p, '보관 상자가 가득 찼어요', '#ffb4b4'); take(p, it, q); if (s) s[1] += q; else b.stash.push([it, q]); }
   else { const s = b.stash.find(s => s[0] === it); if (!s) return; const q = Math.min(+m.q || 1, s[1]); const got = add(p, it, q, 1); s[1] -= got; if (!s[1]) b.stash.splice(b.stash.indexOf(s), 1); if (got < q) msg(p, '가방이 가득 찼어요', '#ffb4b4'); }
   for (const id in G.on) if (G.on[id].inT === b.sid) sendTent(G.on[id], b); sendMe(p);

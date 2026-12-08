@@ -203,6 +203,11 @@ must('forest/fengine.js', 'function syncPos(p, m)', '숲: 파기 요청에 위�
 must('ui.js', '보이게 둬야 iOS가 숲 서버를 느리게 돌리지 않음', '아이패드: 숲 서버 창 보이게(느려짐 방지)');
 must('forest/fnet.js', '시계 차이와 상관없이', '숲: 시계 차이 무관한 서버 신호 판정');
 must('forest/fengine.js', '지도: 텐트·작업대·모닥불·텃밭', '숲: 지도에 작업대 위치');
+must('forest/fnet.js', '같은 코드로 서버가 두 개 생기지 않게', '숲: 같은 코드 서버 중복 방지');
+must('forest/fnet.js', '같은 코드 서버가 먼저 켜져 있으면 이 서버는 멈춤', '숲: 나중에 켜진 중복 서버 멈춤');
+must('forest/fgame.js', '화면 밖 친구: 화면 가장자리에 방향 화살표', '숲: 화면 밖 친구 방향 표시');
+must('forest/fui.js', '근처에 보이는 사람 + 서버가 알려준 멀리 있는 사람', '숲: 지도 친구 위치 빠짐없이');
+must('forest/fdata.js', 'BASE_SLOTS: 40 }', '숲: 기본 가방 40칸');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');
