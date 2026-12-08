@@ -10,7 +10,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // ── 알림 ──
 H.toast = (m, c) => { const d = document.createElement('div'); d.className = 'tm'; d.style.color = c || '#fff'; d.textContent = m; const box = $('toast'); box.appendChild(d); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => d.remove(), 3700); };
 const SRC = { dig: '땅에서', gather: '', fish: '낚시', hunt: '사냥', zombie: '좀비', craft: '제작', chest: '보물상자', rare: '희귀!', garden: '텃밭', pick: '', bottle: '' };
-H.got = (g, src) => { for (const [it, q] of g) { const d = document.createElement('div'); d.className = 'gt'; if (src === 'rare' || (D.I[it] && D.I[it].st === 1 && src !== 'craft')) d.style.background = 'rgba(120,80,10,.9)'; d.innerHTML = `${ic('i_' + it, 26)}<span>+${q} ${esc(nm(it))}</span>`; const box = $('gotl'); box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.remove(), 3100); } if (pnK === 'bag' || pnK === 'craft') safeRender(); };
+H.got = (g, src) => {
+  if (src === 'craft' && craftWant && g[0] && g[0][0] === craftWant) { const it = craftWant; craftWant = null; const d = D.I[it];
+    if (d && d.k === 'camp' && !S.inT) setTimeout(() => { H.startPlace(it); H.toast(`${d.n} 완성! 놓을 자리를 고르고 [여기에 놓기]를 누르세요`, '#b9f08a'); }, 150);
+    else if (d && d.k === 'furn' && S.inT) setTimeout(() => H.startPlace(it), 150); } for (const [it, q] of g) { const d = document.createElement('div'); d.className = 'gt'; if (src === 'rare' || (D.I[it] && D.I[it].st === 1 && src !== 'craft')) d.style.background = 'rgba(120,80,10,.9)'; d.innerHTML = `${ic('i_' + it, 26)}<span>+${q} ${esc(nm(it))}</span>`; const box = $('gotl'); box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.remove(), 3100); } if (pnK === 'bag' || pnK === 'craft') safeRender(); };
 // ── 첫 화면 ──
 let gender = 'm';
 const prof = (() => { try { return JSON.parse(localStorage.getItem('forest_profile') || '{}'); } catch (e) { return {}; } })();
@@ -50,7 +53,7 @@ async function doHost(n, code) {
 async function doJoin(n, code) {
   lockL(true); if (connected && NET.mode === 'client' && NET.code === code) return enterGame(n); if (connected) { location.hash = code; location.reload(); return; }
   try {
-    await NET.join(code, FONMSG, st, (d, re) => { if (!d) { H.toast('방장이 게임을 닫았어요. 다시 열리면 이어집니다', '#ff8a7a'); return; } if (re) { H.toast('방이 다시 열렸어요. 이어서 플레이!', '#9fe8ff'); NET.send({ t: 'login', n: S.n || n, g: gender, key: devKey }); } });
+    await NET.join(code, FONMSG, st, (d, re) => { if (!d) { H.toast('서버와 연결이 잠깐 끊겼어요. 자동으로 다시 연결하는 중…', '#ffd166'); return; } if (d === 'back') { H.toast('다시 연결됐어요!', '#9fe8ff'); return; } if (re) { H.toast('서버가 다시 켜졌어요. 이어서 플레이!', '#9fe8ff'); NET.send({ t: 'login', n: S.n || n, g: gender, key: devKey }); } });
     S.code = code; connected = true; enterGame(n);
   } catch (e) { lockL(false); connected = false; NET.send = () => { };
     st(e === 'baram' ? `${code}번은 '바람의 대륙' 서버예요. 아이패드에서 [게임 선택 → 예정의 숲 → 서버 열기]를 하거나, 아이패드 서버 화면을 새로고침하면 같은 코드로 예정의 숲도 켜져요` : e === 'asleep' ? `${code}번 서버가 대답하지 않아요. 아이패드 화면이 켜져 있고 서버 화면이 앞에 떠 있는지 확인해 주세요` : e === 'nohost' ? `${code}번 예정의 숲 서버를 찾을 수 없어요. 아이패드에서 예정의 숲 서버가 켜져 있는지 확인하세요` : '⚠ 중계 서버 연결 실패. 인터넷을 확인하세요', '#ff8a7a'); }
@@ -74,6 +77,7 @@ if (last && last.n && last.role !== 'server') {
   b.textContent = last.role === 'solo' ? `▶ 이어하기 · ${last.n} (혼자)` : last.role === 'host' ? `▶ 이어하기 · ${last.n} · 방 ${last.code}` : `▶ 이어하기 · ${last.n} · ${last.code}번 방 참가`;
   $('lbox').insertBefore(b, $('lbox').children[2]);
   b.onclick = () => { $('nm').value = last.n; const n = needName(); if (!n) return; if (last.role === 'solo') $('bSolo').onclick(); else if (last.role === 'host') doHost(n, last.code); else doJoin(n, last.code); };
+  if (location.hash === '#cont') { try { history.replaceState(null, '', location.pathname); } catch (e) { } setTimeout(() => b.onclick(), 300); } // 게임 선택 화면의 [이어하기]로 왔으면 바로 들어감
 }
 // 아이패드는 서버 기기: 여기서 캐릭터를 만들지 않고 서버만 엶 (캐릭터는 각자 휴대폰에서)
 (() => {
@@ -180,7 +184,7 @@ H.tapWorld = (sx, sy) => {
   for (const b of S.B) if (wx > b.tx * T - 10 && wx < (b.tx + b.w) * T + 10 && wy > b.y - 140 && wy < b.y + 10) { bSel = b; open('build'); return; }
 };
 // ── 창 ──
-let pnK = null, bagSel = null, bagTab = '전체', craftTab = '캠프', feedAt = null, furnSel = null, tradeTo = null, bSel = null, trade = null, mapZ = 1, petConfirm = 0;
+let craftWant = null, pnK = null, bagSel = null, bagTab = '전체', craftTab = '캠프', feedAt = null, furnSel = null, tradeTo = null, bSel = null, trade = null, mapZ = 1, petConfirm = 0;
 H.panelOpen = () => !!pnK;
 const open = H.open = k => { pnK = k; $('pn').classList.remove('hidden'); render(); };
 const close = H.close = () => { pnK = null; S.sel = null; $('pn').classList.add('hidden'); };
@@ -254,12 +258,16 @@ function rCraft() {
     const ok = canMake(r), need = !r.free && !bench && !(r.cat === '요리' && S.inT);
     const chips = Object.entries(r.inp).map(([it, q]) => `<span class="chip ${cntE(it) >= q ? 'ok' : 'no'}">${ic('i_' + it, 18)}${esc(nm(it))} ${cntE(it)}/${q}</span>`).join('');
     h += `<div class="rc ${ok ? '' : 'no'}">${ic('i_' + r.out, 44)}<div style="flex:1;min-width:0"><div class="rn">${esc(nm(r.out))}${r.q > 1 ? ' ×' + r.q : ''}${r.free ? ' <span style="color:#b9f08a;font-size:11px">작업대 없이</span>' : ''}${r.fire ? ' <span style="color:#ffc07a;font-size:11px">모닥불 곁</span>' : ''}</div><div style="font-size:11px;color:var(--tx2)">${descOf(r.out)}${r.note ? ' · ' + r.note : ''}</div><div class="ri">${chips}</div></div>
-      <div style="display:flex;flex-direction:column;gap:4px"><button class="btn pri sm" data-r="${r.id}" data-q="1" ${ok && !need ? '' : 'disabled'}>만들기</button>${ok && !need && D.I[r.out].st > 1 ? `<button class="btn sm" data-r="${r.id}" data-q="5">×5</button>` : ''}</div></div>`;
+      <div style="display:flex;flex-direction:column;gap:4px"><button class="btn pri sm" data-r="${r.id}" data-q="1" style="${ok && !need ? '' : 'opacity:.4'}">만들기</button>${ok && !need && D.I[r.out].st > 1 ? `<button class="btn sm" data-r="${r.id}" data-q="5">×5</button>` : ''}</div></div>`;
   }
   body(`${ic('u_craft', 26)} 제작 <span style="font-size:12px;color:var(--tx2)">(${D.R.length}가지 레시피)</span>`, h);
   const B = $('pnb');
   B.querySelectorAll('[data-tab]').forEach(e => e.onclick = () => { craftTab = e.dataset.tab; render(); $('pnb').scrollTop = 0; });
-  B.querySelectorAll('[data-r]').forEach(e => e.onclick = () => NET.send({ t: 'craft', r: +e.dataset.r, q: +e.dataset.q }));
+  B.querySelectorAll('[data-r]').forEach(e => e.onclick = () => {
+    const r = D.R[+e.dataset.r];
+    if (!canMake(r)) { const miss = Object.entries(r.inp).filter(([it, q]) => cntE(it) < q).map(([it, q]) => `${nm(it)} ${q - cntE(it)}개`).join(', '); H.toast(`재료가 부족해요: ${miss} 더 필요해요${miss.includes('나뭇조각') ? ' (땅파기·통나무 채집으로 얻어요)' : ''}`, '#ffb4b4'); return; }
+    if (!r.free && !bench && !(r.cat === '요리' && S.inT)) { H.toast('작업대 곁에서 만들 수 있어요. 먼저 [캠프] 탭에서 작업대를 만들어 놓으세요', '#ffb4b4'); return; }
+    craftWant = r.out; NET.send({ t: 'craft', r: r.id, q: +e.dataset.q }); });
 }
 function petPreview(sp, st) { setTimeout(() => { const c = $('petc'); if (!c) return; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); const baby = st < 2; H.spr(x, `${sp}${baby ? 'B' : ''}_d`, c.width / 2, c.height - 8, Math.min(2.2, FPETSC(sp, st) * 1.6)); }, 0); }
 function rPet() {
@@ -308,10 +316,13 @@ function rMenu() {
   body('☰ 메뉴', `<div class="kv"><span>방식</span><b>${NET.mode === 'solo' ? '혼자 하기' : NET.mode === 'host' ? '방장 · 코드 ' + S.code : '참가 · 코드 ' + S.code}</b></div>
     <div class="row"><input id="chat" placeholder="채팅 (근처 사람에게 보여요)" maxlength="60" style="flex:1"><button class="btn pri" id="chatb">보내기</button></div>
     <div style="margin:12px 0 4px;font-weight:800">근처 사람</div>${near.map(p => `<div class="kv"><span>${esc(p.n)}</span><button class="btn sm" data-tr="${p.i}">물건 거래</button></div>`).join('') || '<div style="color:var(--tx2);font-size:12px">근처에 아무도 없어요</div>'}
+    <div style="margin:12px 0 4px;font-weight:800">소리</div><div class="tabs">${[['2', '🔊 전체'], ['1', '🔉 효과음만'], ['0', '🔇 끄기']].map(([v, l]) => `<div class="tab ${String(FSND.mode()) === v ? 'on' : ''}" data-snd="${v}">${l}</div>`).join('')}</div>
+    <div style="font-size:11px;color:var(--tx2)">음악·효과음: 모두 CC0(퍼블릭 도메인) — Komiku, Beatscribe, Kenney · 땅파기·물·벌 소리는 직접 만든 소리</div>
     <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn" id="help">도움말</button><button class="btn" id="tobaram">게임 선택 (바람의 대륙)</button><button class="btn red" id="out">처음 화면</button></div>`);
   const sendChat = () => { const v = $('chat').value.trim(); if (v) NET.send({ t: 'chat', m: v }); $('chat').value = ''; };
   $('chatb').onclick = sendChat; $('chat').onkeydown = e => { if (e.key === 'Enter') sendChat(); };
   $('pnb').querySelectorAll('[data-tr]').forEach(e => e.onclick = () => { NET.send({ t: 'treq', to: +e.dataset.tr }); close(); });
+  $('pnb').querySelectorAll('[data-snd]').forEach(e => e.onclick = () => { FSND.setMode(+e.dataset.snd); render(); });
   $('help').onclick = () => open('help');
   $('tobaram').onclick = () => { try { FENG.saveAll && FENG.G && FENG.saveAll(); } catch (e) { } location.href = '../index.html#pick'; };
   $('out').onclick = () => { try { FENG.G && FENG.saveAll(); } catch (e) { } location.reload(); };

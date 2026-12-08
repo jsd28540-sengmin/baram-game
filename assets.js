@@ -369,15 +369,20 @@
     if (pend) return; pend = true;
     const tryApply = () => {
       let n = 1; try { n = ENGINE.online().length; } catch (e) { }
+      /* 예정의 숲 접속자도 같이 셈 (숲 서버는 같은 아이패드의 숨은 창에서 돌아감) */
+      let fw = null; try { fw = document.getElementById('forestsrv').contentWindow; } catch (e) { }
+      const fn = (() => { try { return Object.keys(fw.FENG.G.on).length; } catch (e) { return 0; } })(); n += fn;
+      const fsay = m => { try { for (const id in fw.FENG.G.on) fw.FENG.G.on[id].c.send({ t: 'msg', m, c: '#ffd166' }); } catch (e) { } };
       const msg = $('svmsg');
       if (n > 0 && !window.__svCount) { // 접속자가 있어도 1분 예고 후 업데이트 (오래된 서버로 계속 돌지 않게)
         window.__svCount = Date.now();
         try { ENGINE.announce('🔧 1분 뒤 서버가 새 버전으로 업데이트돼요. 잠깐 끊겼다가 자동으로 다시 접속돼요. (저장됨)', '#ffd166'); } catch (e) { }
+        fsay('🔧 1분 뒤 서버가 새 버전으로 업데이트돼요. 잠깐 끊겼다가 자동으로 다시 들어가요 (저장됨)');
         if (msg) msg.textContent = '새 버전 적용 예정: 1분 뒤 저장 후 업데이트';
-        setTimeout(() => { try { ENGINE.announce('🔧 서버 업데이트 중… 잠시만 기다려 주세요.', '#ffd166'); } catch (e) { } tryApply(); }, 60000); return;
+        setTimeout(() => { try { ENGINE.announce('🔧 서버 업데이트 중… 잠시만 기다려 주세요.', '#ffd166'); } catch (e) { } fsay('🔧 서버 업데이트 중… 잠시 뒤 자동으로 다시 들어가요'); tryApply(); }, 60000); return;
       }
       if (n > 0 && Date.now() - window.__svCount < 59000) return;
-      try { NET._bkT = 0; NET._lastBk = null; ENGINE.saveAll(); } catch (e) { }
+      try { NET._bkT = 0; NET._lastBk = null; ENGINE.saveAll(); } catch (e) { } try { fw.FENG.saveAll(); } catch (e) { }
       setTimeout(() => { try { NET._bkT = 0; NET._lastBk = null; ENGINE.saveAll(); } catch (e) { } /* 새로고침 직전에 한 번 더 저장 */ try { history.replaceState(null, '', location.pathname + '#server' + NET.code); } catch (e) { } location.reload(); }, 1500);
     };
     tryApply();

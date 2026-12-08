@@ -104,19 +104,19 @@ async function join(code, onMsg, status, onHost) {
       c.on('message', (topic, buf, pk) => {
         if (topic.startsWith('baramdaeryuk/')) { if (buf.length) baram = true; return; }
         if (topic.endsWith('/host')) {
-          const s = buf.toString(); if (!s) { if (c === via) onHost && onHost(null); return; }
+          const s = buf.toString(); if (!s) { c._hb = 0; return; } // 한 중계가 끊긴 것만으로 '닫힘' 처리하지 않음
           let d; try { d = JSON.parse(s); } catch (e) { return; }
           // 남아 있던 옛 정보(retained)는 '살아있음'으로 치지 않음 → 실제 신호(3초마다)가 와야 입장
           if (pk && pk.retain && !(Date.now() - d.t < 8000)) { sawOld = true; return; }
           lastHost = Date.now();
-          if (!found || (hostSid && d.sid !== hostSid)) { const re = found; found = true; hostSid = d.sid; via = c; NET.mq = c; clearTimeout(to); cs.forEach(o => { if (o !== c) o.end(true); }); onHost && onHost(d, re); if (!re) res(d); }
+          c._hb = Date.now(); if (!via || Date.now() - (via._hb || 0) > 7000) { via = c; NET.mq = c; } // 지금 쓰는 중계가 조용하면 살아있는 중계로 갈아탐
+          if (!found || (hostSid && d.sid !== hostSid)) { const re = found; found = true; hostSid = d.sid; via = c; NET.mq = c; clearTimeout(to); onHost && onHost(d, re); if (!re) res(d); }
           return;
         }
-        if (c !== via) return;
         let z; try { z = JSON.parse(buf.toString()); } catch (e) { return; } if (Array.isArray(z)) z.forEach(onMsg);
       });
     });
-    setInterval(() => { if (found && Date.now() - lastHost > 15000 && !NET._lostT) { NET._lostT = 1; onHost && onHost(null); } else if (Date.now() - lastHost < 15000) NET._lostT = 0; }, 3000);
+    setInterval(() => { if (found && Date.now() - lastHost > 12000 && !NET._lostT) { NET._lostT = 1; onHost && onHost(null); } else if (found && Date.now() - lastHost < 12000 && NET._lostT) { NET._lostT = 0; onHost && onHost('back'); } }, 2000);
   });
 }
 NET.startSolo = startSolo; NET.host = host; NET.join = join; NET.TP = TP;

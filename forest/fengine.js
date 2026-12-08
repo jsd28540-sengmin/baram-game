@@ -13,7 +13,7 @@ function start(save, sv) {
   saver = sv; G = save && save.seed ? save : fresh((Math.random() * 4e9) >>> 0);
   G.players = G.players || {}; G.B = G.B || []; G.dep = G.dep || {};
   if (save && save.tday != null) G.t0 = now() - save.tday * DAY; // 저장된 시각 이어가기
-  W.setSeed(G.seed); W.DYN.clear(); G.B.forEach(b => occupy(b, 1));
+  W.setSeed(G.seed); W.DYN.clear(); G.B.forEach(b => occupy(b, 1)); G.day = dayNo(); // 다시 켤 때 '아침이 밝았어요' 잘못 알림 방지
   G.on = {}; G.A = []; G.Z = []; G.drops = []; G.holes = {}; G.trades = {}; G.kingNight = -1;
   setInterval(tick, 100); setInterval(saveAll, 15000);
 }

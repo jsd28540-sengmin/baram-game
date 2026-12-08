@@ -187,6 +187,14 @@ must('forest/fnet.js', 'async function mqAll(will)', '숲: 중계 서버 여러 
 must('forest/fnet.js', "실제 신호(3초마다)가 와야 입장", '숲: 꺼진 서버의 옛 정보로 입장 시도 안 함');
 must('forest/fui.js', '입장 신호가 중간에 사라져도 다시 보냄', '숲: 로그인 재전송');
 must('ui.js', '숲 서버 상태를 실제로 확인해서 표시', '서버 화면에 숲 서버 실제 상태 표시·자동 재시작');
+must('assets.js', '예정의 숲 접속자도 같이 셈', '서버 자동 업데이트: 숲 접속자 있으면 1분 예고 후 업데이트');
+must('forest/fnet.js', '한 중계가 끊긴 것만으로', '숲: 중계 하나 끊겨도 닫힘 처리 안 함·살아있는 중계로 갈아탐');
+must('forest/fsnd.js', "fetch('../sfx/' + n + '.mp3')", '숲: CC0 음원만 사용(바람의 대륙 sfx 폴더)');
+must('forest/index.html', '<script src="fsnd.js"></script>', '숲: 사운드 연결');
+must('ui.js', '휴대폰: 게임 카드 아래에 바로 [이어하기]', '게임 선택 화면 이어하기');
+must('forest/fui.js', "location.hash === '#cont'", '숲: 게임 선택의 이어하기로 바로 입장');
+must('forest/fui.js', '완성! 놓을 자리를 고르고', '숲: 시설 만들면 바로 놓기 화면');
+must('forest/fui.js', '재료가 부족해요: ${miss}', '숲: 제작 실패 이유 안내');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

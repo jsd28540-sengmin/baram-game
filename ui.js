@@ -1383,6 +1383,15 @@ function promoCardH(o) {
     srvMode = isPad && !playHere;
     sub.textContent = srvMode ? '이 아이패드는 게임 서버예요. 게임을 고르면 방을 열어요 · 캐릭터는 각자 휴대폰에서 만들어요' : '방 코드를 받아 친구들과 함께 · 캐릭터는 이 휴대폰에서 만들어요';
     g.querySelectorAll('.gcard span').forEach(function (e) { e.textContent = srvMode ? '📡 서버 열기' : '캐릭터 만들기 · 참가'; });
+    /* 휴대폰: 게임 카드 아래에 바로 [이어하기] (마지막으로 들어간 캐릭터·방) */
+    g.querySelectorAll('.gcont').forEach(function (e) { e.remove(); });
+    if (!srvMode) {
+      var fl = null; try { fl = JSON.parse(localStorage.getItem('forest_last') || 'null'); } catch (e) { }
+      var bl = bmem && bmem.role !== 'server' && bmem.name ? bmem : null;
+      var add = function (card, txt, fn) { var b = document.createElement('button'); b.className = 'btn pri gcont'; b.style.cssText = 'margin-top:10px;width:100%;height:40px;font-size:14px;font-weight:900;background:#b07a1e;border-color:#e0a63a;color:#fff'; b.textContent = txt; b.onclick = function (e) { e.stopPropagation(); fn(); }; card.appendChild(b); };
+      if (fl && fl.n) add(document.getElementById('gpForest'), '▶ 이어하기 · ' + fl.n + (fl.code ? ' · ' + fl.code + '번 방' : ' (혼자)'), function () { location.href = 'forest/index.html#cont'; });
+      if (bl) add(document.getElementById('gpBaram'), '▶ 이어하기 · ' + bl.name + ' · ' + bl.code + '번 방', function () { g.style.display = 'none'; var c = document.getElementById('lcont'); if (c) c.click(); });
+    }
     foot.innerHTML = isPad ? (srvMode ? '<a href="#" id="padPlay" style="color:#9aa3b2">이 아이패드로 직접 플레이하기</a>' : '<a href="#" id="padSrv" style="color:#9aa3b2">← 서버 모드로 돌아가기</a>') : '';
     var pp = document.getElementById('padPlay'), ps = document.getElementById('padSrv');
     if (pp) pp.onclick = function (e) { e.preventDefault(); playHere = true; try { localStorage.setItem('pad_play', '1'); } catch (x) { } render(); };
