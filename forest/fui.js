@@ -8,9 +8,14 @@ const cnt = it => S.inv.reduce((s, x) => s + (x[0] === it ? x[1] : 0), 0);
 const cntE = it => cnt(it) + (S.eq && Object.values(S.eq).includes(it) ? 1 : 0);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // ── 알림 ──
-H.toast = (m, c) => { const d = document.createElement('div'); d.className = 'tm'; d.style.color = c || '#fff'; d.textContent = m; const box = $('toast'); box.appendChild(d); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => d.remove(), 3700); };
+let craftBusy = 0;
+H.toast = (m, c) => { if (c === '#ffb4b4') craftBusy = 0; const d = document.createElement('div'); d.className = 'tm'; d.style.color = c || '#fff'; d.textContent = m; const box = $('toast'); box.appendChild(d); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => d.remove(), 3700); };
 const SRC = { dig: '땅에서', gather: '', fish: '낚시', hunt: '사냥', zombie: '좀비', craft: '제작', chest: '보물상자', rare: '희귀!', garden: '텃밭', pick: '', bottle: '' };
+// 제작 완료를 화면 가운데에 크게 알림
+let doneT = null;
+const showDone = (it, q) => { const el = $('done'); el.innerHTML = `${ic('i_' + it, 64)}<div>✔ ${esc(nm(it))}${q > 1 ? ' ×' + q : ''} 완성!</div><small>가방에 넣었어요 · 지금 ${cnt(it) + (S.eq && Object.values(S.eq).includes(it) ? 1 : 0)}개</small>`; el.classList.add('on'); clearTimeout(doneT); doneT = setTimeout(() => el.classList.remove('on'), 1600); };
 H.got = (g, src) => {
+  if (src === 'craft') { craftBusy = 0; setTimeout(() => g[0] && showDone(g[0][0], g[0][1]), 60); }
   if (src === 'craft' && craftWant && g[0] && g[0][0] === craftWant) { const it = craftWant; craftWant = null; const d = D.I[it];
     if (d && d.k === 'camp' && !S.inT) setTimeout(() => { H.startPlace(it); H.toast(`${d.n} 완성! 놓을 자리를 고르고 [여기에 놓기]를 누르세요`, '#b9f08a'); }, 150);
     else if (d && d.k === 'furn' && S.inT) setTimeout(() => H.startPlace(it), 150); } for (const [it, q] of g) { const d = document.createElement('div'); d.className = 'gt'; if (src === 'rare' || (D.I[it] && D.I[it].st === 1 && src !== 'craft')) d.style.background = 'rgba(120,80,10,.9)'; d.innerHTML = `${ic('i_' + it, 26)}<span>+${q} ${esc(nm(it))}</span>`; const box = $('gotl'); box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.remove(), 3100); } if (pnK === 'bag' || pnK === 'craft') safeRender(); };
@@ -272,6 +277,8 @@ function rCraft() {
     const r = D.R[+e.dataset.r];
     if (!canMake(r)) { const miss = Object.entries(r.inp).filter(([it, q]) => cntE(it) < q).map(([it, q]) => `${nm(it)} ${q - cntE(it)}개`).join(', '); H.toast(`재료가 부족해요: ${miss} 더 필요해요${miss.includes('나뭇조각') ? ' (땅파기·통나무 채집으로 얻어요)' : ''}`, '#ffb4b4'); return; }
     if (!r.free && !bench && !(r.cat === '요리' && S.inT)) { H.toast('작업대 곁에서 만들 수 있어요. 먼저 [캠프] 탭에서 작업대를 만들어 놓으세요', '#ffb4b4'); return; }
+    if (craftBusy && performance.now() - craftBusy < 2500) { H.toast('만드는 중이에요…', '#ffe08a'); return; } // 두 번 눌려 두 개 만들어지지 않게
+    craftBusy = performance.now(); e.textContent = '만드는 중…'; e.style.opacity = .6;
     craftWant = r.out; NET.send({ t: 'craft', r: r.id, q: +e.dataset.q }); });
 }
 function petPreview(sp, st) { setTimeout(() => { const c = $('petc'); if (!c) return; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); const baby = st < 2; H.spr(x, `${sp}${baby ? 'B' : ''}_d`, c.width / 2, c.height - 8, Math.min(2.2, FPETSC(sp, st) * 1.6)); }, 0); }

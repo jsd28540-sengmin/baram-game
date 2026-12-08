@@ -55,7 +55,7 @@ input:focus{outline:none;border-color:var(--gold)}
 #menu{position:absolute;right:8px;top:calc(56px + var(--sat));display:flex;flex-direction:column;gap:6px}
 .mb{width:50px;height:52px;border-radius:12px;background:rgba(43,33,24,.82);border:2px solid #8a6a44;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:800;color:#fbe9c8;cursor:pointer}
 .mb:active{filter:brightness(1.25)}
-#toast{position:absolute;left:50%;top:calc(64px + var(--sat));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;width:92vw}
+#toast{position:absolute;left:8px;right:72px;top:calc(64px + var(--sat));display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
 .tm{padding:6px 12px;border-radius:8px;background:rgba(20,14,8,.82);font-weight:700;font-size:13px;text-align:center;animation:fo 3.6s forwards}
 @keyframes fo{0%{opacity:0;transform:translateY(-6px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 #gotl{position:absolute;left:10px;bottom:calc(180px + var(--sab));display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}
@@ -108,6 +108,9 @@ input:focus{outline:none;border-color:var(--gold)}
 .chip.ok{color:#b9f08a}.chip.no{color:#ff9d8a}
 .note{padding:7px 10px;border-radius:8px;background:#4a3218;border:1px solid #8a6a44;color:#ffe2a0;font-size:12px;font-weight:700;margin-bottom:8px}
 .kv{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+#done{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);z-index:40;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 26px;border-radius:14px;background:rgba(30,60,18,.95);border:3px solid #9fe86a;box-shadow:0 10px 30px rgba(0,0,0,.6);color:#fff;font-weight:900;font-size:18px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+#done.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#done small{font-size:12px;color:#d6f5b8;font-weight:700}
 #srv{position:fixed;inset:0;z-index:60;background:#18200f;color:#fff;padding:24px;overflow:auto}
 </style>
 </head>
@@ -148,15 +151,16 @@ input:focus{outline:none;border-color:var(--gold)}
 </div>
 <div id="pn" class="hidden"><div id="pnw" class="win"><div class="ph"><span id="pnt"></span><div class="x" id="pnx">✕</div></div><div class="pb" id="pnb"></div></div></div>
 <div id="srv" class="hidden"></div>
-<script>window.FV="1796737709";</script>
+<div id="done"></div>
+<script>window.FV="1796737875";</script>
 <script src="../mqtt.min.js"></script>
-<script src="gfx/f_spr.js?v=1796737709"></script>
-<script src="fdata.js?v=1796737709"></script>
-<script src="fworld.js?v=1796737709"></script>
-<script src="fengine.js?v=1796737709"></script>
-<script src="fnet.js?v=1796737709"></script>
-<script src="fgame.js?v=1796737709"></script>
-<script src="fsnd.js?v=1796737709"></script>
-<script src="fui.js?v=1796737709"></script>
+<script src="gfx/f_spr.js?v=1796737875"></script>
+<script src="fdata.js?v=1796737875"></script>
+<script src="fworld.js?v=1796737875"></script>
+<script src="fengine.js?v=1796737875"></script>
+<script src="fnet.js?v=1796737875"></script>
+<script src="fgame.js?v=1796737875"></script>
+<script src="fsnd.js?v=1796737875"></script>
+<script src="fui.js?v=1796737875"></script>
 </body>
 </html>
