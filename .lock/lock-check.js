@@ -183,6 +183,10 @@ must('forest/fworld.js', 'const nearTrunk = (x, y, w)', '숲: 나무 줄기 앞 
 must('forest/fgame.js', 'const underBuild = o =>', '숲: 시설 밑 장식 숨김');
 must('forest/fgame.js', "label(ctx, '♥ ' + pt.n, px, py + 16", '숲: 펫 이름은 발 아래(주인 이름과 안 겹침)');
 must('index.html', '#gpick{position:fixed;inset:0;z-index:120;', '세로 폰에서도 게임 선택 화면이 가로 안내에 가리지 않게');
+must('forest/fnet.js', 'async function mqAll(will)', '숲: 중계 서버 여러 곳 동시 연결');
+must('forest/fnet.js', "실제 신호(3초마다)가 와야 입장", '숲: 꺼진 서버의 옛 정보로 입장 시도 안 함');
+must('forest/fui.js', '입장 신호가 중간에 사라져도 다시 보냄', '숲: 로그인 재전송');
+must('ui.js', '숲 서버 상태를 실제로 확인해서 표시', '서버 화면에 숲 서버 실제 상태 표시·자동 재시작');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

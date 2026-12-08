@@ -3,20 +3,17 @@
 const BROKERS = window.TEST_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const TP = 'baramforest/v1/';
 const NET = window.FNET = { mode: null, code: null, remotes: new Map(), send: () => { } };
-function mqConnect(will) {
-  return new Promise((res, rej) => {
-    let i = 0;
-    const next = () => {
-      if (i >= BROKERS.length) return rej('fail');
-      const url = BROKERS[i++]; let done = false;
-      const c = mqtt.connect(url, { clientId: 'bf' + Math.random().toString(36).slice(2, 12), clean: true, connectTimeout: 6000, reconnectPeriod: 2000, keepalive: 20, will });
-      const to = setTimeout(() => { if (!done) { done = true; c.end(true); next(); } }, 7000);
-      c.once('connect', () => { if (done) return; done = true; clearTimeout(to); res(c); });
-      c.once('error', () => { if (done) return; done = true; clearTimeout(to); c.end(true); next(); });
-    };
-    next();
+function mqOne(url, will) {
+  return new Promise(res => {
+    let done = false; const c = mqtt.connect(url, { clientId: 'bf' + Math.random().toString(36).slice(2, 12), clean: true, connectTimeout: 6000, reconnectPeriod: 2000, keepalive: 20, will });
+    const to = setTimeout(() => { if (!done) { done = true; c.end(true); res(null); } }, 7000);
+    c.once('connect', () => { if (done) return; done = true; clearTimeout(to); c.url = url; res(c); });
+    c.once('error', () => { if (done) return; done = true; clearTimeout(to); c.end(true); res(null); });
   });
 }
+// 중계 서버 여러 곳에 동시에 연결 (아이패드·폰이 서로 다른 중계 서버에 붙어 못 만나는 일 방지)
+async function mqAll(will) { const cs = (await Promise.all(BROKERS.map(u => mqOne(u, will)))).filter(Boolean); if (!cs.length) throw 'fail'; return cs; }
+async function mqConnect(will) { const cs = await mqAll(will); cs.slice(1).forEach(c => c.end(true)); return cs[0]; }
 // 방장 쪽: 손님마다 보낼 것 모아서 보냄 (화면 정보는 최신 것 하나만)
 function makeRemote(emit) {
   const r = { out: [], snap: null, me: null, seen: Date.now(), emit };
@@ -52,61 +49,74 @@ function startSolo(onMsg) {
 }
 async function host(code, onMsg, status) {
   status('중계 서버에 연결하는 중...');
-  code = code || (() => { try { const m = JSON.parse(localStorage.getItem('forest_last') || '{}'); if (m.role !== 'guest' && m.code) return m.code; } catch (e) { } return String(1000 + Math.floor(Math.random() * 9000)); })();
-  const c = await mqConnect({ topic: TP + code + '/host', payload: '', retain: true, qos: 0 });
+  code = code || String(1000 + Math.floor(Math.random() * 9000));
+  const cs = await mqAll({ topic: TP + code + '/host', payload: '', retain: true, qos: 0 });
   status('방 정보를 확인하는 중...');
   let other = null, backup = null; const sid = Math.random().toString(36).slice(2, 9);
-  const pre = (topic, buf) => { const s = buf.toString(); if (topic.endsWith('/host') && s) { try { const d = JSON.parse(s); if (Date.now() - d.t < 30000) other = d; } catch (e) { } } else if (topic.endsWith('/save') && s) { try { backup = JSON.parse(s); } catch (e) { } } };
-  c.on('message', pre); c.subscribe([TP + code + '/host', TP + code + '/save']);
-  await new Promise(r => setTimeout(r, 2000));
-  c.removeListener('message', pre); c.unsubscribe([TP + code + '/host', TP + code + '/save']);
-  if (other && other.sid !== sid) { c.end(true); throw { busy: other, code }; }
-  // 아이패드 서버 방 코드로 혼자 방을 열면 서버 저장과 섞이므로 막음 (서버·혼자 저장 분리)
-  if (!NET.serverOnly && backup && backup.srv) { c.end(true); throw { srvroom: 1, code }; }
+  const pre = (topic, buf, pk) => { const s = buf.toString(); if (topic.endsWith('/host') && s) { try { const d = JSON.parse(s); if (!pk.retain || Date.now() - d.t < 20000) other = d; } catch (e) { } } else if (topic.endsWith('/save') && s) { try { const b = JSON.parse(s); if (!backup || (b.t || 0) > (backup.t || 0)) backup = b; } catch (e) { } } };
+  cs.forEach(c => { c.on('message', pre); c.subscribe([TP + code + '/host', TP + code + '/save']); });
+  await new Promise(r => setTimeout(r, 2500));
+  cs.forEach(c => { c.removeListener('message', pre); c.unsubscribe(TP + code + '/host'); });
+  if (other && other.sid !== sid && !(NET.serverOnly && other.srv)) { cs.forEach(c => c.end(true)); throw { busy: other, code }; }
+  // 아이패드 서버 방 코드로 휴대폰이 방을 열면 서버 저장과 섞이므로 막음
+  if (!NET.serverOnly && backup && backup.srv) { cs.forEach(c => c.end(true)); throw { srvroom: 1, code }; }
   const local = loadLocal(code);
   const pickB = backup && backup.s && (!local || (backup.t || 0) > (local.t || 0));
-  NET.mq = c; NET.code = code; NET.mode = 'host';
+  NET.mqs = cs; NET.mq = cs[0]; NET.code = code; NET.mode = 'host';
   if (NET.serverOnly) try { localStorage.setItem('forest_srv', code); } catch (e) { }
   FENG.start(pickB ? backup.s : local && local.s, makeSaver(code));
-  const pub = () => c.publish(TP + code + '/host', JSON.stringify({ n: NET.hostName || '서버', t: Date.now(), sid, srv: NET.serverOnly ? 1 : 0 }), { retain: true });
-  c.subscribe(TP + code + '/h'); pub(); setInterval(pub, 5000);
-  c.on('connect', () => { c.subscribe(TP + code + '/h'); pub(); });
-  c.on('message', (topic, buf) => {
-    if (!topic.endsWith('/h')) return; let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; } if (!d || typeof d.cid !== 'string') return;
-    let r = NET.remotes.get(d.cid);
-    if (d.bye) { if (r) { NET.remotes.delete(d.cid); r.conn.onclose && r.conn.onclose(); } return; }
-    if (!r) { r = makeRemote(z => c.publish(TP + code + '/c/' + d.cid, JSON.stringify(z))); NET.remotes.set(d.cid, r); FENG.connect(r.conn); }
-    r.seen = Date.now(); if (Array.isArray(d.m)) d.m.forEach(m => r.conn.onmsg && r.conn.onmsg(JSON.stringify(m)));
+  const pub = () => cs.forEach(c => { try { c.publish(TP + code + '/host', JSON.stringify({ n: NET.hostName || '서버', t: Date.now(), sid, srv: NET.serverOnly ? 1 : 0 }), { retain: true }); } catch (e) { } });
+  NET.pub = pub;
+  cs.forEach(c => {
+    c.subscribe(TP + code + '/h'); c.on('connect', () => { c.subscribe(TP + code + '/h'); pub(); });
+    c.on('message', (topic, buf) => {
+      if (!topic.endsWith('/h')) return; let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; } if (!d || typeof d.cid !== 'string') return;
+      let r = NET.remotes.get(d.cid);
+      if (d.bye) { if (r) { NET.remotes.delete(d.cid); r.conn.onclose && r.conn.onclose(); } return; }
+      if (!r) { r = makeRemote(z => { try { r.via.publish(TP + code + '/c/' + d.cid, JSON.stringify(z)); } catch (e) { } }); NET.remotes.set(d.cid, r); FENG.connect(r.conn); }
+      r.via = c; r.seen = Date.now(); if (Array.isArray(d.m)) d.m.forEach(m => r.conn.onmsg && r.conn.onmsg(JSON.stringify(m)));
+    });
   });
+  pub(); setInterval(pub, 3000);
   setInterval(flush, 100);
   setInterval(() => { const t = Date.now(); for (const [k, r] of NET.remotes) if (t - r.seen > 25000) { NET.remotes.delete(k); r.conn.onclose && r.conn.onclose(); } }, 5000);
-  const bye = () => FENG.saveAll(); addEventListener('pagehide', () => { bye(); try { c.publish(TP + code + '/host', '', { retain: true }); } catch (e) { } }); addEventListener('visibilitychange', () => { if (document.hidden) bye(); });
+  const bye = () => FENG.saveAll(); addEventListener('pagehide', () => { bye(); pub0(); }); addEventListener('visibilitychange', () => { if (document.hidden) bye(); else pub(); });
+  const pub0 = () => cs.forEach(c => { try { c.publish(TP + code + '/host', '', { retain: true }); } catch (e) { } });
   if (!NET.serverOnly) localConn(onMsg);
   if (pickB) status('인터넷 백업에서 저장을 불러왔어요');
   return code;
 }
 async function join(code, onMsg, status, onHost) {
   status('방을 찾는 중...');
-  const c = await mqConnect(); NET.mq = c; NET.mode = 'client'; NET.code = code;
+  const cs = await mqAll(); NET.mode = 'client'; NET.code = code;
   let cid; try { cid = sessionStorage.getItem('forest_cid'); } catch (e) { } if (!cid) { cid = 'c' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('forest_cid', cid); } catch (e) { } }
-  let q = [], found = false, hostSid = null;
+  let q = [], found = false, hostSid = null, via = null, sawOld = false, lastHost = 0, baram = false;
   NET.send = o => { q.push(o); };
-  setInterval(() => { if (q.length && found) { const m = q.splice(0); c.publish(TP + code + '/h', JSON.stringify({ cid, m })); } }, 70);
-  setInterval(() => { if (found) c.publish(TP + code + '/h', JSON.stringify({ cid, m: [] })); }, 8000);
-  const subs = [TP + code + '/host', TP + code + '/c/' + cid];
-  c.subscribe(subs); c.on('connect', () => c.subscribe(subs));
-  addEventListener('pagehide', () => { try { c.publish(TP + code + '/h', JSON.stringify({ cid, bye: 1 })); } catch (e) { } });
+  setInterval(() => { if (q.length && via) { const m = q.splice(0); try { via.publish(TP + code + '/h', JSON.stringify({ cid, m })); } catch (e) { } } }, 70);
+  setInterval(() => { if (via) try { via.publish(TP + code + '/h', JSON.stringify({ cid, m: [] })); } catch (e) { } }, 8000);
+  const subs = [TP + code + '/host', TP + code + '/c/' + cid, 'baramdaeryuk/v1/' + code + '/host'];
+  addEventListener('pagehide', () => { try { via && via.publish(TP + code + '/h', JSON.stringify({ cid, bye: 1 })); } catch (e) { } });
   return new Promise((res, rej) => {
-    const to = setTimeout(() => { if (!found) rej('nohost'); }, 9000);
-    c.on('message', (topic, buf) => {
-      if (topic.endsWith('/host')) {
-        const s = buf.toString(); if (!s) { onHost && onHost(null); return; }
-        let d; try { d = JSON.parse(s); } catch (e) { return; } if (d.t && Date.now() - d.t > 60000) return;
-        if (!found || (hostSid && d.sid !== hostSid)) { const re = found; found = true; hostSid = d.sid; clearTimeout(to); onHost && onHost(d, re); if (!re) res(d); }
-        return;
-      }
-      let z; try { z = JSON.parse(buf.toString()); } catch (e) { return; } if (Array.isArray(z)) z.forEach(onMsg);
+    const to = setTimeout(() => { if (!found) { cs.forEach(c => c.end(true)); rej(sawOld ? 'asleep' : baram ? 'baram' : 'nohost'); } }, 12000);
+    setTimeout(() => { if (!found) status(sawOld ? '서버 응답을 기다리는 중… (아이패드 화면이 켜져 있어야 해요)' : '방을 찾는 중… 조금만 기다려 주세요'); }, 4000);
+    cs.forEach(c => {
+      c.subscribe(subs); c.on('connect', () => c.subscribe(subs));
+      c.on('message', (topic, buf, pk) => {
+        if (topic.startsWith('baramdaeryuk/')) { if (buf.length) baram = true; return; }
+        if (topic.endsWith('/host')) {
+          const s = buf.toString(); if (!s) { if (c === via) onHost && onHost(null); return; }
+          let d; try { d = JSON.parse(s); } catch (e) { return; }
+          // 남아 있던 옛 정보(retained)는 '살아있음'으로 치지 않음 → 실제 신호(3초마다)가 와야 입장
+          if (pk && pk.retain && !(Date.now() - d.t < 8000)) { sawOld = true; return; }
+          lastHost = Date.now();
+          if (!found || (hostSid && d.sid !== hostSid)) { const re = found; found = true; hostSid = d.sid; via = c; NET.mq = c; clearTimeout(to); cs.forEach(o => { if (o !== c) o.end(true); }); onHost && onHost(d, re); if (!re) res(d); }
+          return;
+        }
+        if (c !== via) return;
+        let z; try { z = JSON.parse(buf.toString()); } catch (e) { return; } if (Array.isArray(z)) z.forEach(onMsg);
+      });
     });
+    setInterval(() => { if (found && Date.now() - lastHost > 15000 && !NET._lostT) { NET._lostT = 1; onHost && onHost(null); } else if (Date.now() - lastHost < 15000) NET._lostT = 0; }, 3000);
   });
 }
 NET.startSolo = startSolo; NET.host = host; NET.join = join; NET.TP = TP;

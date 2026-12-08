@@ -792,13 +792,18 @@ function showServerDash(code, restored) {
   d.style.cssText = 'position:fixed;inset:0;z-index:70;background:linear-gradient(160deg,#1a1e24,#262b33);display:flex;align-items:center;justify-content:center';
   /* 예정의 숲 서버도 같은 아이패드에서 같은 방 코드로 함께 실행 */
   if (!document.getElementById('forestsrv')) { const fr = document.createElement('iframe'); fr.id = 'forestsrv'; fr.src = 'forest/index.html#server' + code; fr.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;border:0;pointer-events:none'; document.body.appendChild(fr); }
+    /* 숲 서버 상태를 실제로 확인해서 표시, 꺼져 있으면 다시 켜기 */
+    setInterval(() => { const el = document.getElementById('fsst'), fr = document.getElementById('forestsrv'); if (!el || !fr) return; let w = null; try { w = fr.contentWindow; } catch (e) { }
+      const G = w && w.FENG && w.FENG.G, N = w && w.FNET, on = G && N && (N.mqs || []).some(c => c.connected);
+      if (on) { el.style.color = '#b9f08a'; el.textContent = `🌲 예정의 숲 서버 켜짐 (코드 ${code}) · 접속 ${Object.keys(G.on).length}명`; fr._bad = 0; }
+      else { el.style.color = '#ffb4a8'; el.textContent = `🌲 예정의 숲 서버 연결 중… (코드 ${code})`; if (++fr._bad > 10) { fr._bad = 0; fr.src = 'forest/index.html?r=' + Date.now() + '#server' + code; } } }, 2000);
   d.innerHTML = `<div class="win lcard" style="width:780px;height:340px;padding:18px 22px;display:flex;gap:20px">
     <div class="col" style="width:300px;gap:10px">
       <div class="row" style="gap:8px;color:var(--gold)">${ic('castle', 22)}<b style="font-size:18px;color:#fff">서버 기기 (방장 전용)</b></div>
       <div class="mut">이 기기는 게임 세계만 돌려요. 화면을 켠 채로 두세요.</div>
       <div class="box" style="text-align:center;padding:14px"><div class="mut">방 코드</div><div style="font-size:54px;font-weight:900;letter-spacing:8px;color:#fff;line-height:1.1">${code}</div><div class="mut" style="margin-top:4px">친구들은 이 코드로 [참가하기]</div></div>
       <div class="row"><button class="btn" id="svcopy" style="flex:1">${ic('key')}참가 링크 복사</button><button class="btn" id="svsave" style="flex:1">${ic('check')}지금 백업</button></div>
-      <div class="mut" style="color:#b9f08a">🌲 예정의 숲 서버도 같은 코드(${code})로 함께 켜져 있어요</div>
+      <div class="mut" id="fsst" style="color:#b9f08a">🌲 예정의 숲 서버 켜는 중… (코드 ${code})</div>
       <div class="mut" id="svmsg">${restored ? '인터넷 백업에서 저장 데이터를 불러왔어요.' : '저장: 10초마다 이 기기 + 인터넷 백업'}</div>
     </div>
     <div class="col" style="flex:1;gap:8px;min-width:0">

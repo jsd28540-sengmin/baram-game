@@ -29,7 +29,9 @@ let loginTO = null, pendingN = null;
 const enterGame = n => {
   // 입장 확인(welcome)이 올 때까지 첫 화면을 유지 → 실패하면 바로 다시 고칠 수 있음
   pendingN = n; st('숲으로 들어가는 중…'); NET.send({ t: 'login', n, g: gender, key: devKey });
-  clearTimeout(loginTO); loginTO = setTimeout(() => { if (!S.ready) { lockL(false); st('⚠ 응답이 없어요. 인터넷을 확인하고 다시 눌러 주세요', '#ff8a7a'); } }, 10000);
+  // 입장 신호가 중간에 사라져도 다시 보냄 (3초마다, 최대 20초)
+  let tries = 0; clearInterval(H._lr); H._lr = setInterval(() => { if (S.ready || S._lf) { clearInterval(H._lr); return; } if (++tries >= 7) { clearInterval(H._lr); lockL(false); st('⚠ 서버가 대답하지 않아요. 아이패드 서버 화면을 새로고침한 뒤 다시 눌러 주세요', '#ff8a7a'); return; } NET.send({ t: 'login', n, g: gender, key: devKey }); }, 3000);
+  S._lf = 0;
 };
 H.onReady = () => {
   clearTimeout(loginTO); $('login').classList.add('hidden'); $('hud').classList.remove('hidden'); $('touch').classList.remove('hidden');
@@ -37,7 +39,7 @@ H.onReady = () => {
   try { localStorage.setItem('forest_last', JSON.stringify(NET.mode === 'solo' ? { role: 'solo', n: S.n } : { role: NET.mode === 'host' ? 'host' : 'guest', code: S.code, n: S.n })); } catch (e) { }
   try { const L = JSON.parse(localStorage.getItem('forest_chars') || '[]').filter(c => !(c.n === S.n && c.code === (S.code || ''))); L.unshift({ n: S.n, g: S.g, code: S.code || '', t: Date.now() }); localStorage.setItem('forest_chars', JSON.stringify(L.slice(0, 8))); } catch (e) { }
 };
-H.loginFail = m => { clearTimeout(loginTO); lockL(false); connected = true; err(m); st(''); $('nm').focus(); };
+H.loginFail = m => { S._lf = 1; clearInterval(H._lr); clearTimeout(loginTO); lockL(false); connected = true; err(m); st(''); $('nm').focus(); };
 let connected = false;
 $('bSolo').onclick = () => { const n = needName(); if (!n) return; lockL(true); if (connected && NET.mode === 'solo') return enterGame(n); if (connected) { location.reload(); return; } NET.startSolo(FONMSG); connected = true; enterGame(n); };
 async function doHost(n, code) {
@@ -46,11 +48,12 @@ async function doHost(n, code) {
   catch (e) { lockL(false); if (e && e.srvroom) { st(`${e.code}번은 아이패드 서버 방이에요. 서버가 꺼져 있으면 켜 주세요 ([참가하기]로 들어가요). 혼자 하려면 [혼자 하기]`, '#ffe08a'); $('code').value = e.code; return; } if (e && e.busy) { st(`${e.code}번 방은 이미 열려 있어요 (${e.busy.n}). [참가하기]로 들어가세요`, '#ffe08a'); $('code').value = e.code; } else st('⚠ 중계 서버 연결 실패. 인터넷을 확인하거나 [혼자 하기]를 이용하세요', '#ff8a7a'); }
 }
 async function doJoin(n, code) {
-  lockL(true); if (connected && NET.mode === 'client' && NET.code === code) return enterGame(n);
+  lockL(true); if (connected && NET.mode === 'client' && NET.code === code) return enterGame(n); if (connected) { location.hash = code; location.reload(); return; }
   try {
     await NET.join(code, FONMSG, st, (d, re) => { if (!d) { H.toast('방장이 게임을 닫았어요. 다시 열리면 이어집니다', '#ff8a7a'); return; } if (re) { H.toast('방이 다시 열렸어요. 이어서 플레이!', '#9fe8ff'); NET.send({ t: 'login', n: S.n || n, g: gender, key: devKey }); } });
     S.code = code; connected = true; enterGame(n);
-  } catch (e) { lockL(false); st(e === 'nohost' ? `${code}번 방을 찾을 수 없어요. 방장(또는 아이패드 서버)이 켜져 있는지 확인하세요` : '⚠ 중계 서버 연결 실패. 인터넷을 확인하세요', '#ff8a7a'); }
+  } catch (e) { lockL(false); connected = false; NET.send = () => { };
+    st(e === 'baram' ? `${code}번은 '바람의 대륙' 서버예요. 아이패드에서 [게임 선택 → 예정의 숲 → 서버 열기]를 하거나, 아이패드 서버 화면을 새로고침하면 같은 코드로 예정의 숲도 켜져요` : e === 'asleep' ? `${code}번 서버가 대답하지 않아요. 아이패드 화면이 켜져 있고 서버 화면이 앞에 떠 있는지 확인해 주세요` : e === 'nohost' ? `${code}번 예정의 숲 서버를 찾을 수 없어요. 아이패드에서 예정의 숲 서버가 켜져 있는지 확인하세요` : '⚠ 중계 서버 연결 실패. 인터넷을 확인하세요', '#ff8a7a'); }
 }
 $('bHost').onclick = () => { const n = needName(); if (!n) return; const c = $('code').value.trim(); doHost(n, /^\d{4}$/.test(c) ? c : null); };
 $('bJoin').onclick = () => { const n = needName(); if (!n) return; const c = $('code').value.trim(); if (!/^\d{4}$/.test(c)) { err('방 코드 4자리를 적어 주세요'); return; } doJoin(n, c); };
@@ -94,8 +97,10 @@ if (last && last.n && last.role !== 'server') {
 const sm = (location.hash || '').match(/^#server(\d{4})?$/i);
 if (sm) { NET.serverOnly = true; $('login').classList.add('hidden'); const sv = $('srv'); sv.classList.remove('hidden'); sv.innerHTML = '<h2>예정의 숲 서버 준비 중…</h2>';
   (async () => { try { const c = await NET.host(sm[1] || (() => { try { return localStorage.getItem('forest_srv'); } catch (e) { return null; } })() || null, () => { }, m => { sv.innerHTML = `<h2>${esc(m)}</h2>`; }); serverDash(c); } catch (e) { sv.innerHTML = `<h2>서버를 열지 못했어요</h2><p>${e && e.busy ? '같은 코드로 이미 서버가 켜져 있어요' : '인터넷 연결을 확인하세요'}</p>`; setTimeout(() => location.reload(), 15000); } })(); }
+let wl = null; const keepAwake = async () => { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wl = await navigator.wakeLock.request('screen'); } catch (e) { } };
 function serverDash(code) {
-  const sv = $('srv'); const draw = () => { const G = FENG.G; if (!G) return; const ps = Object.values(G.on); const f = ((Date.now() - G.t0) / 720000) % 1; sv.innerHTML = `<h2 style="margin:0">🌲 예정의 숲 서버</h2><div style="font-size:54px;font-weight:900;letter-spacing:8px;color:#ffe08a">${code}</div><div>이 화면을 켜 두면 친구들이 휴대폰에서 [예정의 숲] → 방 코드 ${code} 로 들어올 수 있어요.</div><div style="margin-top:8px"><a href="../index.html#pick" style="color:#b9f08a">← 게임 선택 (서버 끄기)</a></div><p>${G.day}일째 · ${f >= 0.7 ? '🌙 밤 (좀비 출몰)' : '☀ 낮'} · 접속 ${ps.length}명 · 텐트 ${G.B.filter(b => D.I[b.t].tent).length}개</p><div>${ps.map(p => `<div class="kv"><span>${esc(p.n)}</span><span>❤${Math.round(p.hp)} ⚡${Math.round(p.en)}${p.pet ? ' · 펫 ' + esc(p.pet.n) : ''}</span></div>`).join('') || '<i>아직 아무도 없어요</i>'}</div>`; };
+  if (window.top === window) { keepAwake(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); }); }
+  const sv = $('srv'); const draw = () => { const G = FENG.G; if (!G) return; const ps = Object.values(G.on); const f = ((Date.now() - G.t0) / 720000) % 1; sv.innerHTML = `<h2 style="margin:0">🌲 예정의 숲 서버</h2><div style="font-size:54px;font-weight:900;letter-spacing:8px;color:#ffe08a">${code}</div><div>이 화면을 켜 두면 친구들이 휴대폰에서 [예정의 숲] → 방 코드 ${code} 로 들어올 수 있어요.</div><div style="margin-top:8px"><a href="../index.html#pick" style="color:#b9f08a">← 게임 선택 (서버 끄기)</a></div><p>${G.day}일째 · ${f >= 0.7 ? '🌙 밤 (좀비 출몰)' : '☀ 낮'} · 접속 ${ps.length}명 · 중계 ${(NET.mqs || []).filter(c => c.connected).length}/${(NET.mqs || []).length} 연결 · 텐트 ${G.B.filter(b => D.I[b.t].tent).length}개</p><div>${ps.map(p => `<div class="kv"><span>${esc(p.n)}</span><span>❤${Math.round(p.hp)} ⚡${Math.round(p.en)}${p.pet ? ' · 펫 ' + esc(p.pet.n) : ''}</span></div>`).join('') || '<i>아직 아무도 없어요</i>'}</div>`; };
   draw(); setInterval(draw, 2000);
 }
 // ── 화면 정보 갱신 ──
