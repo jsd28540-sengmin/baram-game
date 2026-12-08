@@ -287,7 +287,7 @@ function onUnbuild(p, m) {
 const ROOM = { 1: [7, 5], 2: [9, 6], 3: [11, 7] };
 function onEnter(p, m) {
   const b = G.B.find(b => b.sid === m.sid); if (!b || !D.I[b.t].tent) return;
-  if (Math.hypot(b.x - p.x, b.y - p.y) > 120) return msg(p, '텐트 입구로 가세요', '#ffb4b4');
+  if (Math.hypot(b.x - p.x, b.y - p.y) > 190) return msg(p, '텐트 입구(앞쪽)로 조금 더 가까이 가세요', '#ffb4b4');
   if (p.act) p.act = null; p.inT = b.sid; const [rw, rh] = ROOM[D.I[b.t].tent]; p.ix = rw / 2 * 72; p.iy = rh * 72 - 30;
   sendTent(p, b); sendMe(p);
 }

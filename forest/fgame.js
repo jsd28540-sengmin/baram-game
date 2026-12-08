@@ -250,7 +250,7 @@ function target() {
   const dv = DV[S.d], fx = S.x + dv[0] * 30, fy = S.y + dv[1] * 26;
   for (const b of S.B) {
     const db = Math.hypot(b.x - S.x, b.y + 14 - S.y);
-    if (D.I[b.t].tent && db < 100) return { k: 'enter', b, label: '들어가기', ic: 'u_tent' };
+    if (D.I[b.t].tent && db < 150 && S.y > b.y - 30) return { k: 'enter', b, label: '들어가기', ic: 'u_tent' }; // 텐트 앞 넓게
     if (b.t === 'workbench' && Math.hypot(b.x - S.x, b.y - S.y) < 130) return { k: 'craft', b, label: '제작', ic: 'u_craft' };
     if (b.t === 'garden' && Math.hypot(b.x - S.x, b.y - S.y) < 120) return b.gd < 0 ? { k: 'plant', b, label: '씨앗 심기', ic: 'i_seed' } : b.gd >= 1 ? { k: 'harvest', b, label: '거두기', ic: 'i_carrot' } : { k: 'wait', b, label: `자라는 중 ${Math.round(b.gd * 100)}%`, ic: 'fx_leaf' };
   }

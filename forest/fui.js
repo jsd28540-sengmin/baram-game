@@ -189,7 +189,7 @@ H.tapRoom = (sx, sy) => {
 H.tapWorld = (sx, sy) => {
   if (S.inT) return; const [wx, wy] = H.toWorld(sx, sy);
   for (const p of S.P.values()) if (p.i !== S.id && Math.abs(p.rx - wx) < 26 && wy < p.ry + 8 && wy > p.ry - 90) { tradeTo = p; open('player'); return; }
-  for (const b of S.B) if (wx > b.tx * T - 10 && wx < (b.tx + b.w) * T + 10 && wy > b.y - 140 && wy < b.y + 10) { bSel = b; open(b.t === 'workbench' && Math.hypot(b.x - S.x, b.y - S.y) < 190 ? 'craft' : 'build'); return; } // 작업대는 누구 것이든 같이 씀
+  for (const b of S.B) if (wx > b.tx * T - 10 && wx < (b.tx + b.w) * T + 10 && wy > b.y - 170 && wy < b.y + 14) { bSel = b; if (D.I[b.t].tent && Math.hypot(b.x - S.x, b.y - S.y) < 190) { NET.send({ t: 'enter', sid: b.i }); return; } open(b.t === 'workbench' && Math.hypot(b.x - S.x, b.y - S.y) < 190 ? 'craft' : 'build'); return; } // 작업대는 누구 것이든 같이 씀
 };
 // ── 창 ──
 let craftFilter = null, craftWant = null, pnK = null, bagSel = null, bagTab = '전체', craftTab = '캠프', feedAt = null, furnSel = null, tradeTo = null, bSel = null, trade = null, mapZ = 1, petConfirm = 0;
@@ -397,8 +397,9 @@ function rFurn() {
 }
 function rBuild() {
   const b = bSel; if (!b) return close(); const d = D.I[b.t], mine = b.own === S.n;
-  body(`${ic('i_' + b.t, 26)} ${esc(d.n)}`, `<div class="ds" style="color:var(--tx2)">${esc(b.own)}님이 지었어요 · ${descOf(b.t)}${b.t === 'workbench' || b.t === 'campfire' || b.t === 'garden' ? ' · 누구나 같이 쓸 수 있어요' : ''}</div><div class="row" style="flex-wrap:wrap">${b.t === 'workbench' ? `<button class="btn pri" id="bcraft">🔨 제작하기</button>` : ''}${d.tent ? `<button class="btn pri" id="bhome">${S.home === b.i ? '✔ 우리 집' : '우리 집으로 정하기'}</button>` : ''}${mine ? `<button class="btn red" id="bun">거두기</button>` : ''}</div>`);
+  body(`${ic('i_' + b.t, 26)} ${esc(d.n)}`, `<div class="ds" style="color:var(--tx2)">${esc(b.own)}님이 지었어요 · ${descOf(b.t)}${b.t === 'workbench' || b.t === 'campfire' || b.t === 'garden' ? ' · 누구나 같이 쓸 수 있어요' : ''}</div><div class="row" style="flex-wrap:wrap">${d.tent ? `<button class="btn pri" id="benter">🏕 들어가기</button>` : ''}${b.t === 'workbench' ? `<button class="btn pri" id="bcraft">🔨 제작하기</button>` : ''}${d.tent ? `<button class="btn pri" id="bhome">${S.home === b.i ? '✔ 우리 집' : '우리 집으로 정하기'}</button>` : ''}${mine ? `<button class="btn red" id="bun">거두기</button>` : ''}</div>`);
   if ($('bhome')) $('bhome').onclick = () => NET.send({ t: 'home', sid: b.i });
+  if ($('benter')) $('benter').onclick = () => { if (Math.hypot(b.x - S.x, b.y - S.y) > 190) return H.toast('텐트 앞으로 조금 더 가까이 가세요', '#ffb4b4'); close(); NET.send({ t: 'enter', sid: b.i }); };
   if ($('bcraft')) $('bcraft').onclick = () => { if (Math.hypot(b.x - S.x, b.y - S.y) > 190) return H.toast('작업대 가까이 가세요', '#ffb4b4'); open('craft'); };
   if ($('bun')) $('bun').onclick = () => { NET.send({ t: 'unbuild', sid: b.i }); close(); };
 }
