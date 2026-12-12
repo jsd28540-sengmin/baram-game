@@ -1,9 +1,10 @@
 // 예정의 숲: 화면 그리기 · 조작 · 받은 정보 처리
 (function () {
-const W = FW, D = FD, T = W.T, NET = FNET, SP = window.FSPR;
+const W = FW, D = FD, T = W.T, NET = FNET, SP = window.FSPR; Object.assign(SP, window.FXSPR || {}); // 새 그림(강화석·보물상자·석상…)은 두 번째 그림 묶음
 const $ = id => document.getElementById(id);
 const cv = $('game'), ctx = cv.getContext('2d');
 const IMG = new Image(); IMG.src = 'gfx/f_spr.webp' + (window.FV ? '?v=' + window.FV : '');
+const WIMG = new Image(); WIMG.src = 'gfx/f_wear.webp' + (window.FV ? '?v=' + window.FV : ''); // 입은 옷·모자 그림
 const TEX = {}; ['grass', 'dirt', 'moss', 'deep', 'swamp', 'sand', 'water', 'canvasfloor', 'woodfloor', 'canvaswall', 'ironwall'].forEach(k => { const im = new Image(); im.src = 'gfx/t_' + k + '.png' + (window.FV ? '?v=' + window.FV : ''); TEX[k] = im; });
 const now = () => performance.now();
 // ── 상태 ──
@@ -13,11 +14,11 @@ const S = window.FS = { id: null, n: '', g: 'm', x: 0, y: 0, d: 0, a: 'i', ready
   inv: [], eq: {}, hp: 100, hpM: 100, en: 100, sl: 20, pet: null, ex: new Set(), home: null, inT: null, tent: null, act: null, tents: [], place: null, joy: { x: 0, y: 0 }, keys: {}, dmg: [], t0: 0, DAY: 720000, NIGHT0: 0.7 };
 // ── 그림 그리기 도구 ──
 function spr(c, k, x, y, s, o) {
-  const r = SP[k] || (k && k.startsWith('i_') ? SP[k.slice(2)] : null); if (!r || !IMG.complete) return; s = s || 1; o = o || {};
+  const r = SP[k] || (k && k.startsWith('i_') ? SP[k.slice(2)] : null); if (!r) return; const im = r[6] ? WIMG : IMG; if (!im.complete) return; s = s || 1; o = o || {};
   const [sx, sy, w, h, cx, fy] = r;
   if (o.a != null) c.globalAlpha = o.a;
-  if (o.flip || o.rot) { c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); if (o.flip) c.scale(-1, 1); c.drawImage(IMG, sx, sy, w, h, -cx * s, -fy * s, w * s, h * s); c.restore(); }
-  else c.drawImage(IMG, sx, sy, w, h, x - cx * s, y - fy * s, w * s, h * s);
+  if (o.flip || o.rot) { c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); if (o.flip) c.scale(-1, 1); c.drawImage(im, sx, sy, w, h, -cx * s, -fy * s, w * s, h * s); c.restore(); }
+  else c.drawImage(im, sx, sy, w, h, x - cx * s, y - fy * s, w * s, h * s);
   if (o.a != null) c.globalAlpha = 1;
 }
 const sprH = (k, s) => SP[k] ? SP[k][5] * (s || 1) : 80;
@@ -27,12 +28,13 @@ window.FPETSC = petScale;
 // HTML 아이콘 (그림 묶음에서 잘라 보여주기)
 const ICC = {};
 function iconURL(k) { // 그림 하나만 정사각 캔버스에 그려서 (옆 그림이 비치지 않게)
-  if (ICC[k]) return ICC[k]; const r = SP[k] || SP['i_' + k] || SP[String(k).replace(/^i_/, '')]; if (!r || !IMG.complete || !IMG.naturalWidth) return null;
+  if (ICC[k]) return ICC[k]; const r = SP[k] || SP['i_' + k] || SP[String(k).replace(/^i_/, '')]; if (!r) return null; const im = r[6] ? WIMG : IMG; if (!im.complete || !im.naturalWidth) return null;
   const [sx, sy, w, h] = r, N = 96, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); const s = (N - 4) / Math.max(w, h);
-  x.imageSmoothingQuality = 'high'; x.drawImage(IMG, sx, sy, w, h, (N - w * s) / 2, (N - h * s) / 2, w * s, h * s); return ICC[k] = c.toDataURL();
+  x.imageSmoothingQuality = 'high'; x.drawImage(im, sx, sy, w, h, (N - w * s) / 2, (N - h * s) / 2, w * s, h * s); return ICC[k] = c.toDataURL();
 }
 window.ficon = (k, size) => { const u = iconURL(k); return u ? `<img class="ic" src="${u}" style="width:${size}px;height:${size}px" draggable="false">` : `<span class="ic" data-ick="${k}" style="width:${size}px;height:${size}px"></span>`; };
-IMG.addEventListener('load', () => { document.querySelectorAll('[data-ick]').forEach(e => { const u = iconURL(e.dataset.ick); if (u) e.outerHTML = `<img class="ic" src="${u}" style="width:${e.style.width};height:${e.style.height}" draggable="false">`; }); });
+const icFix = () => { document.querySelectorAll('[data-ick]').forEach(e => { const u = iconURL(e.dataset.ick); if (u) e.outerHTML = `<img class="ic" src="${u}" style="width:${e.style.width};height:${e.style.height}" draggable="false">`; }); };
+IMG.addEventListener('load', icFix); WIMG.addEventListener('load', icFix);
 // ── 크기 · 확대 ──
 let VW = 0, VH = 0, DPR = 1, Z = 1;
 function resize() {
@@ -104,9 +106,9 @@ function onMsg(m) {
   switch (m.t) {
     case 'welcome': S.srvV = m.v || ''; S.id = m.id; S.n = m.n; S.g = m.g; W.setSeed(m.seed); GC.clear(); S.t0 = Date.now() + m.t0; S.DAY = m.DAY; S.NIGHT0 = m.NIGHT0; S.ready = true; H.onReady && H.onReady(); break;
     case 'pos': S.x = m.x; S.y = m.y; cam.x = m.x; cam.y = m.y - 20; break;
-    case 'me': { const hadPet = !!S.pet; S.inv = m.inv; S.eq = m.eq; S.hp = m.hp; S.hpM = m.hpM; S.en = m.en; S.sl = m.sl; S.def = m.def; S.atk = m.atk; S.pet = m.pet; S.ex = new Set(m.ex); S.home = m.home; S.sleepMe = !!m.sleep; if (!m.inT && S.inT) { S.inT = null; S.tent = null; } H.onMe && H.onMe(); break; }
+    case 'me': { const hadPet = !!S.pet; S.inv = m.inv; S.eq = m.eq; S.hp = m.hp; S.hpM = m.hpM; S.en = m.en; S.sl = m.sl; S.def = m.def; S.atk = m.atk; S.pet = m.pet; S.ex = new Set(m.ex); S.home = m.home; S.sleepMe = !!m.sleep; S.enc = m.enc || {}; S.bf = m.bf || {}; S.bfT = now(); if (!m.inT && S.inT) { S.inT = null; S.tent = null; } H.onMe && H.onMe(); break; }
     case 's': {
-      upd(S.P, m.P); S.tm = m.tm; S.night = m.night; S.day = m.day; S.slp = m.slp;
+      upd(S.P, m.P); S.tm = m.tm; S.night = m.night; S.bm = m.bm; S.day = m.day; S.slp = m.slp; if (m.EV) S.EV = m.EV;
       const me = m.P.find(p => p.i === S.id); if (me) { S.dead = me.dead; S.myAct = me.act; }
       if (m.A) upd(S.A, m.A); if (m.Z) upd(S.Z, m.Z);
       if (m.B) S.B = m.B; if (m.D) S.dep = new Set(m.D); if (m.H) S.holes = new Set(m.H); if (m.G) S.drops = m.G; if (m.TT) S.tents = m.TT; if (m.PL) S.PL = m.PL;
@@ -116,7 +118,7 @@ function onMsg(m) {
     }
     case 'msg': H.toast && H.toast(m.m, m.c); break;
     case 'chat': H.toast && H.toast(`💬 ${m.n}: ${m.m}`, '#fff'); { const p = S.P.get(m.i); if (p) { p.say = m.m; p.sayT = now(); } } break;
-    case 'got': if ((m.src === 'dig' || m.src === 'gather') && S.act && (S.act.k === 'dig' || S.act.k === 'gather')) S.act = null; H.got && H.got(m.g, m.src); break;
+    case 'got': if (S.act && ['dig', 'gather', 'open', 'pray', 'ring', 'mine'].includes(S.act.k) && m.src !== 'craft' && m.src !== 'pick') S.act = null; H.got && H.got(m.g, m.src); break;
     case 'act': if (S.act && S.act.pend && S.act.k === m.k) { S.act.pend = 0; S.act.dur = Math.max(S.act.dur, now() - S.act.t0 + m.dur); } else S.act = { k: m.k, t0: now(), dur: m.dur, wx: m.wx, wy: m.wy }; break;
     case 'actno': if (S.act && S.act.pend) S.act = null; break;
     case 'bite': if (S.act && S.act.k === 'fish') { S.act.bite = now(); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { } } break;
@@ -128,6 +130,7 @@ function onMsg(m) {
     case 'tamed': H.onTamed && H.onTamed(m); break;
     case 'face': S.d = m.d; S.atkT = now(); break;
     case 'morning': H.morning && H.morning(m.day); break;
+    case 'ench': H.onEnch && H.onEnch(m); break;
     case 'loginfail': H.loginFail && H.loginFail(m.m); break;
     case 'kick': H.toast && H.toast(m.m, '#ff8a7a'); S.ready = false; setTimeout(() => location.reload(), 2500); break;
   }
@@ -138,7 +141,7 @@ function addFx(f) {
   const t = now();
   if (f.k === 'dmg') S.dmg.push({ x: f.x, y: f.y, v: f.v, me: f.me, t });
   else if (f.k === 'swing') { if (f.r || f.by !== S.id) S.fx.push(Object.assign({ t, dur: f.r ? 420 : 300 }, f)); } // 석궁 화살은 내 것도 보이게
-  else S.fx.push(Object.assign({ t, dur: f.k === 'bees' ? 1400 : f.k === 'dirt' ? 600 : 900 }, f));
+  else S.fx.push(Object.assign({ t, dur: f.k === 'bees' ? 1400 : f.k === 'dirt' ? 600 : f.k === 'meteor' ? 1600 : 900 }, f));
 }
 // ── 조작 ──
 const SPEED = 150;
@@ -180,7 +183,8 @@ cv.addEventListener('touchmove', e => { if (S.inT && S.place) { const t = e.chan
 cv.addEventListener('mousedown', e => { if (S.inT) H.tapRoom && H.tapRoom(e.clientX, e.clientY); else H.tapWorld && H.tapWorld(e.clientX, e.clientY); });
 // ── 이동 (내 캐릭터는 바로 움직이고 서버에 알림) ──
 let sendT = 0, lastSent = '';
-const busy = () => S.act && (S.act.k === 'dig' || S.act.k === 'gather');
+const bfNow = k => S.bf && S.bf[k] && (S.bf[k] * 1000 - (now() - (S.bfT || 0))) > 0; H.bfNow = bfNow;
+const busy = () => S.act && ['dig', 'gather', 'open', 'pray', 'ring', 'mine'].includes(S.act.k);
 function moveMe(dt) {
   let ix = S.joy.x, iy = S.joy.y;
   if (S.keys['a'] || S.keys['arrowleft']) ix -= 1; if (S.keys['d'] || S.keys['arrowright']) ix += 1; if (S.keys['w'] || S.keys['arrowup']) iy -= 1; if (S.keys['s'] || S.keys['arrowdown']) iy += 1;
@@ -192,7 +196,7 @@ function moveMe(dt) {
   if (S.inT && S.sleepMe) { if (moving && !S._wk) { S._wk = 1; NET.send({ t: 'wake' }); setTimeout(() => S._wk = 0, 800); } return; }
   if (S.inT) return moveRoom(dt, moving ? ix : 0, moving ? iy : 0);
   if (moving) {
-    const sp = SPEED * Math.min(1, l + 0.25); let rem = dt;
+    const sp = SPEED * Math.min(1, l + 0.25) * (bfNow('spd') ? 1.25 : 1); let rem = dt;
     while (rem > 0) { const st = Math.min(rem, 0.03); rem -= st; [S.x, S.y] = W.moveSlide(S.x, S.y, ix * sp * st, iy * sp * st); }
     S.d = dirOf(ix, iy, S.d); S.a = 'w'; S.walkT = (S.walkT || 0) + dt * Math.min(1, l + 0.25);
   } else { S.a = 'i'; }
@@ -223,15 +227,29 @@ function drawPlayer(c, p, x, y, mine) {
   let k = `${g}_${d}0`, ox = 0, oy = 0, rot = 0;
   const act = mine ? (S.act && S.act.k) : p.act;
   if (p.dead) { spr(c, k, x, y, 1, { rot: 1.45, a: 0.75 }); return; }
-  if (act === 'dig' || (mine && act === 'gather' && false)) { k = `${g}_d${d}`; oy = Math.sin(t / 90) * 1.5; }
+  if (act === 'dig' || act === 'mine') { k = `${g}_d${d}`; oy = Math.sin(t / 90) * 1.5; }
   else if (act === 'fish' || act === 'fishwait') { k = `${g}_f${d}`; }
   else if ((mine ? S.a : p.a) === 'w') { const ph = mine ? S.walkT * 7 : t / 140; k = `${g}_${d}${Math.floor(ph) % 2 ? 1 : 0}`; oy = -Math.abs(Math.sin(ph * Math.PI)) * 2; }
   if ((mine ? S.atkT && t - S.atkT < 260 : p.a === 'a')) { const dv = DV[p.d || 0]; const q = Math.sin(Math.min(1, (t - (mine ? S.atkT : t - 120)) / 260) * Math.PI); ox = dv[0] * 7 * q; oy += dv[1] * 5 * q; k = `${g}_${d}1`; }
-  if (act === 'gather') oy = -Math.abs(Math.sin(t / 110)) * 3;
-  spr(c, k, x + ox, y + oy, 1);
-  // 쓴 모자를 머리에 (뒷모습은 조금 더 깊게)
-  const hat = mine ? S.eq.hat : p.hat;
-  if (hat && SP['i_' + hat]) { const hy = { h_straw: 66, h_beanie: 68, h_ranger: 67, h_helmet: 68 }[hat] || 67; spr(c, 'i_' + hat, x + ox + (d === 'l' ? -2 : d === 'r' ? 2 : 0), y + oy - hy + (d === 'u' ? 2 : 0), 0.62, { flip: d === 'l' }); }
+  if (act === 'gather' || act === 'open' || act === 'pray' || act === 'ring') oy = -Math.abs(Math.sin(t / 110)) * 3;
+  // 입은 옷·모자를 그 모습대로 (직접 그린 옷 그림을 몸 위에 겹침)
+  const eq = mine ? S.eq : p, hat = mine ? S.eq.hat : p.hat, top = mine ? S.eq.top : p.top, pants = mine ? S.eq.pants : p.pants;
+  const WR = window.FWEAR || {}, R = SP[k];
+  if (R && hat && WR[k + '|' + hat] && WIMG.complete) { // 모자를 쓰면 모자 아래 머리카락만 보이게 윗부분을 잘라 그림
+    const [sx, sy, w, h, cx, fy] = R, cut = WR[k + '|cut'] || 0;
+    c.drawImage(IMG, sx, sy + cut, w, h - cut, x + ox - cx, y + oy - fy + cut, w, h - cut);
+  } else spr(c, k, x + ox, y + oy, 1);
+  if (R && WIMG.complete) {
+    const lay = n => { const r = WR[k + '|' + n]; if (r) c.drawImage(WIMG, r[0], r[1], r[2], r[3], x + ox - R[4] + r[4], y + oy - R[5] + r[5], r[2], r[3]); };
+    if (pants) lay(pants); if (top) lay(top); if (hat) lay(hat);
+  }
+  // 공격할 때 든 무기가 손에서 휘둘러짐
+  const wpn = mine ? S.eq.wpn : p.wpn;
+  if (wpn && (mine ? S.atkT && t - S.atkT < 260 : p.a === 'a') && SP['i_' + wpn]) {
+    const dv = DV[p.d || 0], q = Math.min(1, (t - (mine ? S.atkT : t - 120)) / 260);
+    const sw = (d === 'l' ? -1 : 1) * (-1.1 + q * 2.2);
+    spr(c, 'i_' + wpn, x + ox + dv[0] * 16, y + oy - 38 + dv[1] * 10, 0.42, { rot: sw, flip: d === 'l' });
+  }
 }
 function drawAnimal(c, sp, baby, d, x, y, mv, s, a) {
   const t = now(), k = `${sp}${baby ? 'B' : ''}_${DL[d] || 'd'}`;
@@ -263,6 +281,11 @@ function target() {
   // 먹이 주기는 동물을 직접 눌러서 (초록 버튼에는 나오지 않음)
   // 물을 바라보고 낚싯대가 있으면 낚시가 먼저
   if (S.eq.rod && [1, 1.6, 2.2].some(k => W.tileAt(Math.floor((S.x + dv[0] * T * k) / T), Math.floor((S.y + dv[1] * T * k - (dv[1] < 0 ? 6 : 0)) / T)) === W.G.WATER)) return { k: 'fish', label: '낚시', ic: 'fx_bobber' };
+  // 보물상자·석상·버섯 고리·별똥별·상인
+  { let sb = null, sd = 1e9; const SPK = { wchest: ['open', '상자 열기'], shrine: ['pray', '석상에 기도'], mring: ['ring', '버섯 고리 밟기'] };
+    for (const c of visChunks()) for (const o of c.obj) { const sk = SPK[o.t]; if (!sk || S.dep.has(o.id) || underBuild(o)) continue; const d = Math.hypot(o.x - S.x, o.y - S.y); if (d < 95 && d < sd) { sd = d; sb = { k: sk[0], o, label: sk[1], ic: o.t === 'wchest' ? 'wchest' + (o.tier || 1) : o.t === 'mring' ? 'mush' : 'shrine' }; } }
+    for (const e of S.EV || []) { const d = Math.hypot(e[2] - S.x, e[3] - S.y); if (e[1] === 'meteor' && d < 120 && d < sd) { sd = d; sb = { k: 'mine', e, label: '운석 캐기', ic: 'i_estone2' }; } if (e[1] === 'trader' && d < 150 && d < sd) { sd = d; sb = { k: 'trader', e, label: '상인과 거래', ic: 'i_h_ranger' }; } }
+    if (sb) return sb; }
   // 채집
   let best = null, bd = 1e9;
   for (const c of visChunks()) for (const o of c.obj) {
@@ -318,12 +341,18 @@ function frame() {
     L.push({ y: FLAT.has(o.t) ? o.y - 2000 : o.y, f: () => drawObj(o, t) });
   }
   for (const b of S.B) L.push({ y: b.y, f: () => drawBuild(b, t) });
+  for (const e of S.EV || []) { const [id, k, x, y] = e; if (x < vx0 - 200 || x > vx1 + 200 || y < vy0 - 100 || y > vy1 + 260) continue;
+    if (k === 'meteor') L.push({ y: y - 1000, f: () => { const g = 0.35 + Math.sin(t / 220) * 0.15; ctx.fillStyle = `rgba(200,120,255,${g * 0.5})`; ctx.beginPath(); ctx.ellipse(x, y - 14, 80, 34, 0, 0, 6.283); ctx.fill(); spr(ctx, 'crater', x, y, 1); label(ctx, `⭐ 별똥별 조각 ${e[4]}개`, x, y - 96, '#e6b8ff', 12); } });
+    else if (k === 'trader') L.push({ y, f: () => { drawPlayer(ctx, { g: 'm', d: 0, a: 'i', hat: 'h_ranger', top: 't_leather', pants: 'p_cargo' }, x, y, false); label(ctx, Math.hypot(x - S.x, y - S.y) < 170 ? '떠돌이 상인 · 물건 바꿔요~' : '떠돌이 상인', x, y - 104, '#ffe08a', 12); } }); }
   for (const d of S.drops) L.push({ y: d[3], f: () => { const bob = Math.sin(t / 300 + d[0]) * 3; ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(d[2], d[3], 12, 4, 0, 0, 6.283); ctx.fill(); spr(ctx, 'i_' + d[1], d[2], d[3] - 6 + bob, 0.42); } });
-  for (const a of S.A.values()) L.push({ y: a.ry, f: () => { drawAnimal(ctx, a.sp, 0, a.d, a.rx, a.ry, a.mv, 1); if (a.hp < a.hpM) bar(ctx, a.rx, a.ry - sprH(a.sp + '_d') - 8, 34, a.hp / a.hpM, a.ag ? '#ff7a5c' : '#9be05a'); } });
+  for (const a of S.A.values()) L.push({ y: a.ry, f: () => { const A = D.ANI[a.sp] || {}, sc = A.big || 1, hh = sprH(a.sp + '_d', sc);
+    if (a.sp === 'grabbit') { ctx.fillStyle = `rgba(255,220,90,${0.25 + Math.sin(t / 150) * 0.1})`; ctx.beginPath(); ctx.ellipse(a.rx, a.ry - 2, 22, 8, 0, 0, 6.283); ctx.fill(); if (Math.floor(t / 180) % 3 === 0) spr(ctx, 'fx_leaf', a.rx + Math.sin(t / 90) * 14, a.ry - hh - 4, 0.2); }
+    drawAnimal(ctx, a.sp, 0, a.d, a.rx, a.ry, a.mv, sc); if (a.hp < a.hpM) bar(ctx, a.rx, a.ry - hh - 8, a.sp === 'awolf' ? 56 : 34, a.hp / a.hpM, a.ag ? '#ff7a5c' : '#9be05a');
+    if (a.sp === 'awolf' || a.sp === 'grabbit') label(ctx, A.n, a.rx, a.ry - hh - 12, a.sp === 'grabbit' ? '#ffe36a' : '#ff9d8a', 11); } });
   for (const z of S.Z.values()) L.push({ y: z.ry, f: () => { drawZombie(ctx, z, z.rx, z.ry); const hh = sprH(z.z + '_d'); bar(ctx, z.rx, z.ry - hh - 8, z.z === 'zk' ? 70 : 40, z.hp / z.hpM, '#c15cff'); if (z.z === 'zk' || z.z === 'z3') label(ctx, D.ZOM[z.z].n, z.rx, z.ry - hh - 12, '#e6b8ff', 11); } });
   for (const p of S.P.values()) {
     const mine = p.i === S.id, x = mine ? S.x : p.rx, y = mine ? S.y : p.ry, pp = mine ? Object.assign({}, p, { d: S.d, a: S.a }) : p;
-    L.push({ y, f: () => { drawPlayer(ctx, pp, x, y, mine); const hh = (mine ? S.eq.hat : p.hat) ? 100 : 90; /* 모자 쓰면 이름·체력바를 조금 위로 */ bar(ctx, x, y - hh - 6, 40, p.hp / p.hpM, mine ? '#ff6a55' : '#ff6a55'); label(ctx, p.n, x, y - hh - 11, mine ? '#fff3c4' : '#d8f0ff', 12); if (p.say && t - p.sayT < 4500) { label(ctx, p.say, x, y - hh - 28, '#fff', 13); } } });
+    L.push({ y, f: () => { drawPlayer(ctx, pp, x, y, mine); const hh = (mine ? S.eq.hat : p.hat) ? 98 : 90; /* 모자 쓰면 이름·체력바를 조금 위로 */ bar(ctx, x, y - hh - 6, 40, p.hp / p.hpM, mine ? '#ff6a55' : '#ff6a55'); label(ctx, p.n, x, y - hh - 11, mine ? '#fff3c4' : '#d8f0ff', 12); if (p.say && t - p.sayT < 4500) { label(ctx, p.say, x, y - hh - 28, '#fff', 13); } } });
     if (p.pet && !p.pet.inT) { const pt = p.pet, px = p._px != null ? p._px : pt.x, py = p._py != null ? p._py : pt.y, baby = pt.st < 2, s = petScale(pt.sp, pt.st);
       L.push({ y: py, f: () => { if (pt.st === 3) { ctx.fillStyle = 'rgba(255,230,120,.25)'; ctx.beginPath(); ctx.ellipse(px, py - 2, 28, 9, 0, 0, 6.283); ctx.fill(); } drawAnimal(ctx, pt.sp, baby, pt.d, px, py, pt.mv, s); const hh = sprH(pt.sp + (baby ? 'B' : '') + '_d', s); label(ctx, '♥ ' + pt.n, px, py + 16, '#ffc8e8', 10); if (pt.hp < pt.hpM) bar(ctx, px, py - hh - 4, 30, pt.hp / pt.hpM, '#ff9ed8'); } }); }
   }
@@ -363,13 +392,19 @@ function drawFriends(vx0, vy0, vx1, vy1) {
 function drawObj(o, t) {
   const P = W.PROP[o.t]; let s = P.s, a = 1;
   // 나무·절벽 뒤에 내가 있으면 반투명
-  if (P.tree || o.t.startsWith('cliff') || P.fp) { const hgt = P.tree ? 190 : o.t.startsWith('cliff') ? 150 : sprH(o.t, P.s) + 6, wd = P.tree ? 92 : o.t.startsWith('cliff') ? 96 : (SP[o.t] ? SP[o.t][2] * P.s / 2 : 50);
+  if (P.tree || o.t.startsWith('cliff') || P.fp || P.big) { const hgt = P.tree ? 190 : o.t.startsWith('cliff') ? 150 : sprH(o.t, P.s) + 6, wd = P.tree ? 92 : o.t.startsWith('cliff') ? 96 : (SP[o.t] ? SP[o.t][2] * P.s / 2 : 50);
     const behind = (x, y) => y < o.y - 4 && y > o.y - hgt && Math.abs(x - o.x) < wd;
     if (behind(S.x, S.y)) a = 0.42; // 나무 뒤의 나·좀비·친구가 가려지지 않게
     else { for (const z of S.Z.values()) if (behind(z.rx, z.ry)) { a = 0.55; break; } if (a === 1) for (const q of S.P.values()) if (q.i !== S.id && behind(q.rx, q.ry)) { a = 0.55; break; } } }
   const dep = S.dep.has(o.id) && D.GATHER[o.t];
   let rot = 0; if (P.tree) rot = Math.sin(t / 1500 + o.x * 0.01) * 0.008;
   if (o.t === 'tgrass' || o.t === 'reed' || o.t === 'flowers') rot = Math.sin(t / 900 + o.x * 0.05) * 0.04;
+  if (o.t === 'wchest') { const used = S.dep.has(o.id); if (!used) { const g = 0.18 + Math.sin(t / 300 + o.x) * 0.1; ctx.fillStyle = o.tier === 3 ? `rgba(255,215,80,${g})` : o.tier === 2 ? `rgba(190,210,255,${g})` : `rgba(255,240,190,${g * 0.7})`; ctx.beginPath(); ctx.ellipse(o.x, o.y - 6, 40, 14, 0, 0, 6.283); ctx.fill(); }
+    spr(ctx, 'wchest' + (o.tier || 1) + (used ? 'o' : ''), o.x, o.y, s, { a: used ? Math.min(a, 0.8) : a }); if (!used && Math.floor(t / 400 + o.x) % 5 === 0) spr(ctx, 'fx_leaf', o.x + 18, o.y - 40, 0.18); return; }
+  if (o.t === 'shrine') { const used = S.dep.has(o.id); if (!used) { const g = 0.22 + Math.sin(t / 400) * 0.1; ctx.fillStyle = `rgba(110,255,200,${g})`; ctx.beginPath(); ctx.ellipse(o.x, o.y - 4, 46, 14, 0, 0, 6.283); ctx.fill(); } spr(ctx, 'shrine', o.x, o.y, s, { a: used ? Math.min(a, 0.7) : a }); return; }
+  if (o.t === 'mring') { const used = S.dep.has(o.id); for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283, mx = o.x + Math.cos(an) * 44, my = o.y - 10 + Math.sin(an) * 20; spr(ctx, 'mush', mx, my, 0.42, { a: used ? 0.6 : 1 }); }
+    if (!used) for (let i = 0; i < 4; i++) { const an = t / 900 + i * 1.57, px = o.x + Math.cos(an) * 26, py = o.y - 24 + Math.sin(an * 1.3) * 10 - Math.abs(Math.sin(t / 400 + i)) * 10; ctx.fillStyle = 'rgba(255,240,160,.85)'; ctx.beginPath(); ctx.arc(px, py, 2.2, 0, 6.283); ctx.fill(); } return; }
+  if (o.t === 'ruin') { spr(ctx, 'ruin', o.x, o.y, s, { a, flip: !!o.fl }); return; }
   spr(ctx, o.t, o.x, o.y, s, { a: dep && !P.tree ? Math.min(a, 0.55) : a, rot });
   if (o.t === 'hive' && !dep) { for (let i = 0; i < 2; i++) { const bx = o.x - 26 + Math.sin(t / 300 + i * 2) * 14, by = o.y - 118 + Math.cos(t / 260 + i) * 8; ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(bx, by, 2.2, 0, 6.283); ctx.fill(); } }
 }
@@ -387,6 +422,8 @@ function drawFx(t) {
   for (const f of S.fx) {
     const k = (t - f.t) / f.dur;
     if (f.k === 'swing') { if (f.r) { const tx = f.tx || f.x + [0, -1, 1, 0][f.d || 0] * 260, ty = f.tx ? f.ty : f.y + [1, 0, 0, -1][f.d || 0] * 260, q = Math.min(1, k * 1.6), ax = f.x + (tx - f.x) * q, ay = f.y + (ty - f.y) * q, an = Math.atan2(ty - f.y, tx - f.x); ctx.save(); ctx.translate(ax, ay); ctx.rotate(an); ctx.globalAlpha = q >= 1 ? Math.max(0, 1 - (k - 0.62) * 3) : 1; ctx.strokeStyle = '#6b4a24'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(6, 0); ctx.stroke(); ctx.fillStyle = '#d8d8d8'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(4, -4); ctx.lineTo(4, 4); ctx.fill(); ctx.fillStyle = '#e44'; ctx.fillRect(-24, -3, 5, 6); ctx.restore(); ctx.globalAlpha = 1; } else { ctx.strokeStyle = `rgba(255,255,230,${0.9 * (1 - k)})`; ctx.lineWidth = 5; ctx.beginPath(); const a0 = [Math.PI / 2, Math.PI, 0, -Math.PI / 2][f.d || 0]; ctx.arc(f.x, f.y, 26, a0 - 1.1 + k * 0.5, a0 + 1.1 * (k * 2 - 1)); ctx.stroke(); } continue; }
+    if (f.k === 'spark') { for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283 + k, r = 8 + k * 34; ctx.fillStyle = `rgba(255,236,140,${1 - k})`; ctx.save(); ctx.translate(f.x + Math.cos(an) * r, f.y + Math.sin(an) * r * 0.7 - k * 14); ctx.rotate(an); ctx.fillRect(-3, -1, 6, 2); ctx.fillRect(-1, -3, 2, 6); ctx.restore(); } continue; }
+    if (f.k === 'meteor') { const q = Math.min(1, k * 1.6), sx = f.x + 600 * (1 - q), sy = f.y - 900 * (1 - q); ctx.strokeStyle = `rgba(230,190,255,${q < 1 ? 0.9 : 1 - (k - 0.62) * 2.6})`; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(sx + 120, sy - 180); ctx.lineTo(sx, sy); ctx.stroke(); if (q >= 1) { const r = (k - 0.62) * 300; ctx.fillStyle = `rgba(255,220,255,${Math.max(0, 0.6 - (k - 0.62))})`; ctx.beginPath(); ctx.ellipse(f.x, f.y, r, r * 0.45, 0, 0, 6.283); ctx.fill(); } continue; }
     if (f.k === 'poof') { for (let i = 0; i < 6; i++) { const an = i / 6 * 6.283, r = 10 + k * 26; ctx.fillStyle = `rgba(220,220,210,${0.6 * (1 - k)})`; ctx.beginPath(); ctx.arc(f.x + Math.cos(an) * r, f.y + Math.sin(an) * r * 0.6, 7 * (1 - k * 0.5), 0, 6.283); ctx.fill(); } continue; }
     const map = { dirt: 'fx_dirt', leaf: 'fx_leaf', heart: 'fx_heart', bees: 'fx_bees', splash: 'fx_splash', eat: 'fx_eat' };
     const key = map[f.k]; if (!key) continue;
@@ -400,7 +437,7 @@ function darkness() { const f = S.tm, n0 = S.NIGHT0; const M = 0.6; if (f >= n0 
 function drawNight(t, vx0, vy0) {
   const dk = darkness(); if (dk <= 0.01) return;
   const sc = 0.5, w = Math.ceil(VW * sc), h = Math.ceil(VH * sc); if (LC.width !== w || LC.height !== h) { LC.width = w; LC.height = h; }
-  lx.globalCompositeOperation = 'source-over'; lx.clearRect(0, 0, w, h); lx.fillStyle = `rgba(10,16,42,${dk})`; lx.fillRect(0, 0, w, h);
+  lx.globalCompositeOperation = 'source-over'; lx.clearRect(0, 0, w, h); lx.fillStyle = S.bm ? `rgba(46,6,10,${dk})` : `rgba(10,16,42,${dk})`; lx.fillRect(0, 0, w, h);
   lx.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, a) => { const [sx, sy] = toScreen(x, y); const X = sx * sc, Y = sy * sc, R = r * Z * sc; const g = lx.createRadialGradient(X, Y, R * 0.15, X, Y, R); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(X - R, Y - R, R * 2, R * 2); };
   hole(S.x, S.y - 40, 230, 0.92);
@@ -408,6 +445,7 @@ function drawNight(t, vx0, vy0) {
   for (const p of S.P.values()) if (p.i !== S.id) hole(p.rx, p.ry - 40, 120, 0.7);
   for (const b of S.B) { const L = D.I[b.t].light; if (L) hole(b.x, b.y - 30, L * (b.t === 'campfire' ? 1 + Math.sin(t / 120) * 0.04 : 1), 0.95); }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(LC, 0, 0, cv.width, cv.height);
+  if (S.bm) { ctx.fillStyle = `rgba(150,10,20,${0.12 * dk / 0.6})`; ctx.fillRect(0, 0, cv.width, cv.height); }
   // 불빛 따뜻한 색
   ctx.globalCompositeOperation = 'lighter';
   for (const b of S.B) if (b.t === 'campfire') { const [sx, sy] = toScreen(b.x, b.y - 30); const R = 120 * Z * DPR, g = ctx.createRadialGradient(sx * DPR, sy * DPR, 0, sx * DPR, sy * DPR, R); g.addColorStop(0, `rgba(255,150,50,${0.28 * dk})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(sx * DPR - R, sy * DPR - R, R * 2, R * 2); }

@@ -8,7 +8,9 @@ const PROP = {
   cliff1: { s: 1.1, fp: [4, 3] }, cliff2: { s: 1.1, fp: [4, 3] }, cliff3: { s: 1.1, fp: [4, 3] }, cliff4: { s: 1.1, fp: [4, 3] },
   boulder: { s: 0.9, fp: [2, 1] }, rocks3: { s: 0.8, fp: [2, 1] }, berryR: { s: 0.75, fp: [2, 1] }, berryB: { s: 0.75, fp: [2, 1] },
   fern: { s: 0.7, fp: null }, stepstone: { s: 0.6, fp: null }, tgrass: { s: 0.9, fp: null }, flowers: { s: 0.9, fp: null }, log: { s: 1, fp: null }, stump: { s: 1, fp: null }, mush: { s: 0.9, fp: null },
-  reed: { s: 0.9, fp: null }, lily: { s: 0.8, fp: null, water: 1 }, pebble: { s: 0.9, fp: null }, digspot: { s: 0.9, fp: null } };
+  reed: { s: 0.9, fp: null }, lily: { s: 0.8, fp: null, water: 1 }, pebble: { s: 0.9, fp: null }, digspot: { s: 0.9, fp: null },
+  // 탐험 거리: 보물상자·고대 석상·버섯 고리·버려진 야영지 (걸어서 지나갈 수 있음)
+  wchest: { s: 0.8, fp: null, big: 1 }, shrine: { s: 0.82, fp: null, big: 1 }, mring: { s: 1, fp: null }, ruin: { s: 1.05, fp: null, big: 1 } };
 // 지어 놓는 시설
 // 차지하는 칸 폭 = 그림 폭에 맞춤 (그림이 칸보다 넓으면 옆 시설과 겹쳐 보임)
 const BUILD = { workbench: { s: 1, fp: [4, 1], px: [154, 113] }, campfire: { s: 0.8, fp: [3, 1], px: [144, 110] }, garden: { s: 1.2, fp: [5, 2], px: [148, 110] }, tent1: { s: 1.4, fp: [6, 2], px: [150, 108] }, tent2: { s: 1.4, fp: [6, 2], px: [152, 132] }, tent3: { s: 1.55, fp: [7, 3], px: [172, 145] }, stbox: { s: 0.82, fp: [3, 1], px: [89, 76] } };
@@ -136,6 +138,17 @@ function gen(cx, cy) {
   scatter('reed', 3, 0, 0, (x, y) => ty[id(x, y)] === G.SAND);
   scatter('digspot', 2 + Math.floor(R() * 3));
   for (let k = 0; k < N; k++) if (ty[k] === G.WATER && R() < 0.07) { const x = k % CW, y = (k / CW) | 0; place('lily', x, y); }
+  // 탐험 거리 (따로 된 무작위 → 예전 지도의 나무·바위 자리는 그대로)
+  { const R2 = rng(h32(SEED, 'ex', cx, cy)), dd = Math.abs(cx - OX) + Math.abs(cy - OY);
+    const spot = (w2, h2) => { for (let tr = 0; tr < 40; tr++) { const x = 1 + w2 + Math.floor(R2() * (CW - 2 - w2 * 2)), y = 2 + h2 + Math.floor(R2() * (CH - 3 - h2 * 2)); let bad = false;
+      for (let j = -h2; j <= h2 && !bad; j++) for (let i = -w2; i <= w2; i++) { if (!ok(x + i, y + j)) { bad = true; break; } const k = id(x + i, y + j); if (bl[k] || ty[k] === G.WATER || keep[k] || clr[k]) { bad = true; break; } }
+      if (!bad && !obj.some(o => o.fp && Math.abs(o.x - (bx + x + 0.5) * T) < T * (w2 + 2) && Math.abs(o.y - (by + y + 1) * T) < T * 2.5)) return [x, y]; } return null; };
+    const tierOf = () => dd < 3 ? 1 : dd < 8 ? (R2() < 0.7 ? 2 : 1) : (R2() < 0.55 ? 3 : 2);
+    if (dd >= 3 && R2() < 0.07) { const p = spot(2, 1); if (p) { place('ruin', p[0], p[1], 0, 0, { fl: R2() < 0.5 ? 1 : 0 }); const q = [p[0] + (p[0] < CW / 2 ? 3 : -3), p[1] + 1]; if (ok(q[0], q[1]) && !bl[id(q[0], q[1])] && ty[id(q[0], q[1])] !== G.WATER) place('wchest', q[0], q[1], 0, 0, { tier: Math.min(3, tierOf() + 1) }); place('digspot', p[0] - 1, p[1] + 2); } }
+    if (dd > 0 && R2() < 0.42) { const p = spot(1, 0); if (p) place('wchest', p[0], p[1], 0, 0, { tier: tierOf() }); }
+    if (dd >= 2 && R2() < 0.08) { const p = spot(1, 1); if (p) place('shrine', p[0], p[1]); }
+    if (dd >= 1 && bio !== 'lake' && R2() < (bio === 'meadow' ? 0.05 : 0.11)) { const p = spot(1, 1); if (p) place('mring', p[0], p[1]); }
+  }
   // 5) 막힌 칸 때문에 못 가는 곳이 생기면 그 물건을 치움 (길은 항상 이어짐)
   for (let pass = 0; pass < 30; pass++) {
     const seen = new Uint8Array(N), q = [id(hx, hy)]; seen[q[0]] = 1;

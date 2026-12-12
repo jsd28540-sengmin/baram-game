@@ -60,10 +60,12 @@ window.FONMSG = m => {
         else if (f.k === 'bees') syn('bees');
         else if (f.k === 'eat') play('potion', .7);
         else if (f.k === 'heart') play('buff', .6);
-        else if (f.k === 'leaf') syn('rustle'); }
+        else if (f.k === 'leaf') syn('rustle');
+        else if (f.k === 'spark') play('buff', .55);
+        else if (f.k === 'meteor') play('bossin', .6); }
         { const k = m.Z && m.Z.some(z => z.z === 'zk'); if (k && !kingSeen) play('bossin'); kingSeen = !!k; }
         break;
-      case 'got': if (m.src === 'rare' || m.src === 'chest') play('rare'); else if (m.src === 'craft') play('anvil', .7); else if (m.src === 'fish') play('coin', .6); else if (m.src !== 'dig' && m.src !== 'gather') play('pickup', .7); break;
+      case 'got': if (m.src === 'rare' || m.src === 'chest' || m.src === 'wchest' || m.src === 'meteor') play('rare'); else if (m.src === 'dis') play('anvil', .8); else if (m.src === 'craft') play('anvil', .7); else if (m.src === 'fish') play('coin', .6); else if (m.src !== 'dig' && m.src !== 'gather') play('pickup', .7); break;
       case 'act': if (m.k === 'dig') { syn('dig'); setTimeout(() => S.act && S.act.k === 'dig' && syn('dig'), Math.min(900, (m.dur || 1000) / 2)); } else if (m.k === 'gather') syn('rustle'); else if (m.k === 'fish') syn('cast'); break;
       case 'bite': syn('bite'); break;
       case 'tent': if (!S._sndIn) play('door'); S._sndIn = 1; break;
@@ -72,6 +74,7 @@ window.FONMSG = m => {
       case 'tamed': play('levelup'); break;
       case 'msg': if (m.c === '#ffb4b4') play('error', .6); else if (/자랐어요/.test(m.m)) play('levelup', .8); break;
       case 'trade': if (m.done) play('coin'); break;
+      case 'ench': setTimeout(() => play(m.ok ? 'levelup' : m.broke ? 'dead' : 'error', m.ok ? .9 : .7), 900); play('anvil', .8); break;
     }
   } catch (e) { }
 };
@@ -79,7 +82,7 @@ window.FONMSG = m => {
 setInterval(() => {
   if (!S.ready) return setBgm('bgm_title');
   if (S.inT) return setBgm('bgm_town');
-  if ([...S.Z.values()].some(z => z.z === 'zk')) return setBgm('bgm_boss');
+  if ([...S.Z.values()].some(z => z.z === 'zk') || ([...S.A.values()].some(a => a.sp === 'awolf') )) return setBgm('bgm_boss');
   setBgm(S.tm >= (S.NIGHT0 || 0.7) - 0.02 ? 'bgm_night' : 'bgm_field');
 }, 1000);
 // 버튼 누르는 소리

@@ -207,8 +207,8 @@ must('forest/fnet.js', '같은 코드로 서버가 두 개 생기지 않게', '�
 must('forest/fnet.js', '같은 코드 서버가 먼저 켜져 있으면 이 서버는 멈춤', '숲: 나중에 켜진 중복 서버 멈춤');
 must('forest/fgame.js', '화면 밖 친구: 화면 가장자리에 방향 화살표', '숲: 화면 밖 친구 방향 표시');
 must('forest/fui.js', '근처에 보이는 사람 + 서버가 알려준 멀리 있는 사람', '숲: 지도 친구 위치 빠짐없이');
-must('forest/fdata.js', 'BASE_SLOTS: 40 }', '숲: 기본 가방 40칸');
-must('forest/fgame.js', '쓴 모자를 머리에', '숲: 모자 쓰면 머리에 보임');
+must('forest/fdata.js', 'BASE_SLOTS: 40,', '숲: 기본 가방 40칸');
+must('forest/fgame.js', '모자를 쓰면 모자 아래 머리카락만 보이게 윗부분을 잘라 그림', '숲: 모자는 머리에 씀(머리 위에 얹지 않음)');
 must('forest/fui.js', 'function itemPop(anchor, it, eqk, q)', '숲: 아이템 누르면 옆에 행동 버튼');
 must('forest/fui.js', '제작 완료를 화면 가운데에 크게 알림', '숲: 제작 완료 큰 알림');
 must('forest/fui.js', 'id=\"benter\"', '숲: 텐트 창에 들어가기 버튼');
@@ -226,6 +226,17 @@ must('forest/fgame.js', '석궁 화살은 내 것도 보이게', '숲: 내 화�
 must('forest/fui.js', '서버가 예전 버전이면 화면 위에 계속 보이는 안내', '숲: 예전 서버 경고 배너');
 must('forest/fengine.js', '0.64부터 밤 (난이도: 밤이 더 김)', '숲: 난이도 상향');
 must('forest/fengine.js', 'function dropOnDeath(p)', '숲: 쓰러지면 물건 일부 떨어뜨림');
+must('forest/fgame.js', '입은 옷·모자를 그 모습대로', '숲: 장착하면 옷·모자 외형이 바뀜');
+must('forest/gfx/f_wear.js', 'window.FWEAR=', '숲: 직접 그린 옷·모자 그림');
+must('forest/fengine.js', 'function onEnch(p, m)', '숲: 무기·옷 확률 강화');
+must('forest/fengine.js', 'function onDis(p, m)', '숲: 장비 분해 → 강화석');
+must('forest/fengine.js', 'function onSort(p)', '숲: 가방 정리');
+must('forest/fengine.js', 'function events(t, night)', '숲: 별똥별·상인·황금 토끼·늑대 무리·핏빛 달');
+must('forest/fworld.js', "wchest: { s: 0.8", '숲: 숲 곳곳 보물상자·석상·버섯 고리·폐야영지');
+must('forest/fui.js', '다 먹은 칸은 빈 칸으로', '숲: 퀵슬롯 다 먹으면 빈 칸');
+must('forest/fui.js', 'const foodTag = it =>', '숲: 음식 ⚡❤ 효과 표시');
+must('forest/fdata.js', 'const FBUF = {', '숲: 음식마다 다른 효과');
+must('forest/fui.js', "id=\"bsort\"", '숲: 가방 정리 버튼');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');
