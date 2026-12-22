@@ -1,248 +1,244 @@
-// 예정의 숲: 무작위 숲 구역 만들기 (같은 씨앗이면 방장·손님 모두 똑같이 생성 → 지도를 보낼 필요 없음)
+// 예정의 숲 3D: 아주 넓은 숲(4km×4km) 만들기 — 같은 씨앗이면 서버·폰 모두 똑같이 생성 (지도를 보낼 필요 없음)
+// 주의: 기기마다 결과가 달라지지 않게 땅·물건 자리 계산에는 + - * / sqrt 와 정수 해시만 씀 (sin·cos·pow 금지)
 (function () {
-const T = 40, CW = 16, CH = 22, WN = 48, OX = 24, OY = 24; // 구역 16×22칸, 세계 48×48구역 (아주 넓음)
-const G = { GRASS: 0, PATH: 1, MOSS: 2, DEEP: 3, WATER: 4, SAND: 5, SWAMP: 6 };
-// 물건: s=그림 배율, fp=[폭,깊이] 막히는 칸 (발 기준 아래쪽 줄부터 위로), g=채집
+const T = 40, CW = 32, CH = 32, WN = 128, OX = 64, OY = 64; // 1m = 40, 구역 32m, 세계 128×128구역 = 4096m
+const G = { GRASS: 0, PATH: 1, MOSS: 2, DEEP: 3, WATER: 4, SAND: 5, SWAMP: 6, ROCK: 7, SNOW: 8 };
+const BIO = ['forest', 'deep', 'meadow', 'birch', 'autumn', 'swamp', 'snow', 'rocky', 'haunted', 'bamboo'];
+const BIOKR = { forest: '참나무 숲', deep: '거목의 숲', meadow: '꽃 들판', birch: '자작나무 숲', autumn: '단풍 숲', swamp: '안개 늪', snow: '눈 덮인 고원', rocky: '바위 산', haunted: '죽은 숲', bamboo: '대나무 숲' };
+// 물건: c=부딪히는 반지름(m), tree=나무, r=채집 닿는 거리(m)
 const PROP = {
-  pine: { s: 1, fp: [1, 1], tree: 1 }, pineau: { s: 1, fp: [1, 1], tree: 1 }, oak: { s: 1.05, fp: [1, 1], tree: 1 }, apple: { s: 0.95, fp: [1, 1], tree: 1 }, hive: { s: 0.95, fp: [1, 1], tree: 1 }, dead: { s: 0.9, fp: [1, 1], tree: 1 },
-  cliff1: { s: 1.1, fp: [4, 3] }, cliff2: { s: 1.1, fp: [4, 3] }, cliff3: { s: 1.1, fp: [4, 3] }, cliff4: { s: 1.1, fp: [4, 3] },
-  boulder: { s: 0.9, fp: [2, 1] }, rocks3: { s: 0.8, fp: [2, 1] }, berryR: { s: 0.75, fp: [2, 1] }, berryB: { s: 0.75, fp: [2, 1] },
-  fern: { s: 0.7, fp: null }, stepstone: { s: 0.6, fp: null }, tgrass: { s: 0.9, fp: null }, flowers: { s: 0.9, fp: null }, log: { s: 1, fp: null }, stump: { s: 1, fp: null }, mush: { s: 0.9, fp: null },
-  reed: { s: 0.9, fp: null }, lily: { s: 0.8, fp: null, water: 1 }, pebble: { s: 0.9, fp: null }, digspot: { s: 0.9, fp: null },
-  // 탐험 거리: 보물상자·고대 석상·버섯 고리·버려진 야영지 (걸어서 지나갈 수 있음)
-  wchest: { s: 0.8, fp: null, big: 1 }, shrine: { s: 0.82, fp: null, big: 1 }, mring: { s: 1, fp: null }, ruin: { s: 1.05, fp: null, big: 1 } };
-// 지어 놓는 시설
-// 차지하는 칸 폭 = 그림 폭에 맞춤 (그림이 칸보다 넓으면 옆 시설과 겹쳐 보임)
-const BUILD = { workbench: { s: 1, fp: [4, 1], px: [154, 113] }, campfire: { s: 0.8, fp: [3, 1], px: [144, 110] }, garden: { s: 1.2, fp: [5, 2], px: [148, 110] }, tent1: { s: 1.4, fp: [6, 2], px: [150, 108] }, tent2: { s: 1.4, fp: [6, 2], px: [152, 132] }, tent3: { s: 1.55, fp: [7, 3], px: [172, 145] }, stbox: { s: 0.82, fp: [3, 1], px: [89, 76] } };
+  oak: { c: 0.42, tree: 1 }, pine: { c: 0.36, tree: 1 }, fir: { c: 0.38, tree: 1 }, giant: { c: 1.45, tree: 1 }, birch: { c: 0.24, tree: 1 }, pineau: { c: 0.36, tree: 1 }, apple: { c: 0.3, tree: 1 }, hive: { c: 0.42, tree: 1 },
+  dead: { c: 0.32, tree: 1 }, willow: { c: 0.45, tree: 1 }, sfir: { c: 0.36, tree: 1 }, bamboo: { c: 0.55, tree: 1 },
+  boulder: { c: 1.0 }, crag: { c: 2.6 }, rocks3: { c: 0 }, berryR: { c: 0 }, berryB: { c: 0 }, bush: { c: 0 }, fern: { c: 0 }, flowers: { c: 0 }, mush: { c: 0 }, log: { c: 0 }, biglog: { c: 0 }, stump: { c: 0.35 }, reed: { c: 0 }, lily: { c: 0 }, digspot: { c: 0 },
+  wchest: { c: 0.45, big: 1 }, shrine: { c: 0.6, big: 1 }, mring: { c: 0 }, ruin: { c: 1.1, big: 1 }, deadfire: { c: 0 }, menhir: { c: 0.75 }, elder: { c: 3.3 }, cabin: { c: 0 }, cave: { c: 0 }, crys: { c: 0.3 }, plane: { c: 0 }, scrapheap: { c: 0.5 }, spring: { c: 0 }, tower: { c: 0 }, grave: { c: 0.3 }, den: { c: 0 }, bones: { c: 0 }, sign: { c: 0.1 } };
+// 지어 놓는 시설: r=차지하는 반지름(px), c=부딪히는 반지름(px)
+const BUILD = { workbench: { r: 50, c: 36 }, campfire: { r: 40, c: 20 }, garden: { r: 72, c: 0 }, tent1: { r: 74, c: 56 }, tent2: { r: 96, c: 74 }, tent3: { r: 124, c: 98 }, stbox: { r: 32, c: 22 } };
+// ── 해시·잡음 ──
 const h32 = (...a) => { let h = 2166136261 >>> 0; for (const v of a) { const s = String(v); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } h ^= 124; h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; };
 const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 let SEED = 1;
+const hi = (x, y, s) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul((s * 7919) ^ SEED, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1103515245); h = Math.imul(h ^ (h >>> 15), 1597334677); return (h ^ (h >>> 16)) >>> 0; };
+const GX = [1, -1, 1, -1, 1.4142, -1.4142, 0, 0], GY = [1, 1, -1, -1, 0, 0, 1.4142, -1.4142];
+function n2(x, y, s) { // 부드러운 잡음 -1~1
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+  const a = hi(x0, y0, s) & 7, b = hi(x0 + 1, y0, s) & 7, c = hi(x0, y0 + 1, s) & 7, d = hi(x0 + 1, y0 + 1, s) & 7;
+  const A = GX[a] * fx + GY[a] * fy, B = GX[b] * (fx - 1) + GY[b] * fy, C = GX[c] * fx + GY[c] * (fy - 1), E = GX[d] * (fx - 1) + GY[d] * (fy - 1);
+  return A + (B - A) * u + (C + (E - C) * u - A - (B - A) * u) * v;
+}
+const ss = (a, b, x) => { const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const WM = WN * CW, CM = WM / 2; // 세계 크기(m), 가운데
+// ── 땅 높이 (m) ── 물 높이는 0
+function rawH(x, y) {
+  const wx = x + n2(x / 170, y / 170, 11) * 38, wy = y + n2(x / 170, y / 170, 12) * 38;
+  const ds = Math.sqrt((x - CM) * (x - CM) + (y - CM) * (y - CM)), sp = 1 - ss(60, 190, ds);
+  const cont = n2(wx / 760, wy / 760, 1), hill = n2(wx / 150, wy / 150, 2) + n2(wx / 71, wy / 71, 3) * 0.45;
+  const mm = ss(0.08, 0.42, n2(wx / 620, wy / 620, 4) + cont * 0.25) * (1 - sp);
+  let h = 6.5 + cont * 13 + hill * (7 + mm * 9);
+  if (mm > 0.001) { const r = 1 - Math.abs(n2(wx / 235, wy / 235, 5)) * 1.6, r2 = 1 - Math.abs(n2(wx / 98, wy / 98, 6)) * 1.5; h += mm * (r > 0 ? r * r : 0) * 74 + mm * r2 * 9; }
+  // 층진 절벽 (바위 지대)
+  const tm = ss(0.18, 0.34, n2(x / 330, y / 330, 7)) * (1 - sp);
+  if (tm > 0.001 && h > 3) { const st = 6.5, k = h / st, f = k - Math.floor(k), t = (Math.floor(k) + ss(0.62, 0.92, f)) * st; h += (t - h) * tm * 0.92; }
+  // 강: 골짜기를 깎음
+  const rv = Math.abs(n2(wx / 560, wy / 560, 8)), rw = 1 - ss(0.012, 0.075 + mm * 0.02, rv);
+  if (rw > 0) { const k = rw * (1 - sp); h += (-2.6 - h) * k * k * (h > 0 ? 1 : 0.6); }
+  // 가장자리: 넘을 수 없는 산
+  const e = Math.min(x, y, WM - x, WM - y); if (e < 90) h += (1 - ss(10, 90, e)) * 70;
+  if (sp > 0) h += (5.2 + hill * 1.6 - h) * sp;
+  // 잔굴곡
+  h += (n2(x / 23, y / 23, 9) * 0.9 + n2(x / 7.5, y / 7.5, 10) * 0.22) * (h > 0.6 ? 1 : 0.45);
+  return h;
+}
+// ── 탐험지(랜드마크): 128m 칸마다 하나씩 있을 수 있음 ──
+const LMN = { cabin: '버려진 오두막', ruincamp: '버려진 야영지', circle: '고대의 돌 원', elder: '천년 거목', cave: '수정 동굴', plane: '추락한 비행기', spring: '숲속 온천', tower: '무너진 탑', grave: '잊힌 묘지', den: '늑대 굴', bearden: '곰 굴' };
+const LMR = { cabin: 7, ruincamp: 8, circle: 11, elder: 9, cave: 11, plane: 10, spring: 7, tower: 8, grave: 10, den: 8, bearden: 9 };
+const LC = new Map(), MC = 128;
+function lmCell(i, j) {
+  const k = i * 1000 + j; let v = LC.get(k); if (v !== undefined) return v; LC.set(k, null); v = null;
+  const R = rng(hi(i, j, 50)), c0 = Math.floor(CM / MC), dd = Math.max(Math.abs(i - c0), Math.abs(j - c0)), md = Math.max(Math.abs(i - c0 + 0.5), Math.abs(j - c0 + 0.5));
+  if (i >= 0 && j >= 0 && i < WM / MC && j < WM / MC && (R() < (md < 2 ? 0.95 : 0.6))) for (let tr = 0; tr < 14 && !v; tr++) {
+    const x = Math.round((i + 0.24 + R() * 0.52) * MC), y = Math.round((j + 0.24 + R() * 0.52) * MC), h = rawH(x, y);
+    const pick = R(), q = Math.floor(R() * 4); if (h < 1.6) continue;
+    if (Math.abs(x - CM) + Math.abs(y - CM) < 45) continue;
+    const s = Math.max(Math.abs(rawH(x + 6, y) - h), Math.abs(rawH(x - 6, y) - h), Math.abs(rawH(x, y + 6) - h), Math.abs(rawH(x, y - 6) - h)); if (s > 3.2) continue;
+    const b = BIO[biomeI(x, y, h)];
+    const tb = { deep: ['elder', 'elder', 'cave', 'circle', 'den', 'bearden', 'ruincamp', 'tower'], meadow: ['spring', 'circle', 'cabin', 'plane', 'ruincamp'], forest: ['cabin', 'ruincamp', 'plane', 'tower', 'den', 'circle', 'spring', 'cave', 'elder'], birch: ['cabin', 'spring', 'circle', 'ruincamp', 'tower'], autumn: ['cabin', 'elder', 'circle', 'bearden', 'ruincamp', 'tower'], swamp: ['grave', 'plane', 'cabin', 'ruincamp'], snow: ['cave', 'plane', 'spring', 'bearden', 'den'], rocky: ['cave', 'cave', 'tower', 'den', 'spring'], haunted: ['grave', 'grave', 'tower', 'cabin', 'plane'], bamboo: ['spring', 'circle', 'ruincamp', 'cabin'] }[b];
+    v = { id: 'L' + i + '_' + j, k: tb[Math.floor(pick * tb.length)], x, y, h, q, b }; v.R = LMR[v.k]; v.n = LMN[v.k];
+  }
+  LC.set(k, v); return v;
+}
+const lmAt = (x, y) => lmCell(Math.floor(x / MC), Math.floor(y / MC));
+function height(x, y) {
+  let h = rawH(x, y); const L = lmAt(x, y);
+  if (L) { const dx = x - L.x, dy = y - L.y, d2 = dx * dx + dy * dy, R = L.R, R2 = R * 1.9; if (d2 < R2 * R2) { h += (L.h - h) * (1 - ss(R * 0.85, R2, Math.sqrt(d2))); if (L.k === 'spring') h -= (1 - ss(1.6, 3.6, Math.sqrt(d2))) * 1.05; } }
+  return h;
+}
+const hPx = (x, y) => height(x / T, y / T);
+function slope(x, y) { const a = height(x + 0.6, y) - height(x - 0.6, y), b = height(x, y + 0.6) - height(x, y - 0.6); return Math.sqrt(a * a + b * b) / 1.2; }
+// ── 숲 종류 ──
+function biomeI(x, y, h) {
+  const jx = x + n2(x / 13, y / 13, 30) * 7, jy = y + n2(x / 13, y / 13, 31) * 7;
+  const ds = Math.sqrt((x - CM) * (x - CM) + (y - CM) * (y - CM));
+  const cold = h + n2(jx / 60, jy / 60, 32) * 9; if (cold > 47) return 6;
+  if (cold > 33) return 7;
+  const A = n2(jx / 430, jy / 430, 33), B = n2(jx / 390, jy / 390, 34), C = n2(jx / 330, jy / 330, 35);
+  if (ds < 95) return 0;
+  if (h < 3.6 && B < 0.02 && C > -0.25) return 5;
+  if (C > 0.35 && ds > 420) return 8;
+  if (A > 0.17) return 1; if (A < -0.29) return 2;
+  if (B > 0.2) return 4; if (B < -0.22) return 3;
+  if (C < -0.26) return 9; return 0;
+}
+function trail(x, y) { // 오솔길 0~1
+  const a = Math.abs(n2(x / 215 + n2(x / 60, y / 60, 41) * 0.12, y / 215, 40)), b = Math.abs(n2(x / 290, y / 290 + n2(x / 70, y / 70, 43) * 0.1, 42));
+  return Math.max(1 - ss(0.007, 0.015, a), 1 - ss(0.0055, 0.0115, b));
+}
+const clearing = (x, y) => n2(x / 38, y / 38, 44); // 0.34 넘으면 빈터
+// 숲이 빽빽한 정도 (그늘·풀 색에 씀)
+const DENS = [0.62, 0.74, 0.07, 0.68, 0.62, 0.4, 0.42, 0.18, 0.46, 0.8];
+function cover(x, y, b) { if (clearing(x, y) > 0.34) return 0.05; return DENS[b] * (0.75 + n2(x / 26, y / 26, 45) * 0.9); }
+// ── 구역 물건 놓기 ──
 const cache = new Map();
-function setSeed(s) { SEED = s >>> 0; cache.clear(); }
+function setSeed(s) { SEED = s >>> 0; cache.clear(); LC.clear(); }
 const inWorld = (cx, cy) => cx >= 0 && cy >= 0 && cx < WN && cy < WN;
-// 구역 사이 문(길) 위치: 양쪽 구역이 같은 값을 얻음
-const gateE = (cx, cy) => 3 + h32(SEED, 'E', cx, cy) % (CH - 7); // cx와 cx+1 사이 (세로 줄 번호)
-const gateS = (cx, cy) => 3 + h32(SEED, 'S', cx, cy) % (CW - 7); // cy와 cy+1 사이 (가로 칸 번호)
-// 부드러운 잡음 (칸 단위, 구역 경계에서 이어짐)
-function vnoise(x, y, sc, salt) {
-  const gx = Math.floor(x / sc), gy = Math.floor(y / sc), fx = x / sc - gx, fy = y / sc - gy;
-  const v = (i, j) => (h32(SEED, salt, gx + i, gy + j) % 1000) / 1000;
-  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-  return (v(0, 0) * (1 - sx) + v(1, 0) * sx) * (1 - sy) + (v(0, 1) * (1 - sx) + v(1, 1) * sx) * sy;
-}
-function biomeOf(cx, cy) {
-  if (Math.abs(cx - OX) + Math.abs(cy - OY) <= 0) return 'meadow';
-  const n = vnoise(cx, cy, 3, 'bio'), m = vnoise(cx + 50, cy + 50, 2, 'bio2');
-  if (m > 0.76) return 'lake'; if (n < 0.28) return 'meadow'; if (n > 0.7) return 'deep'; if (m < 0.2) return 'swamp'; return 'forest';
-}
+const TREES = [
+  { oak: 5, pine: 1.6, fir: 1, apple: 0.7, hive: 0.22, birch: 0.5 }, { giant: 2.2, fir: 4.5, pine: 1.6, hive: 0.12, dead: 0.25 }, { oak: 2, apple: 2, hive: 0.4, birch: 0.6 }, { birch: 8, oak: 0.6, fir: 0.5 }, { pineau: 7, oak: 0.8, hive: 0.15, fir: 0.5 },
+  { willow: 3, dead: 2.4, pine: 0.4 }, { sfir: 6, dead: 0.4 }, { pine: 3, sfir: 0.8, dead: 0.7 }, { dead: 7, fir: 0.5 }, { bamboo: 9, oak: 0.3 }];
+const Q8 = [[1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1], [0.7071, -0.7071]];
+const rot4 = (q, x, y) => q === 0 ? [x, y] : q === 1 ? [-y, x] : q === 2 ? [-x, -y] : [y, -x];
 function gen(cx, cy) {
-  const R = rng(h32(SEED, 'c', cx, cy)), N = CW * CH;
-  const ty = new Uint8Array(N), bl = new Uint8Array(N), keep = new Uint8Array(N), obj = [];
-  const bio = biomeOf(cx, cy), bx = cx * CW, by = cy * CH;
-  const id = (x, y) => y * CW + x, ok = (x, y) => x >= 0 && y >= 0 && x < CW && y < CH;
-  // 1) 바닥 무늬
-  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
-    const wx = bx + x, wy = by + y, a = vnoise(wx, wy, 5, 'moss'), b = vnoise(wx, wy, 7, 'deep');
-    // 숲 종류는 구역마다 다르지만 바닥은 경계에서 서서히 바뀌게 (구역 경계 직선 방지)
-    const nT = vnoise(wx / CW, wy / CH, 3, 'bio'), mT = vnoise((wx / CW) + 50, (wy / CH) + 50, 2, 'bio2');
-    const deepW = Math.max(0, Math.min(1, (nT - 0.58) / 0.2)), swW = Math.max(0, Math.min(1, (0.3 - mT) / 0.15)) * (nT > 0.28 && nT <= 0.7 ? 1 : 0.3);
-    let t = G.GRASS;
-    if (a > 0.66 - deepW * 0.3) t = G.MOSS;
-    if (b > 0.8 - deepW * 0.36) t = G.DEEP;
-    if (swW > 0 && a > 0.75 - swW * 0.35) t = G.SWAMP;
-    ty[id(x, y)] = t;
+  const R = rng(hi(cx, cy, 60)), bx = cx * CW, by = cy * CH, obj = [], col = []; let n = 0;
+  const put = (t, x, y, o) => { o = Object.assign({ id: cx + '_' + cy + '_' + (n++), t, x: Math.round(x * T), y: Math.round(y * T), s: 1, r: Math.round(R() * 1000) / 1000 }, o || {}); obj.push(o); const c = (o.c != null ? o.c : PROP[t].c) * (o.c != null ? 1 : o.s); if (c > 0) col.push(o.x, o.y, c * T); if (o.cs) for (const [dx, dy, r] of o.cs) col.push(o.x + dx * T, o.y + dy * T, r * T); return o; };
+  const mx = bx + CW / 2, my = by + CH / 2, bi = biomeI(mx, my, height(mx, my)), bio = BIO[bi];
+  const dm = Math.sqrt((mx - CM) * (mx - CM) + (my - CM) * (my - CM)); // 처음 장소에서 거리(m)
+  const tierOf = up => { const r = R(), t = dm < 260 ? (r < 0.88 ? 1 : 2) : dm < 750 ? (r < 0.4 ? 1 : r < 0.93 ? 2 : 3) : (r < 0.5 ? 2 : 3); return Math.min(3, t + (up || 0)); };
+  // 1) 탐험지
+  const L = lmAt(mx, my), near = L && Math.abs(L.x - mx) < CW && Math.abs(L.y - my) < CH ? L : null;
+  if (L && Math.floor(L.x / CW) === cx && Math.floor(L.y / CH) === cy) landmark(L, put, R, tierOf);
+  const inLM = (x, y, m) => near && (x - near.x) * (x - near.x) + (y - near.y) * (y - near.y) < (near.R + m) * (near.R + m);
+  const free = (x, y, r) => { for (let i = 0; i < col.length; i += 3) { const dx = col[i] - x * T, dy = col[i + 1] - y * T, q = col[i + 2] + r * T; if (dx * dx + dy * dy < q * q) return false; } return true; };
+  // 2) 나무: 3.2m 칸마다 하나씩 (흐트러뜨려서), 숲 종류·빈터·길·경사에 따라
+  for (let j = 0; j < 10; j++) for (let i = 0; i < 10; i++) {
+    const x = bx + (i + 0.08 + R() * 0.84) * 3.2, y = by + (j + 0.08 + R() * 0.84) * 3.2, pr = R(), pk = R(), sc = R(), vr = R();
+    const h = height(x, y); if (h < 0.35) { continue; }
+    const b = biomeI(x, y, h); let d = cover(x, y, b); if (pr > d) continue;
+    if (Math.abs(x - CM) < 9 && Math.abs(y - CM) < 9) continue;
+    if (inLM(x, y, 1.5) || trail(x, y) > 0.05 || slope(x, y) > (b === 7 ? 1.1 : 0.85)) continue;
+    const ws = TREES[b]; let s = 0; for (const k in ws) s += ws[k]; let r = pk * s, t = 'oak'; for (const k in ws) { r -= ws[k]; if (r <= 0) { t = k; break; } }
+    if (t === 'giant' && !free(x, y, 3.4)) t = 'fir'; if (!free(x, y, t === 'giant' ? 3.2 : 1.3)) continue;
+    const o = put(t, x, y, { s: Math.round((t === 'giant' ? 0.85 + sc * 0.4 : 0.72 + sc * 0.62) * 100) / 100, v: Math.floor(vr * 3) });
+    // 큰 나무 둘레에 버섯
+    if (t !== 'dead' && t !== 'bamboo' && vr > 0.86) { const q = Q8[Math.floor(sc * 8)], e = PROP[t].c * o.s + 0.55; put('mush', x + q[0] * e, y + q[1] * e, { v: Math.floor(pk * 30) % 3 }); }
   }
-  // 2) 길: 각 문 → 가운데 모임 지점 (항상 걸어갈 길 보장)
-  const hx = 5 + Math.floor(R() * (CW - 10)), hy = 6 + Math.floor(R() * (CH - 12));
-  const gates = [];
-  if (inWorld(cx + 1, cy)) gates.push([CW - 1, gateE(cx, cy), 'h']);
-  if (inWorld(cx - 1, cy)) gates.push([0, gateE(cx - 1, cy), 'h']);
-  if (inWorld(cx, cy + 1)) gates.push([gateS(cx, cy), CH - 1, 'v']);
-  if (inWorld(cx, cy - 1)) gates.push([gateS(cx, cy - 1), 0, 'v']);
-  const mark = (x, y) => { for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (ok(x + dx, y + dy)) { ty[id(x + dx, y + dy)] = G.PATH; keep[id(x + dx, y + dy)] = 1; } };
-  for (const [gx, gy] of gates) {
-    let x = gx, y = gy; mark(x, y); let guard = 0;
-    while ((x !== hx || y !== hy) && guard++ < 200) {
-      const dx = hx - x, dy = hy - y;
-      if (Math.abs(dx) > Math.abs(dy) ? R() < 0.78 : R() < 0.22) x += Math.sign(dx) || 0; else y += Math.sign(dy) || 0;
-      if (x === gx && y === gy) continue; mark(Math.min(x, CW - 2), Math.min(y, CH - 2));
-    }
-  }
-  for (let y = hy - 1; y <= hy + 2; y++) for (let x = hx - 1; x <= hx + 2; x++) if (ok(x, y)) { ty[id(x, y)] = G.PATH; keep[id(x, y)] = 1; }
-  // 캠핑 빈터: 나무·바위가 없는 풀밭 (텐트·작업대를 지을 자리)
-  const clr = new Uint8Array(N);
-  const nClear = bio === 'meadow' ? 2 : 1;
-  for (let k = 0, tr = 0; k < nClear && tr < 60; tr++) {
-    const cw = 10 + Math.floor(R() * 3), chh = 6 + Math.floor(R() * 2), x0 = 1 + Math.floor(R() * (CW - cw - 1)), y0 = 1 + Math.floor(R() * (CH - chh - 1));
-    let bad = 0; for (let j = 0; j < chh; j++) for (let i = 0; i < cw; i++) if (keep[id(x0 + i, y0 + j)] || clr[id(x0 + i, y0 + j)]) bad++;
-    if (bad > cw * 2) continue; // 길이 조금 걸치는 건 괜찮음
-    for (let j = 0; j < chh; j++) for (let i = 0; i < cw; i++) clr[id(x0 + i, y0 + j)] = 1; k++;
-  }
-  const nearKeep = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (ok(x + i, y + j) && keep[id(x + i, y + j)]) return true; return false; };
-  // 3) 연못 (낚시터)
-  const pondP = bio === 'lake' ? 1 : bio === 'swamp' ? 0.55 : bio === 'meadow' ? 0.35 : 0.28;
-  if (R() < pondP) for (let tr = 0; tr < 14; tr++) {
-    const rx = 1.6 + R() * (bio === 'lake' ? 3 : 2), ry = 1.4 + R() * (bio === 'lake' ? 2.6 : 1.6);
-    const px = 2 + rx + R() * (CW - 4 - 2 * rx), py = 2 + ry + R() * (CH - 4 - 2 * ry);
-    const cells = []; let bad = false;
-    for (let y = Math.floor(py - ry - 1); y <= Math.ceil(py + ry + 1) && !bad; y++) for (let x = Math.floor(px - rx - 1); x <= Math.ceil(px + rx + 1); x++) {
-      const d = ((x + 0.5 - px) / rx) ** 2 + ((y + 0.5 - py) / ry) ** 2;
-      const wob = 1 + (vnoise(bx + x, by + y, 2, 'pw') - 0.5) * 0.45;
-      if (d < wob) { if (!ok(x, y) || x < 1 || y < 1 || x > CW - 2 || y > CH - 2 || nearKeep(x, y, 1) || clr[id(x, y)]) { bad = true; break; } cells.push([x, y]); }
-    }
-    if (bad || cells.length < 5) continue;
-    for (const [x, y] of cells) { ty[id(x, y)] = G.WATER; bl[id(x, y)] = 1; }
-    for (const [x, y] of cells) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = x + i, Y = y + j; if (ok(X, Y) && ty[id(X, Y)] !== G.WATER && !keep[id(X, Y)]) ty[id(X, Y)] = G.SAND; }
-    if (bio !== 'lake') break;
-  }
-  // 4) 물건 놓기
-  let n = 0;
-  const free = (x, y, w, h, gap) => { // (x,y)= 발밑 왼쪽 칸, 위로 h줄
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const X = x + i, Y = y - j; if (X < 1 || Y < 1 || X > CW - 2 || Y > CH - 2) return false; const k = id(X, Y); if (bl[k] || ty[k] === G.WATER || keep[k] || clr[k]) return false; }
-    if (gap && nearKeep(x + (w >> 1), y, 1)) return false; return true;
-  };
-  const place = (t, x, y, w, h, extra) => {
-    const o = Object.assign({ id: cx + '_' + cy + '_' + (n++), t, x: (bx + x) * T + (w ? w * T / 2 : T / 2), y: (by + y) * T + T - 6 }, extra || {});
-    if (w) { o.fp = [bx + x, by + y - h + 1, w, h]; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) bl[id(x + i, y - j)] = 1; }
-    obj.push(o); return o;
-  };
-  const pick = ws => { let s = 0; for (const k in ws) s += ws[k]; let r = R() * s; for (const k in ws) { r -= ws[k]; if (r <= 0) return k; } return Object.keys(ws)[0]; };
-  // 절벽 덩어리
-  const nCliff = bio === 'deep' ? 2 : bio === 'forest' ? (R() < 0.6 ? 1 : 0) : bio === 'meadow' ? (R() < 0.3 ? 1 : 0) : 0;
-  for (let c = 0, tr = 0; c < nCliff && tr < 40; tr++) { const x = 1 + Math.floor(R() * (CW - 6)), y = 4 + Math.floor(R() * (CH - 6)); if (!free(x - 1, y + 1, 6, 5, 0) || nearKeep(x + 1, y, 1) || nearKeep(x + 1, y - 2, 1)) continue; place('cliff' + (1 + Math.floor(R() * 4)), x, y, 4, 3); c++; }
-  // 나무
-  const TW = { forest: { pine: 3, oak: 3, apple: 1.2, pineau: 1.6, hive: 0.45, dead: 0.4 }, deep: { pine: 4, pineau: 2, oak: 2, hive: 0.6, dead: 0.7 }, meadow: { oak: 2, apple: 2.6, pine: 1, pineau: 0.8, hive: 0.6 }, swamp: { dead: 3, pine: 1.2, oak: 1 }, lake: { pine: 2, oak: 2, apple: 1, pineau: 1 } }[bio];
-  const nTree = { forest: 18, deep: 26, meadow: 8, swamp: 9, lake: 8 }[bio];
-  const trees = [];
-  for (let c = 0, tr = 0; c < nTree && tr < 260; tr++) {
-    const x = 1 + Math.floor(R() * (CW - 2)), y = 2 + Math.floor(R() * (CH - 3));
-    if (!free(x, y, 1, 1, 1)) continue;
-    // 앞(아래) 나무의 잎이 뒤 나무 줄기를 덮지 않게: 세로로 4줄 안에서는 좌우 2칸 이상 떨어뜨림
-    if (trees.some(([a, b]) => { const dx = Math.abs(a - x), dy = Math.abs(b - y); return (dy >= 1 && dy <= 4 && dx < 3) || (dy === 5 && dx < 2) || Math.hypot(dx * 1.1, dy) < 2.6; })) continue;
-    // 절벽 바로 뒤(위)에 서서 줄기가 가려지는 자리 금지
-    let hid = false; for (let j = 1; j <= 3 && !hid; j++) for (let i = -1; i <= 1; i++) if (ok(x + i, y + j) && bl[id(x + i, y + j)]) { hid = true; break; }
-    if (hid) continue;
-    { let cv = false; for (let j = 1; j <= 4 && !cv; j++) for (let i = -2; i <= 2; i++) if (ok(x + i, y - j) && clr[id(x + i, y - j)]) { cv = true; break; } if (cv) continue; } // 빈터 앞(아래)에 서서 빈터를 가리는 나무 금지
-    trees.push([x, y]); place(pick(TW), x, y, 1, 1, { fl: R() < 0.5 ? 1 : 0 }); c++;
-  }
-  // 나무 줄기 앞(아래 1~3줄)에는 바위·덤불을 두지 않음 / 작은 장식은 막힌 물건에 딱 붙지 않게
-  const nearTrunk = (x, y, w) => trees.some(([a, b]) => b < y && b >= y - 3 && a >= x - 1 && a <= x + w);
-  const hugs = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (ok(x + i, y + j) && bl[id(x + i, y + j)] && !trees.some(([a, b]) => a === x + i && b === y + j)) return true; return trees.some(([a, b]) => a === x && (b === y || b === y - 1)); };
-  const scatter = (t, cnt, w, h, need) => { for (let c = 0, tr = 0; c < cnt && tr < 80; tr++) { const x = 1 + Math.floor(R() * (CW - 3)), y = 2 + Math.floor(R() * (CH - 3)); if (need && !need(x, y)) continue;
-    if (w ? (!free(x, y, w, h, 1) || nearTrunk(x, y, w)) : (bl[id(x, y)] || ty[id(x, y)] === G.WATER || (t !== 'pebble' && t !== 'tgrass' && keep[id(x, y)]) || (t !== 'tgrass' && t !== 'pebble' && hugs(x, y)) || (clr[id(x, y)] && !['tgrass', 'flowers', 'pebble', 'digspot'].includes(t)))) continue; place(t, x, y, w, h); c++; } };
-  scatter('boulder', bio === 'meadow' ? 1 : R() < 0.5 ? 1 : 0, 2, 1);
-  scatter('rocks3', R() < 0.6 ? 1 : 0, 2, 1);
-  scatter(R() < 0.5 ? 'berryR' : 'berryB', bio === 'meadow' ? 3 : 1 + Math.floor(R() * 2), 2, 1);
-  scatter('fern', 1 + Math.floor(R() * 3)); scatter('flowers', bio === 'meadow' ? 5 : 2); scatter('tgrass', 6 + Math.floor(R() * 6)); scatter('mush', bio === 'deep' ? 3 : 1);
-  scatter('log', R() < 0.5 ? 1 : 0); scatter('stump', R() < 0.5 ? 1 : 0); scatter('pebble', 2 + Math.floor(R() * 3)); scatter('stepstone', R() < 0.3 ? 1 : 0);
-  scatter('reed', 3, 0, 0, (x, y) => ty[id(x, y)] === G.SAND);
-  scatter('digspot', 2 + Math.floor(R() * 3));
-  for (let k = 0; k < N; k++) if (ty[k] === G.WATER && R() < 0.07) { const x = k % CW, y = (k / CW) | 0; place('lily', x, y); }
-  // 탐험 거리 (따로 된 무작위 → 예전 지도의 나무·바위 자리는 그대로)
-  { const R2 = rng(h32(SEED, 'ex', cx, cy)), dd = Math.abs(cx - OX) + Math.abs(cy - OY);
-    const spot = (w2, h2) => { for (let tr = 0; tr < 40; tr++) { const x = 1 + w2 + Math.floor(R2() * (CW - 2 - w2 * 2)), y = 2 + h2 + Math.floor(R2() * (CH - 3 - h2 * 2)); let bad = false;
-      for (let j = -h2; j <= h2 && !bad; j++) for (let i = -w2; i <= w2; i++) { if (!ok(x + i, y + j)) { bad = true; break; } const k = id(x + i, y + j); if (bl[k] || ty[k] === G.WATER || keep[k] || clr[k]) { bad = true; break; } }
-      if (!bad && !obj.some(o => o.fp && Math.abs(o.x - (bx + x + 0.5) * T) < T * (w2 + 2) && Math.abs(o.y - (by + y + 1) * T) < T * 2.5)) return [x, y]; } return null; };
-    const tierOf = () => dd < 3 ? 1 : dd < 8 ? (R2() < 0.7 ? 2 : 1) : (R2() < 0.55 ? 3 : 2);
-    if (dd >= 3 && R2() < 0.07) { const p = spot(2, 1); if (p) { place('ruin', p[0], p[1], 0, 0, { fl: R2() < 0.5 ? 1 : 0 }); const q = [p[0] + (p[0] < CW / 2 ? 3 : -3), p[1] + 1]; if (ok(q[0], q[1]) && !bl[id(q[0], q[1])] && ty[id(q[0], q[1])] !== G.WATER) place('wchest', q[0], q[1], 0, 0, { tier: Math.min(3, tierOf() + 1) }); place('digspot', p[0] - 1, p[1] + 2); } }
-    if (dd > 0 && R2() < 0.42) { const p = spot(1, 0); if (p) place('wchest', p[0], p[1], 0, 0, { tier: tierOf() }); }
-    if (dd >= 2 && R2() < 0.08) { const p = spot(1, 1); if (p) place('shrine', p[0], p[1]); }
-    if (dd >= 1 && bio !== 'lake' && R2() < (bio === 'meadow' ? 0.05 : 0.11)) { const p = spot(1, 1); if (p) place('mring', p[0], p[1]); }
-  }
-  // 5) 막힌 칸 때문에 못 가는 곳이 생기면 그 물건을 치움 (길은 항상 이어짐)
-  for (let pass = 0; pass < 30; pass++) {
-    const seen = new Uint8Array(N), q = [id(hx, hy)]; seen[q[0]] = 1;
-    while (q.length) { const k = q.pop(), x = k % CW, y = (k / CW) | 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + i, Y = y + j; if (!ok(X, Y)) continue; const kk = id(X, Y); if (!seen[kk] && !bl[kk]) { seen[kk] = 1; q.push(kk); } } }
-    let lost = -1; for (let k = 0; k < N; k++) if (!bl[k] && !seen[k]) { lost = k; break; }
-    if (lost < 0) break;
-    // 못 가는 칸 옆에 있는 막는 물건 하나 제거
-    const lx = lost % CW, ly = (lost / CW) | 0; let best = -1, bd = 1e9;
-    obj.forEach((o, i) => { if (!o.fp) return; const fx = o.fp[0] - bx, fy = o.fp[1] - by; const d = Math.max(0, fx - lx, lx - (fx + o.fp[2] - 1)) + Math.max(0, fy - ly, ly - (fy + o.fp[3] - 1)); if (d < bd) { bd = d; best = i; } });
-    if (best < 0) { for (let k = 0; k < N; k++) if (!bl[k] && !seen[k]) bl[k] = 1; break; } // 물에 갇힌 칸은 막음
-    const o = obj[best]; for (let j = 0; j < o.fp[3]; j++) for (let i = 0; i < o.fp[2]; i++) bl[id(o.fp[0] - bx + i, o.fp[1] - by + j)] = 0; obj.splice(best, 1);
-  }
-  obj.sort((a, b) => a.y - b.y);
-  return { cx, cy, bio, ty, bl, obj, hx: bx + hx, hy: by + hy };
+  // 3) 바위·덤불·통나무…
+  const scat = (t, cnt, o) => { o = o || {}; const N = Math.floor(cnt) + (R() < cnt - Math.floor(cnt) ? 1 : 0); for (let k = 0; k < N; k++) for (let tr = 0; tr < 6; tr++) {
+    const x = bx + 0.8 + R() * (CW - 1.6), y = by + 0.8 + R() * (CH - 1.6), sc = R(), vr = R(), h = height(x, y);
+    if (o.water ? !(h < -0.5 && h > -2.2) : o.shore ? !(h > -0.35 && h < 0.5) : h < 0.3) continue; if (inLM(x, y, 1)) continue; if (!o.water && slope(x, y) > (o.sl || 0.7)) continue; if (!o.path && trail(x, y) > 0.1) continue; if (!free(x, y, o.gap == null ? 0.6 : o.gap)) continue;
+    if (Math.abs(x - CM) < 5 && Math.abs(y - CM) < 5) continue;
+    const b = biomeI(x, y, h); put(t, x, y, Object.assign({ s: Math.round((o.s0 || 0.8) * 100 + sc * (o.s1 || 0.5) * 100) / 100, v: Math.floor(vr * 3) }, o.ex ? o.ex(b, sc, vr, x, y) : {})); break; } };
+  const rk = bi === 7 ? 3 : bi === 6 ? 1.6 : bi === 1 ? 1.4 : bi === 2 ? 0.5 : 0.8;
+  scat('crag', rk * 0.28, { gap: 3.2, sl: 1.2, s0: 0.7, s1: 0.8 }); scat('boulder', rk * 1.3, { gap: 1.6, sl: 1.1, s0: 0.5, s1: 1.1 }); scat('rocks3', rk * 0.9);
+  if (bi !== 6 && bi !== 8) { scat('berryR', bi === 2 ? 1.5 : 0.75); scat('berryB', bi === 1 || bi === 3 ? 1.1 : 0.45); }
+  scat('bush', [2.4, 2, 1.6, 2, 2, 1.6, 0.3, 0.6, 0.6, 0.8][bi], { s0: 0.7, s1: 0.8 });
+  scat('fern', [1.2, 3, 0.2, 0.8, 0.5, 1, 0, 0.2, 0.2, 1.2][bi]); scat('flowers', [1.1, 0.4, 3.4, 1.3, 0.6, 0.3, 0.1, 0.7, 0.1, 0.4][bi]); scat('mush', [0.7, 1.4, 0.2, 0.7, 0.9, 0.8, 0, 0, 0.7, 0.3][bi]);
+  scat('log', 0.4, { gap: 1 }); scat('stump', 0.35, { gap: 0.8 });
+  if (bi === 0 || bi === 1 || bi === 8) scat('biglog', bi === 1 ? 0.5 : 0.22, { gap: 3, sl: 0.4, ex: (b, sc, vr) => { const q = Math.floor(vr * 8), L2 = 3.6, a = Q8[q], cs = []; for (let k = -3; k <= 3; k++) cs.push([a[0] * L2 * k / 3, a[1] * L2 * k / 3, 0.55]); return { r: q / 8, cs, s: 1 }; } });
+  scat('reed', bi === 5 ? 4 : 2, { shore: 1 }); scat('lily', bi === 5 ? 4 : 1.2, { water: 1, sl: 9 }); scat('digspot', 0.6, { path: 1 });
+  if (dm > 50) scat('wchest', 0.1, { gap: 1.2, ex: () => ({ tier: tierOf(), s: 1 }) });
+  if (dm > 120) { scat('shrine', 0.014, { gap: 2, ex: () => ({ s: 1 }) }); scat('mring', bi === 1 || bi === 4 ? 0.035 : 0.014, { gap: 2.4, ex: () => ({ s: 1 }) }); }
+  if (bi === 8 || bi === 5) scat('bones', 0.35);
+  const by2 = {}; for (const o of obj) by2[o.id] = o;
+  return { cx, cy, bio, bi, obj, by: by2, col: Float32Array.from(col), lm: L && Math.floor(L.x / CW) === cx && Math.floor(L.y / CH) === cy ? L : null };
+}
+// 탐험지 물건 배치
+function landmark(L, put, R, tierOf) {
+  const { x, y, q } = L, at = (dx, dy) => { const [a, b] = rot4(q, dx, dy); return [x + a, y + b]; }, P = (t, dx, dy, o) => { const [a, b] = at(dx, dy); return put(t, a, b, o); }, C = list => list.map(([dx, dy, r]) => { const [a, b] = rot4(q, dx, dy); return [a, b, r]; }), rq = q / 4;
+  if (L.k === 'cabin') { const w = []; for (let i = -6; i <= 6; i++) { w.push([i * 0.5, -2.5, 0.3]); if (Math.abs(i) > 1) w.push([i * 0.5, 2.5, 0.3]); } for (let j = -4; j <= 4; j++) { w.push([-3, j * 0.5, 0.3]); w.push([3, j * 0.5, 0.3]); } P('cabin', 0, 0, { r: rq, cs: C(w) }); P('wchest', -2, -1.6, { r: rq, tier: tierOf(1) }); P('stump', 4.6, 2.6); P('log', 4.4, 0.6); P('digspot', -4.6, 3); }
+  else if (L.k === 'ruincamp') { P('ruin', 0, -2.4, { r: rq }); P('deadfire', 0, 1.6); P('log', -2.2, 1.8); P('wchest', 2.8, -1.4, { r: rq, tier: tierOf(1) }); P('digspot', -3.4, -1); P('digspot', 3, 3.4); }
+  else if (L.k === 'circle') { for (let i = 0; i < 8; i++) if (R() < 0.88) put('menhir', x + Q8[i][0] * 7.2, y + Q8[i][1] * 7.2, { s: 0.85 + R() * 0.35, r: i / 8, v: Math.floor(R() * 3) }); P('shrine', 0, 0, { r: rq }); P('digspot', 3, 0); P('flowers', -3, 1); P('flowers', 1, 3.6); }
+  else if (L.k === 'elder') { put('elder', x, y, { r: rq }); P('mring', 0, 7, {}); P('wchest', 4.6, -1, { r: rq, tier: tierOf(1) }); P('mush', -4.2, 0.6); P('mush', -3.6, 2.6); P('mush', 3.6, 2.6); P('fern', 1, 5); }
+  else if (L.k === 'cave' || L.k === 'bearden') { const w = []; for (let i = 0; i < 24; i++) { if (i >= 5 && i <= 7) continue; const a = Q8[Math.floor(i / 3) % 8], b = Q8[(Math.floor(i / 3) + 1) % 8], f = (i % 3) / 3; let dx = a[0] + (b[0] - a[0]) * f, dy = a[1] + (b[1] - a[1]) * f; const l = Math.sqrt(dx * dx + dy * dy); w.push([dx / l * 6.6, dy / l * 6.6, 1.15]); } P('cave', 0, 0, { r: rq, cs: C(w), bear: L.k === 'bearden' ? 1 : 0 });
+    if (L.k === 'cave') { P('wchest', 0, -3.6, { r: rq, tier: 3 }); P('crys', -3.4, -2.6, { s: 1.1 }); P('crys', 3.6, -1.8, { s: 0.9 }); P('crys', 2, -4.2, { s: 0.7 }); P('crys', -4.2, 0.4, { s: 0.75 }); } else { P('wchest', -2.6, -3.4, { r: rq, tier: tierOf(1) }); P('bones', 1.6, -2); P('bones', -1, 0.4); P('bones', 3, 0.6); } }
+  else if (L.k === 'plane') { const w = []; for (let i = -6; i <= 6; i++) w.push([i * 0.75, 0, 1.0]); P('plane', 0, 0, { r: rq, cs: C(w) }); P('wchest', 2.4, 3.2, { r: rq, tier: tierOf(1) }); P('scrapheap', -3, 3); P('scrapheap', 5.4, -2.6); P('scrapheap', -6.2, -2.2); }
+  else if (L.k === 'spring') { P('spring', 0, 0, { r: rq }); P('boulder', 4.6, 1.4, { s: 0.6 }); P('boulder', -4.4, -1.8, { s: 0.7 }); P('flowers', -3.4, 4); P('flowers', 4, -3.8); }
+  else if (L.k === 'tower') { const w = []; for (let i = 0; i < 24; i++) { if (i >= 5 && i <= 7) continue; const a = Q8[Math.floor(i / 3) % 8], b = Q8[(Math.floor(i / 3) + 1) % 8], f = (i % 3) / 3; let dx = a[0] + (b[0] - a[0]) * f, dy = a[1] + (b[1] - a[1]) * f; const l = Math.sqrt(dx * dx + dy * dy); w.push([dx / l * 4, dy / l * 4, 0.65]); } P('tower', 0, 0, { r: rq, cs: C(w) }); P('wchest', 0, -2, { r: rq, tier: tierOf(1) }); P('digspot', 1.6, 0.4); P('rocks3', 5.6, 3); P('rocks3', -5.8, 1); }
+  else if (L.k === 'grave') { for (let j = -1; j <= 1; j++) for (let i = -2; i <= 2; i++) if (R() < 0.86) P('grave', i * 2.6 + (R() - 0.5) * 0.4, j * 3.2 + (R() - 0.5) * 0.4, { r: rq, v: Math.floor(R() * 3), s: 0.9 + R() * 0.3 }); P('digspot', 1.3, 1.6); P('digspot', -3.9, -1.6); P('digspot', 3.9, 4.6); P('wchest', 0, -5.4, { r: rq, tier: tierOf(1) }); P('dead', 7, -5, { s: 1, v: 1 }); }
+  else if (L.k === 'den') { P('crag', -3.2, -2.8, { s: 1 }); P('crag', 2.6, -3.4, { s: 0.9 }); P('den', 0, 0, { r: rq }); P('bones', 1.4, 1.2); P('bones', -1.8, 2); P('wchest', 0, -1.4, { r: rq, tier: tierOf(1) }); }
 }
 function chunk(cx, cy) {
   if (!inWorld(cx, cy)) return null;
   const k = cx * 1000 + cy; let c = cache.get(k);
-  if (!c) { c = gen(cx, cy); cache.set(k, c); if (cache.size > 260) { const first = cache.keys().next().value; cache.delete(first); } }
+  if (!c) { c = gen(cx, cy); cache.set(k, c); if (cache.size > 1400) { let i = 0; for (const f of cache.keys()) { cache.delete(f); if (++i > 200) break; } } }
   return c;
 }
-const DYN = new Map(); // 지은 시설이 막는 칸: "tx,ty" → 시설 id
-function tileAt(tx, ty) { const cx = Math.floor(tx / CW), cy = Math.floor(ty / CH), c = chunk(cx, cy); if (!c) return -1; return c.ty[(ty - cy * CH) * CW + (tx - cx * CW)]; }
-function blockedT(tx, ty) { const cx = Math.floor(tx / CW), cy = Math.floor(ty / CH), c = chunk(cx, cy); if (!c) return true; if (c.bl[(ty - cy * CH) * CW + (tx - cx * CW)]) return true; return DYN.has(tx + ',' + ty); }
-const blockedP = (x, y) => blockedT(Math.floor(x / T), Math.floor(y / T));
-// 발 둘레(가로 20, 세로 10)로 충돌
-const RX = 11, RY = 6;
-const hit = (x, y) => blockedP(x - RX, y - RY) || blockedP(x + RX, y - RY) || blockedP(x - RX, y + RY) || blockedP(x + RX, y + RY);
-function moveSlide(x, y, dx, dy) {
-  // 모서리에 걸려 멈추지 않게: 한 축이 막히면 다른 축으로 미끄러지고, 살짝 옆으로 비켜 감
-  let nx = x + dx, ny = y + dy;
-  if (!hit(nx, ny)) return [nx, ny];
-  if (dx && !hit(x + dx, y)) return [x + dx, y];
-  if (dy && !hit(x, y + dy)) return [x, y + dy];
-  const sp = Math.hypot(dx, dy);
-  if (dx && !dy) for (const s of [1, -1]) if (!hit(x + dx, y + s * sp * 0.8)) return [x + dx * 0.3, y + s * sp * 0.8];
-  if (dy && !dx) for (const s of [1, -1]) if (!hit(x + s * sp * 0.8, y + dy)) return [x + s * sp * 0.8, y + dy * 0.3];
-  // 바위·나무 정면에 막히면 가까운 틈(1칸 안) 쪽으로 저절로 돌아감
-  const ax = Math.abs(dx) >= Math.abs(dy);
-  for (let k = 4; k <= 44; k += 4) for (const s of [1, -1]) {
-    const ox = ax ? 0 : s * k, oy = ax ? s * k : 0;
-    if (!hit(x + ox + dx, y + oy + dy)) {
-      let clear = true; for (let q = 4; q <= k; q += 4) if (hit(x + (ax ? 0 : s * q), y + (ax ? s * q : 0))) { clear = false; break; }
-      if (clear) return ax ? [x, y + s * Math.min(sp, k)] : [x + s * Math.min(sp, k), y];
-    }
-  }
-  return [x, y];
-}
-// 막힌 곳에 서 있으면 가장 가까운 빈 곳으로
-function unstick(x, y) {
-  if (!hit(x, y)) return [x, y];
-  for (let r = 1; r < 12; r++) for (let a = 0; a < 16; a++) { const nx = x + Math.cos(a / 16 * 6.283) * r * 14, ny = y + Math.sin(a / 16 * 6.283) * r * 14; if (!hit(nx, ny)) return [nx, ny]; }
-  return [x, y];
-}
-// 낚시: 근처 물 칸
-function nearWater(x, y, r) { const tx = Math.floor(x / T), ty2 = Math.floor(y / T); r = r || 2; let best = null, bd = 1e9; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (tileAt(tx + i, ty2 + j) === G.WATER) { const px = (tx + i + 0.5) * T, py = (ty2 + j + 0.5) * T, d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = [px, py]; } } return best && bd < r * T + 10 ? best : null; }
-// 시설 바로 앞(아래쪽)에 나무·절벽이 있으면 시설을 가려서 어색함 → 짓기 금지
-// 다른 시설과 1칸 이상 띄우기 + 옆·위 나무 가지가 시설 그림을 덮지 않게
-function buildClear(tx0, ty0, w, h) {
-  const ty1 = ty0 + h - 1;
-  for (let j = ty0 - 2; j <= ty1 + 1; j++) for (let i = tx0 - 1; i <= tx0 + w; i++) if (DYN.has(i + ',' + j)) return false;
-  for (let cy = Math.floor((ty0 - 3) / CH); cy <= Math.floor((ty1 + 2) / CH); cy++) for (let cx = Math.floor((tx0 - 3) / CW); cx <= Math.floor((tx0 + w + 3) / CW); cx++) {
-    const c = chunk(cx, cy); if (!c) continue;
-    for (const o of c.obj) { const P = PROP[o.t]; if (!P.tree && !o.t.startsWith('cliff') && o.t !== 'boulder') continue; const ox = Math.floor(o.x / T), oy = Math.floor(o.y / T);
-      if (oy >= ty0 - 1 && oy <= ty1 && ox >= tx0 - 2 && ox <= tx0 + w + 1) return false; }
-  }
-  return true;
-}
-// 그림 크기로 겹침 검사: 시설끼리, 시설과 나무·바위·절벽 (앞 나무가 시설을 덮거나 시설이 뒤 나무 줄기를 덮으면 안 됨)
-const brect = (it, cx, fy) => { const B = BUILD[it], w = B.px[0] * B.s, h = B.px[1] * B.s; return [cx - w / 2, fy - h, cx + w / 2, fy]; };
-const ovl = (a, b, m) => a[0] - m < b[2] && a[2] + m > b[0] && a[1] - m < b[3] && a[3] + m > b[1];
-function placeOK(it, tx0, ty0, w, h, blds) {
-  const cx = (tx0 + w / 2) * T, fy = (ty0 + h) * T - 4, R = brect(it, cx, fy);
-  for (const b of blds || []) if (BUILD[b.t] && ovl(R, brect(b.t, b.x, b.y), 10)) return false;
-  for (let cy = Math.floor((R[1] - 260) / T / CH); cy <= Math.floor((R[3] + 260) / T / CH); cy++) for (let ccx = Math.floor((R[0] - 120) / T / CW); ccx <= Math.floor((R[2] + 120) / T / CW); ccx++) {
-    const c = chunk(ccx, cy); if (!c) continue;
-    for (const o of c.obj) { const P = PROP[o.t]; if (!P.fp) continue;
-      if (P.tree) {
-        const canopy = [o.x - 82, o.y - 195, o.x + 82, o.y], trunk = [o.x - 22, o.y - 75, o.x + 22, o.y + 4];
-        if (o.y > fy - 6 && ovl(R, canopy, 12)) return false; // 앞 나무가 시설을 덮음
-        if (o.y <= fy && ovl(R, trunk, 4)) return false; // 시설이 뒤 나무 줄기를 덮음
-      } else { const sp = window.FSPR && window.FSPR[o.t]; const hw = sp ? sp[2] * P.s / 2 : P.fp[0] * T / 2 + 10, hh = sp ? sp[5] * P.s : P.fp[1] * T + 50; if (ovl(R, [o.x - hw, o.y - hh, o.x + hw, o.y], 6)) return false; }
-    }
-  }
-  return true;
-}
-function covered(tx0, ty1, w) {
-  for (let cy = Math.floor((ty1 - 2) / CH); cy <= Math.floor((ty1 + 4) / CH); cy++) for (let cx = Math.floor((tx0 - 3) / CW); cx <= Math.floor((tx0 + w + 3) / CW); cx++) {
-    const c = chunk(cx, cy); if (!c) continue;
-    for (const o of c.obj) { const P = PROP[o.t]; if (!P.tree && !o.t.startsWith('cliff')) continue; const ox = Math.floor(o.x / T), oy = Math.floor(o.y / T), half = P.tree ? 1 : 2;
-      if (oy > ty1 && oy <= ty1 + 3 && ox + half >= tx0 && ox - half < tx0 + w) return true; }
-  }
+const chunkAt = (x, y) => chunk(Math.floor(x / T / CW), Math.floor(y / T / CH));
+const biomeOf = (cx, cy) => { const c = chunk(cx, cy); return c ? c.bio : 'forest'; };
+const biomeP = (x, y) => biomeI(x / T, y / T, hPx(x, y));
+// 바닥 종류 (땅파기·낚시)
+function tileAt(tx, ty) { const x = tx + 0.5, y = ty + 0.5; if (x < 0 || y < 0 || x > WM || y > WM) return -1; const h = height(x, y); if (h < -0.15) return G.WATER; if (trail(x, y) > 0.4) return G.PATH; if (h < 0.5) return G.SAND; const b = biomeI(x, y, h); return b === 5 ? G.SWAMP : b === 1 ? G.DEEP : b === 6 ? G.SNOW : b === 7 ? G.ROCK : G.GRASS; }
+// ── 부딪힘: 나무·바위는 둥근 기둥, 물·가파른 곳은 땅 높이로 ──
+const BR = 12, SWIM = -1.15, WADE = -0.55, MAXS = 1.15; // 몸 반지름(px), 헤엄 깊이, 동물이 들어가는 깊이, 오를 수 있는 경사
+const BLD = []; // 지은 시설 {x,y,c,sid}
+function hitC(x, y, r) { // 물건과 겹치나
+  for (const b of BLD) if (b.c > 0) { const dx = b.x - x, dy = b.y - y, q = b.c + r; if (dx * dx + dy * dy < q * q) return true; }
+  const cs = CW * T, x0 = Math.floor((x - 170) / cs), x1 = Math.floor((x + 170) / cs), y0 = Math.floor((y - 170) / cs), y1 = Math.floor((y + 170) / cs);
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const c = chunk(i, j); if (!c) return true; const a = c.col; for (let k = 0; k < a.length; k += 3) { const dx = a[k] - x, dy = a[k + 1] - y, q = a[k + 2] + r; if (dx * dx + dy * dy < q * q) return true; } }
   return false;
 }
-function spawnPoint() { const c = chunk(OX, OY); return [c.hx * T + T, c.hy * T + T]; }
-window.FW = { T, CW, CH, WN, OX, OY, G, PROP, BUILD, h32, rng, setSeed, chunk, tileAt, blockedT, blockedP, hit, moveSlide, unstick, nearWater, spawnPoint, covered, buildClear, placeOK, DYN, biomeOf, get seed() { return SEED; } };
+const under = o => { if (PROP[o.t].c > 0 || !BLD.length) return false; for (const b of BLD) { const dx = b.x - o.x, dy = b.y - o.y, q = (b.r || b.c) + 8; if (dx * dx + dy * dy < q * q) return true; } return false; }; // 시설 밑에 깔린 풀·꽃·버섯은 숨김
+const hitP = (x, y) => hitC(x, y, BR - 2); // 사람: 물은 헤엄칠 수 있음
+const hit = (x, y) => hPx(x, y) < WADE || hitC(x, y, BR - 2);
+function moveSlide(x, y, dx, dy, swim) {
+  let nx = x + dx, ny = y + dy; const r = BR;
+  // 1) 가파른 오르막은 옆으로 미끄러짐
+  const d = Math.sqrt(dx * dx + dy * dy); if (d < 1e-6) return [x, y];
+  const h0 = hPx(x, y), st = Math.max(d, 8), ux = dx / d, uy = dy / d; let h1 = hPx(x + ux * st, y + uy * st);
+  if ((h1 - h0) * T / st > MAXS && h1 > -0.8) {
+    const gx = (hPx(x + 10, y) - hPx(x - 10, y)), gy = (hPx(x, y + 10) - hPx(x, y - 10)), gl = Math.sqrt(gx * gx + gy * gy) || 1, k = (dx * gx + dy * gy) / gl;
+    nx = x + dx - gx / gl * k; ny = y + dy - gy / gl * k; const dd = Math.sqrt((nx - x) * (nx - x) + (ny - y) * (ny - y)); if (dd < 1e-6) return [x, y];
+    if ((hPx(x + (nx - x) / dd * st, y + (ny - y) / dd * st) - h0) * T / st > MAXS * 1.1) return [x, y];
+  }
+  // 2) 물
+  if (!swim && hPx(nx, ny) < WADE && hPx(nx, ny) < h0) { if (hPx(nx, y) >= WADE) ny = y; else if (hPx(x, ny) >= WADE) nx = x; else return [x, y]; }
+  // 3) 둥근 물건은 밀려나며 자연스럽게 돌아감
+  const cs = CW * T;
+  for (let it = 0; it < 3; it++) { let any = false;
+    const push = (bx, by, br) => { const ex = nx - bx, ey = ny - by, q = br + r, d2 = ex * ex + ey * ey; if (d2 < q * q) { const l = Math.sqrt(d2) || 0.001; nx = bx + ex / l * (q + 0.01); ny = by + ey / l * (q + 0.01); any = true; } };
+    for (const b of BLD) if (b.c > 0) push(b.x, b.y, b.c);
+    const x0 = Math.floor((nx - 170) / cs), x1 = Math.floor((nx + 170) / cs), y0 = Math.floor((ny - 170) / cs), y1 = Math.floor((ny + 170) / cs);
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const c = chunk(i, j); if (!c) return [x, y]; const a = c.col; for (let k = 0; k < a.length; k += 3) push(a[k], a[k + 1], a[k + 2]); }
+    if (!any) return [nx, ny]; }
+  return hitC(nx, ny, r - 3) ? [x, y] : [nx, ny];
+}
+function unstick(x, y) {
+  x = clamp(x, 2000, WM * T - 2000); y = clamp(y, 2000, WM * T - 2000);
+  const bad = (a, b) => hit(a, b) || slope(a / T, b / T) > MAXS;
+  if (!bad(x, y)) return [x, y];
+  for (let r = 1; r < 60; r++) for (let a = 0; a < 8; a++) { const q = Q8[a], nx = x + q[0] * r * 16, ny = y + q[1] * r * 16; if (!bad(nx, ny)) return [nx, ny]; }
+  return [x, y];
+}
+// 낚시: 가까운 물 (바라보는 쪽 먼저)
+function nearWater(x, y, r, yaw) { r = r || 6; let best = null, bs = 1e9; const fx = yaw == null ? 0 : -Math.sin(yaw), fy = yaw == null ? 0 : -Math.cos(yaw);
+  for (let d = 1; d <= r; d++) for (let a = 0; a < 8; a++) { const px = x + Q8[a][0] * d * T, py = y + Q8[a][1] * d * T; if (hPx(px, py) < -0.35) { const s = d - (Q8[a][0] * fx + Q8[a][1] * fy) * 3; if (s < bs) { bs = s; best = [px, py]; } } }
+  if (yaw != null) for (let d = 2; d <= r; d++) { const px = x + fx * d * T, py = y + fy * d * T; if (hPx(px, py) < -0.35) return [px + fx * T, py + fy * T]; }
+  return best; }
+// 시설 짓기 자리 검사 (서버·폰 같은 규칙) → 안 되면 이유
+function placeBad(it, x, y, blds) {
+  const B = BUILD[it], r = B.r, m = r / T, X = x / T, Y = y / T, h = height(X, Y);
+  if (h < 0.3) return '물가·물속에는 지을 수 없어요';
+  let lo = h, hi2 = h; for (const q of Q8) { const k = height(X + q[0] * m, Y + q[1] * m); lo = Math.min(lo, k); hi2 = Math.max(hi2, k); } if (lo < 0.1) return '물가에는 지을 수 없어요'; if (hi2 - lo > 0.75 + m * 0.42) return '땅이 너무 기울었어요. 평평한 곳을 찾아 주세요';
+  for (const b of blds || []) { const k = BUILD[b.t]; if (k && Math.sqrt((b.x - x) * (b.x - x) + (b.y - y) * (b.y - y)) < r + k.r - 6) return '다른 시설과 너무 붙어 있어요'; }
+  const cs = CW * T; for (let j = Math.floor((y - r - 170) / cs); j <= Math.floor((y + r + 170) / cs); j++) for (let i = Math.floor((x - r - 170) / cs); i <= Math.floor((x + r + 170) / cs); i++) { const c = chunk(i, j); if (!c) return '여기에는 지을 수 없어요'; const a = c.col; for (let k = 0; k < a.length; k += 3) { const dx = a[k] - x, dy = a[k + 1] - y, q = a[k + 2] + r - 8; if (dx * dx + dy * dy < q * q) return '나무나 바위가 걸려요. 조금 옮겨 주세요'; } }
+  return null;
+}
+function spawnPoint() { return unstick(CM * T, CM * T); }
+// 둘레의 탐험지 (지도·나침반)
+function landmarksNear(x, y, r) { const o = [], X = x / T, Y = y / T, m = r / T; for (let j = Math.floor((Y - m) / MC); j <= Math.floor((Y + m) / MC); j++) for (let i = Math.floor((X - m) / MC); i <= Math.floor((X + m) / MC); i++) { const L = lmCell(i, j); if (L && Math.hypot(L.x - X, L.y - Y) <= m) o.push(L); } return o; }
+const lmById = id => { const [i, j] = String(id).slice(1).split('_').map(Number); return lmCell(i, j); };
+// 가 본 구역 목록 ↔ 짧은 글자 (저장·전송용)
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function exPack(set) { const n = Math.ceil(WN * WN / 6), a = new Uint8Array(n); for (const k of set) { const cx = Math.floor(k / 1000), cy = k % 1000; if (cx < 0 || cy < 0 || cx >= WN || cy >= WN) continue; const i = cx * WN + cy; a[Math.floor(i / 6)] |= 1 << (i % 6); } let o = ''; for (let i = 0; i < n;) { let r = 1; if (!a[i]) { while (i + r < n && !a[i + r] && r < 63) r++; if (r > 2) { o += '.' + B64[r]; i += r; continue; } } o += B64[a[i]]; i++; } return o; }
+function exUnpack(s) { const set = new Set(); let i = 0; for (let p = 0; p < s.length; p++) { if (s[p] === '.') { i += B64.indexOf(s[++p]); continue; } const v = B64.indexOf(s[p]); for (let b = 0; b < 6; b++) if (v >> b & 1) { const q = i * 6 + b; set.add(Math.floor(q / WN) * 1000 + q % WN); } i++; } return set; }
+window.FW = { under, exPack, exUnpack, T, CW, CH, WN, OX, OY, WM, CM, G, BIO, BIOKR, PROP, BUILD, LMN, h32, hi, rng, n2, ss, setSeed, chunk, chunkAt, height, hPx, slope, biomeI, biomeP, biomeOf, trail, clearing, cover, tileAt, hit, hitP, hitC, moveSlide, unstick, nearWater, placeBad, spawnPoint, landmarksNear, lmById, lmAt, BLD, SWIM, WADE, BR, get seed() { return SEED; } };
 })();

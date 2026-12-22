@@ -17,7 +17,7 @@ async function mqConnect(will) { const cs = await mqAll(will); cs.slice(1).forEa
 // 방장 쪽: 손님마다 보낼 것 모아서 보냄 (화면 정보는 최신 것 하나만)
 function makeRemote(emit) {
   const r = { out: [], snap: null, me: null, seen: Date.now(), emit };
-  r.conn = { send(o) { const m = JSON.parse(JSON.stringify(o)); if (m.t === 's') { if (r.snap && r.snap.fx) m.fx = r.snap.fx.concat(m.fx || []).slice(-30); if (r.snap && r.snap.TT && !m.TT) m.TT = r.snap.TT; if (r.snap && r.snap.PL && !m.PL) m.PL = r.snap.PL; r.snap = m; return; } if (m.t === 'me') { r.me = m; return; } r.out.push(m); } };
+  r.conn = { send(o) { const m = JSON.parse(JSON.stringify(o)); if (m.t === 's') { if (r.snap && r.snap.fx) m.fx = r.snap.fx.concat(m.fx || []).slice(-30); if (r.snap) for (const k in r.snap) if (!(k in m)) m[k] = r.snap[k]; r.snap = m; return; } if (m.t === 'me') { r.me = m; return; } r.out.push(m); } };
   return r;
 }
 function flush() {

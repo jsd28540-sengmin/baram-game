@@ -1,6 +1,7 @@
 import json, re, sys
 from PIL import Image
-base='/home/claude/baram/public/gfx/'
+import os
+base=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','gfx','')
 js=open(base+'chars.js').read(); A=json.loads(js[js.index('=')+1:].strip().rstrip(';'))
 img=Image.open(base+'chars.png').convert('RGBA')
 bad=[]
