@@ -60,9 +60,10 @@ void main(){ vK=int(aK.x+.5); vL=aK.w; float wd=aK.y/255.,ph=aK.z/255.; vec3 p=p
 #endif
  vP=w; vN=n; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const OBJ_F = COMMON + FLIT + `
-uniform sampler2DArray uGa,uGn,uBa,uBn; uniform sampler2D uLeaf; uniform float uFlash,uAlpha,uEm; in vec3 vP,vN,vO; in vec2 vUv; in vec4 vC; flat in int vK; in float vL,vG; out vec4 oC;
+uniform sampler2DArray uGa,uGn,uBa,uBn; uniform sampler2D uLeaf; uniform float uFlash,uAlpha,uEm,uNr; in vec3 vP,vN,vO; in vec2 vUv; in vec4 vC; flat in int vK; in float vL,vG; out vec4 oC;
 vec4 tri(sampler2DArray t,vec3 p,vec3 b,float l){ return texture(t,vec3(p.zy,l))*b.x+texture(t,vec3(p.xz,l))*b.y+texture(t,vec3(p.xy,l))*b.z; }
 void main(){ vec3 N=normalize(vN); float D=length(vP-uCam); vec3 alb=vC.rgb; float ao=vC.a,tr=0.,al=1.,spec=.04,gl=14.; vec3 em=vec3(0.);
+ if(D<uNr&&(vK==2||vK==8||(vK<10&&(vK==1||vK==9)&&vL<3.5&&vO.y>1.9))){ float k=smoothstep(uNr*.72,uNr,D); if(k<fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))+.001) discard; }
  if(vK==2||vK==8){ vec4 t=texture(uLeaf,vUv); vec2 dd=fwidth(vUv)*2048.; float ml=max(0.,log2(max(dd.x,dd.y))); float a=t.a*(1.+ml*.22); al=clamp((a-.5)/max(fwidth(a),.0001)+.5,0.,1.); if(al<.12) discard; alb=t.rgb*t.rgb*vC.rgb*1.05; tr=.62; 
 #ifdef PLACE
   N=normalize(N+vec3(0.,.8,0.));

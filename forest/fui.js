@@ -26,7 +26,7 @@ const showDone = (it, q) => { const el = $('done'); el.innerHTML = `${ic('i_' + 
 H.got = (g, src) => {
   if (src === 'craft') { craftBusy = 0; setTimeout(() => g[0] && showDone(g[0][0], g[0][1]), 60); }
   if (src === 'craft' && craftWant && g[0] && g[0][0] === craftWant) { const it = craftWant; craftWant = null; const d = D.I[it];
-    if (d && d.k === 'camp' && !S.inT) setTimeout(() => { H.startPlace(it); H.toast(`${d.n} 완성! 놓을 자리를 고르고 [여기에 놓기]를 누르세요`, '#b9f08a'); }, 150);
+    if (d && (d.k === 'camp' || d.k === 'house') && !S.inT) setTimeout(() => { H.startPlace(it); H.toast(`${d.n} 완성! 놓을 자리를 고르고 [여기에 놓기]를 누르세요`, '#b9f08a'); }, 150);
     else if (d && d.k === 'furn' && S.inT) setTimeout(() => H.startPlace(it), 150); } for (const [it, q] of g) { const d = document.createElement('div'); d.className = 'gt'; if (src === 'rare' || (D.I[it] && D.I[it].st === 1 && src !== 'craft')) d.style.background = 'rgba(92,72,26,.9)'; d.innerHTML = `${ic('i_' + it, 26)}<span>+${q} ${esc(nm(it))}</span>`; const box = $('gotl'); box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.remove(), 3100); } if (pnK === 'bag' || pnK === 'craft') safeRender(); };
 // ── 첫 화면 ──
 let gender = 'm';
@@ -186,6 +186,8 @@ H.action = () => {
     case 'hookwait': NET.send({ t: 'hook' }); S.act = null; break;
     case 'enter': NET.send({ t: 'enter', sid: tg.b.i }); break;
     case 'craft': open('craft'); break;
+    case 'door': case 'fix': case 'drink': NET.send({ t: tg.k, sid: tg.b.i }); if (tg.k === 'door') H.snd && H.snd('door'); break;
+    case 'kiln': craftTab = '재료'; open('craft'); break;
     case 'open': case 'pray': case 'ring': if (S.act && !S.act.pend && performance.now() - S.act.t0 > S.act.dur) S.act = null; if (!S.act) { S.act = { k: tg.k, t0: performance.now(), dur: tg.k === 'open' ? 1300 : 1500, pend: 1 }; NET.send({ t: tg.k, id: tg.o.id, px: S.x, py: S.y }); pendCheck(); } break;
     case 'mine': if (S.act && !S.act.pend && performance.now() - S.act.t0 > S.act.dur) S.act = null; if (!S.act) { S.act = { k: 'mine', t0: performance.now(), dur: 2200, pend: 1 }; NET.send({ t: 'mine', id: tg.e[0] }); pendCheck(); } break;
     case 'trader': traderId = tg.e[0]; open('trader'); break;
@@ -204,7 +206,7 @@ H.attack = () => { if (S.inT || S.dead || S.place || performance.now() - (S.atkT
 tapB($('bAct'), H.action); tapB($('bAtk'), H.attack); tapB($('bJump'), H.jump); tapB($('bDig'), H.dig);
 { let hold = null; const off = () => { clearInterval(hold); hold = null; }; $('bAtk').addEventListener('touchstart', () => { off(); hold = setInterval(H.attack, 470); }); for (const k of ['touchend', 'touchcancel']) addEventListener(k, e => { if (hold && ![...e.touches].some(t => $('bAtk').contains(t.target))) off(); }); } // 누르고 있으면 계속 공격
 tapB($('bEat'), () => { const f = bestFood(); if (!f) { H.toast('먹을 것이 없어요. 열매를 채집하거나 요리해 보세요', '#ffb4b4'); return; } NET.send({ t: 'use', it: f }); });
-document.querySelectorAll('.mb').forEach(b => tapB(b, () => open(b.dataset.p)));
+document.querySelectorAll('.mb[data-p]').forEach(b => tapB(b, () => open(b.dataset.p)));
 // 짓기·놓기
 H.startPlace = (it, move) => {
   S.place = { it, rot: 0 }; close(); $('place').classList.remove('hidden'); $('plOk').style.display = ''; $('plFlip').classList.remove('hidden');
@@ -215,7 +217,7 @@ const endPlace = () => { S.place = null; $('place').classList.add('hidden'); };
 H.endPlace = endPlace;
 tapB($('plOk'), () => {
   if (S.place && S.place.room) { const P = S.place, r = (P.rot || 0) & 3; if (!P.ok) { H.toast('다른 가구나 벽·문에 걸려요. 다른 곳을 바라보세요', '#ffb4b4'); return; } NET.send(P.move >= 0 ? { t: 'mvfurn', i: P.move, x: P.rx, y: P.ry, r } : { t: 'furn', it: P.it, x: P.rx, y: P.ry, r }); endPlace(); return; }
-  const p = H.placeInfo(); if (!p) return; if (!p.ok) { H.toast(p.bad || '여기는 놓을 수 없어요', '#ffb4b4'); return; } NET.send({ t: 'build', it: p.it, x: p.x, y: p.y, r: Math.round(p.r * 1000) / 1000 }); endPlace(); });
+  const p = H.placeInfo(); if (!p) return; if (!p.ok) { H.toast(p.bad || '여기는 놓을 수 없어요', '#ffb4b4'); return; } NET.send({ t: 'build', it: p.it, x: p.x, y: p.y, r: Math.round(p.r * 1000) / 1000, f: p.f || 0 }); const left = (S.inv.find(q => q[0] === p.it) || [0, 0])[1] - 1; if (W.BUILD[p.it].h && p.it !== 'hkit' && left > 0) { S.place._k = null; H.toast(`${D.I[p.it].n} ${left}개 남음 — 이어서 놓으세요`, '#cfe'); } else endPlace(); }); // 벽·바닥은 이어서 놓기
 tapB($('plFlip'), () => { if (S.place) S.place.rot = (S.place.rot || 0) + 1; });
 tapB($('plNo'), endPlace);
 H.tapWorld = (sx, sy) => {
@@ -228,7 +230,7 @@ H.tapWorld = (sx, sy) => {
 let boxMode = 0, craftFilter = null, craftWant = null, pnK = null, bagSel = null, bagTab = '전체', craftTab = '캠프', feedAt = null, furnSel = null, tradeTo = null, bSel = null, trade = null, mapZ = 1, petConfirm = 0;
 H.panelOpen = () => !!pnK;
 const open = H.open = k => { H.unlock && H.unlock(); if (k !== 'craft') craftFilter = null; closePop(); pnK = k; $('pn').classList.remove('hidden'); render(); };
-const close = H.close = () => { boxMode = 0; closePop(); pnK = null; S.sel = null; $('pn').classList.add('hidden'); };
+const close = H.close = () => { H.phoneOff && H.phoneOff(); boxMode = 0; closePop(); pnK = null; S.sel = null; $('pn').classList.add('hidden'); };
 $('pnx').onclick = () => { if (pnK === 'trade') NET.send({ t: 'tcancel' }); close(); };
 $('pn').addEventListener('mousedown', e => { if (e.target === $('pn')) { if (pnK === 'trade') return; close(); } });
 $('pn').addEventListener('touchstart', e => { if (e.target === $('pn')) { e.preventDefault(); if (pnK === 'trade') return; close(); } }, { passive: false });
@@ -241,14 +243,14 @@ H.onTent = () => { if (pnK === 'stash' || pnK === 'furn') safeRender(); };
 const body = (title, html) => { $('pnt').innerHTML = title; $('pnb').innerHTML = html; };
 function render() {
   const b = $('pnb'), sc = b.scrollTop;
-  ({ bag: rBag, craft: rCraft, pet: rPet, map: rMap, menu: rMenu, feed: rFeed, stash: rStash, furn: rFurn, trade: rTrade, player: rPlayer, build: rBuild, help: rHelp, trader: rTrader }[pnK] || (() => { }))();
+  ({ bag: rBag, craft: rCraft, pet: rPet, map: rMap, menu: rMenu, feed: rFeed, stash: rStash, furn: rFurn, trade: rTrade, player: rPlayer, build: rBuild, help: rHelp, trader: rTrader, phone: () => H.rPhone && H.rPhone() }[pnK] || (() => { }))();
   b.scrollTop = sc;
 }
-const descOf = it => { const d = D.I[it]; if (!d) return ''; const a = []; if (d.e) a.push(`<b class="fe">⚡기력 +${d.e}</b>`); if (d.h) a.push(`<b class="fh">❤체력 +${d.h}</b>`); if (d.bf) { const B = D.BF[d.bf[0]]; a.push(`<b class="fb">${B.ic} ${B.n}: ${B.d} (${Math.round(d.bf[1] / 60 * 10) / 10}분)</b>`); } if (d.atk) a.push(`공격력 ${d.atk}${encLv(it) ? ` <b style="color:#ffe36a">(+${encLv(it)} 강화 → ${statOf(it)})</b>` : ''}${d.rng > 120 ? ' · 멀리 쏨' : d.rng ? ' · 긴 사거리' : ''}`); if (D.WARM[it]) a.push(`따뜻함 ${'🔥'.repeat(D.WARM[it])}`); if (it === 'tmap') a.push('펼치면 보물 자리 ✖가 나침반에 나타나요'); if (d.def) a.push(`방어력 ${d.def}${encLv(it) ? ` <b style="color:#ffe36a">(+${encLv(it)} 강화 → ${statOf(it)})</b>` : ''}`); if (it === 'estone' || it === 'estone2') a.push('작업대 [⚒ 강화]에서 장비를 강하게 · 장비를 분해하면 나와요'); if (it === 'charm') a.push('강화할 때 쓰면 실패해도 단계가 안 내려가고 안 부서져요'); if (d.slot) a.push(`가방 칸 +${d.slot}`); if (d.lv) a.push(d.k === 'shovel' ? `파는 속도·좋은 물건 ${d.lv}단계` : `낚시 ${d.lv}단계 (더 귀한 물고기)`); if (d.xp) a.push(`펫 성장 +${d.xp} · 동물에게 주면 50% 확률로 펫`); if (d.z) a.push('좀비에게서만 얻는 재료'); if (d.tent) a.push('안에서는 좀비에게 안전 · 가구를 놓을 수 있어요'); if (d.k === 'furn') a.push('텐트 안에 놓는 가구' + (d.rest ? ' · 텐트에서 기력 회복' : d.store ? ' · 물건 30칸 보관' : d.cook ? ' · 텐트 안에서 요리 가능' : '')); if (d.light) a.push('밤에 주변을 밝혀요'); if (it === 'campfire') a.push('약한 좀비가 다가오지 못해요'); if (it === 'workbench') a.push('모든 제작은 작업대 곁에서'); if (it === 'stbox') a.push('밖에 두는 보관함 · 40칸 · 누구나 같이 써요'); if (it === 'garden') a.push('씨앗을 심으면 채소가 자라요'); if (it === 'worm') a.push('낚시 미끼'); if (it === 'seed') a.push('텃밭에 심어요'); if (d.open) a.push('열어 보세요!'); return `${D.KN[d.k] || ''}${a.length ? ' · ' + a.join(' · ') : ''}`; };
-const TABS = { '전체': () => true, '음식': d => d.e != null || d.h != null || d.k === 'pfood', '재료': d => ['mat', 'veg', 'raw', 'forage', 'fish', 'junk'].includes(d.k), '장비': d => d.st === 1 && d.k !== 'camp', '캠프': d => d.k === 'camp' || d.k === 'furn' };
+const descOf = it => { const d = D.I[it]; if (!d) return ''; const a = []; if (d.d) a.push(d.d); if (d.e) a.push(`<b class="fe">⚡기력 +${d.e}</b>`); if (d.h) a.push(`<b class="fh">❤체력 +${d.h}</b>`); if (d.bf) { const B = D.BF[d.bf[0]]; a.push(`<b class="fb">${B.ic} ${B.n}: ${B.d} (${Math.round(d.bf[1] / 60 * 10) / 10}분)</b>`); } if (d.atk) a.push(`공격력 ${d.atk}${encLv(it) ? ` <b style="color:#ffe36a">(+${encLv(it)} 강화 → ${statOf(it)})</b>` : ''}${d.rng > 120 ? ' · 멀리 쏨' : d.rng ? ' · 긴 사거리' : ''}`); if (D.WARM[it]) a.push(`따뜻함 ${'🔥'.repeat(D.WARM[it])}`); if (it === 'tmap') a.push('펼치면 보물 자리 ✖가 나침반에 나타나요'); if (d.def) a.push(`방어력 ${d.def}${encLv(it) ? ` <b style="color:#ffe36a">(+${encLv(it)} 강화 → ${statOf(it)})</b>` : ''}`); if (it === 'estone' || it === 'estone2') a.push('작업대 [⚒ 강화]에서 장비를 강하게 · 장비를 분해하면 나와요'); if (it === 'charm') a.push('강화할 때 쓰면 실패해도 단계가 안 내려가고 안 부서져요'); if (d.slot) a.push(`가방 칸 +${d.slot}`); if (d.lv) a.push(d.k === 'shovel' ? `파는 속도·좋은 물건 ${d.lv}단계` : `낚시 ${d.lv}단계 (더 귀한 물고기)`); if (d.xp) a.push(`펫 성장 +${d.xp} · 동물에게 주면 50% 확률로 펫`); if (d.z) a.push('좀비에게서만 얻는 재료'); if (d.tent) a.push('안에서는 좀비에게 안전 · 가구를 놓을 수 있어요'); if (d.k === 'furn') a.push('텐트 안에 놓는 가구' + (d.rest ? ' · 텐트에서 기력 회복' : d.store ? ' · 물건 30칸 보관' : d.cook ? ' · 텐트 안에서 요리 가능' : '')); if (d.light) a.push('밤에 주변을 밝혀요'); if (it === 'campfire') a.push('약한 좀비가 다가오지 못해요'); if (it === 'workbench') a.push('모든 제작은 작업대 곁에서'); if (it === 'stbox') a.push('밖에 두는 보관함 · 40칸 · 누구나 같이 써요'); if (it === 'garden') a.push('씨앗을 심으면 채소가 자라요'); if (it === 'worm') a.push('낚시 미끼'); if (it === 'seed') a.push('텃밭에 심어요'); if (d.open) a.push('열어 보세요!'); return `${D.KN[d.k] || ''}${a.length ? ' · ' + a.join(' · ') : ''}`; };
+const TABS = { '전체': () => true, '음식': d => d.e != null || d.h != null || d.k === 'pfood', '재료': d => ['mat', 'veg', 'raw', 'forage', 'fish', 'junk'].includes(d.k), '장비': d => d.st === 1 && d.k !== 'camp', '캠프': d => d.k === 'camp' || d.k === 'furn' || d.k === 'house' };
 function rBag() {
-  const EQS = [['wpn', '무기'], ['hat', '모자'], ['top', '상의'], ['pants', '하의'], ['bag', '가방'], ['shovel', '삽'], ['rod', '낚싯대']];
-  let h = `<div class="eqr">${EQS.map(([k, l]) => `<div class="eqs ${S.eq[k] ? 'f' : ''} ${bagSel === 'eq:' + k ? 'on' : ''}" data-eq="${k}">${S.eq[k] ? ic('i_' + S.eq[k], 34) : ''}${S.eq[k] && encLv(S.eq[k]) && D.encOk(S.eq[k]) ? `<span class="enb">+${encLv(S.eq[k])}</span>` : ''}<small>${l}</small></div>`).join('')}</div>`;
+  const EQS = [['phone', '핸드폰'], ['wpn', '무기'], ['hat', '모자'], ['top', '상의'], ['pants', '하의'], ['bag', '가방'], ['shovel', '삽'], ['rod', '낚싯대']];
+  let h = `<div class="eqr">${EQS.map(([k, l]) => `<div class="eqs ${k === 'phone' || S.eq[k] ? 'f' : ''} ${bagSel === 'eq:' + k ? 'on' : ''}" data-eq="${k}">${k === 'phone' ? ic('i_phone', 34) : S.eq[k] ? ic('i_' + S.eq[k], 34) : ''}${S.eq[k] && encLv(S.eq[k]) && D.encOk(S.eq[k]) ? `<span class="enb">+${encLv(S.eq[k])}</span>` : ''}<small>${l}</small></div>`).join('')}</div>`;
   const bf = Object.entries(S.bf || {}).filter(([k]) => H.bfNow(k)).map(([k]) => D.BF[k] ? D.BF[k].ic + D.BF[k].n : '').join(' ');
   h += `<div style="display:flex;justify-content:space-between;align-items:center;color:var(--tx2);font-size:12px;margin:-4px 0 6px;gap:6px"><span>⚔ 공격 <b style="color:#fff3c4">${S.atk || 5}</b> · 🛡 방어 <b style="color:#fff3c4">${S.def || 0}</b>${bf ? ` · <span style="color:#e2b8ff">${bf}</span>` : ''}</span><span style="display:flex;align-items:center;gap:6px;white-space:nowrap">${S.inv.length}/${S.sl}칸<button class="btn sm" id="bsort" style="height:28px;padding:0 10px">🧹 정리</button></span></div>`;
   const tc = k => S.inv.filter(s => D.I[s[0]] && TABS[k](D.I[s[0]])).length;
@@ -296,7 +298,7 @@ function itemPop(anchor, it, eqk, q) {
     if (D.encOk(it)) bt.push(['ench', `⚒ 강화하기 (지금 +${encLv(it)})`, '']);
     if (D.disOk(it)) bt.push(['dis', '🔧 분해하기 (강화석 얻기)', '']);
     if (d.k === 'pfood') { if (S.pet) bt.push(['petfeed', '펫에게 주기', 'pri']); bt.push(['', '동물 곁에서 [먹이 주기]로 길들여요', 'x']); }
-    if (d.k === 'camp') bt.push(S.inT ? ['', '밖에서 지을 수 있어요', 'x'] : ['build', '짓기', 'pri']);
+    if (d.k === 'camp' || d.k === 'house') bt.push(S.inT ? ['', '밖에서 지을 수 있어요', 'x'] : ['build', '짓기', 'pri']);
     if (d.k === 'furn') bt.push(S.inT ? ['furn', '텐트에 놓기', 'pri'] : ['', '텐트 안에서 놓을 수 있어요', 'x']);
     if (it === 'worm') bt.push(['', '낚싯대를 차고 물가에서 [낚시]', 'x']);
     if (it === 'seed') bt.push(['', '텃밭 곁에서 [씨앗 심기]', 'x']);
@@ -386,10 +388,11 @@ let traderId = null;
 function rTrader() {
   const e = (S.EV || []).find(x => x[0] === traderId); if (!e) { body('🧳 떠돌이 상인', '<div style="padding:10px;color:var(--tx2)">상인이 떠났어요.</div>'); return; }
   const far = Math.hypot(e[2] - S.x, e[3] - S.y) > 260;
-  let h = `<div class="note">🧳 숲을 떠도는 상인이에요. 물건끼리 바꿔 줘요 (한 가지당 2번까지). 4분 뒤에 떠나요.${far ? ' <b class="risk">상인 가까이 가야 바꿀 수 있어요</b>' : ''}</div>`;
+  const V = S.V || { coin: 0 }; let h = `<div class="note" style="display:flex;align-items:center;gap:8px"><b style="font-size:16px;color:#ffe08a">● ${V.coin} 코인</b><span style="font-size:12px">영상을 올려 하트를 받으면 코인이 쌓여요</span></div><div class="shp">${(e[5] || []).map(o => `<div class="shi ${V.coin >= o[2] && !far ? '' : 'no'}" data-buy="${o[0]}">${ic('i_' + o[0], 44)}<b>${esc(nm(o[0]))}${o[1] > 1 ? ' ×' + o[1] : ''}</b><em>● ${o[2]}</em></div>`).join('')}</div><div style="font-weight:800;margin:10px 0 4px">물건끼리 바꾸기</div><div class="note">물건끼리도 바꿔 줘요 (한 가지당 2번까지). 6분 뒤에 떠나요.${far ? ' <b class="risk">상인 가까이 가야 바꿀 수 있어요</b>' : ''}</div>`;
   e[4].forEach((o, i) => { const ok = o[0].every(([it, q]) => cnt(it) >= q);
     h += `<div class="enr"><div style="display:flex;flex-wrap:wrap;gap:3px;flex:1">${o[0].map(([it, q]) => `<span class="chip ${cnt(it) >= q ? 'ok' : 'no'}">${ic('i_' + it, 20)}${esc(nm(it))} ${cnt(it)}/${q}</span>`).join('')}</div><span style="font-size:20px">→</span>${ic('i_' + o[1][0], 40)}<div style="font-weight:800;font-size:12px;width:70px">${esc(nm(o[1][0]))}${o[1][1] > 1 ? ' ×' + o[1][1] : ''}</div><button class="btn pri sm" data-to="${i}" style="${ok && !far ? '' : 'opacity:.4'}">바꾸기</button></div>`; });
   body('🧳 떠돌이 상인', h);
+  $('pnb').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const o = (e[5] || []).find(o => o[0] === b.dataset.buy); if (V.coin < o[2]) return H.toast(`코인이 ${o[2] - V.coin}개 더 필요해요`, '#ffb4b4'); NET.send({ t: 'buy', id: traderId, it: o[0] }); });
   $('pnb').querySelectorAll('[data-to]').forEach(b => b.onclick = () => NET.send({ t: 'npc', id: traderId, i: +b.dataset.to }));
 }
 function rCraft() {
@@ -402,9 +405,9 @@ function rCraft() {
   list = list.slice().sort((a, b) => (canMake(b) - canMake(a)));
   if (!list.length) h += `<div style="color:var(--tx2);padding:10px">${craftTab === '만들 수 있는 것' ? '지금 재료로 만들 수 있는 것이 없어요. 땅을 파고 채집해 보세요!' : ''}</div>`;
   for (const r of list) {
-    const ok = canMake(r), need = !r.free && !bench && !(r.cat === '요리' && S.inT);
+    const ok = canMake(r), kiln = r.kiln && nearB('furnace', 230), need = r.kiln ? !kiln : !r.free && !bench && !(r.cat === '요리' && S.inT);
     const chips = Object.entries(r.inp).map(([it, q]) => `<span class="chip ${cntE(it) >= q ? 'ok' : 'no'}">${ic('i_' + it, 18)}${esc(nm(it))} ${cntE(it)}/${q}</span>`).join('');
-    h += `<div class="rc ${ok ? '' : 'no'}">${ic('i_' + r.out, 44)}<div style="flex:1;min-width:0"><div class="rn">${esc(nm(r.out))}${r.q > 1 ? ' ×' + r.q : ''}${r.free ? ' <span style="color:#b9f08a;font-size:11px">작업대 없이</span>' : ''}${r.fire ? ' <span style="color:#ffc07a;font-size:11px">모닥불 곁</span>' : ''}</div><div style="font-size:11px;color:var(--tx2)">${descOf(r.out)}${r.note ? ' · ' + r.note : ''}</div><div class="ri">${chips}</div></div>
+    h += `<div class="rc ${ok ? '' : 'no'}">${ic('i_' + r.out, 44)}<div style="flex:1;min-width:0"><div class="rn">${esc(nm(r.out))}${r.q > 1 ? ' ×' + r.q : ''}${r.free ? ' <span style="color:#b9f08a;font-size:11px">작업대 없이</span>' : ''}${r.kiln ? ' <span style="color:#ffc07a;font-size:11px">화로 곁</span>' : ''}${r.fire ? ' <span style="color:#ffc07a;font-size:11px">모닥불 곁</span>' : ''}</div><div style="font-size:11px;color:var(--tx2)">${descOf(r.out)}${r.note ? ' · ' + r.note : ''}</div><div class="ri">${chips}</div></div>
       <div style="display:flex;flex-direction:column;gap:4px"><button class="btn pri sm" data-r="${r.id}" data-q="1" style="${ok && !need ? '' : 'opacity:.4'}">만들기</button>${ok && !need && D.I[r.out].st > 1 ? `<button class="btn sm" data-r="${r.id}" data-q="5">×5</button>` : ''}</div></div>`;
   }
   body(`${ic('u_craft', 26)} 제작 <span style="font-size:12px;color:var(--tx2)">(${D.R.length}가지 레시피)</span>`, h);
@@ -488,8 +491,9 @@ function drawMini(t) { if (t - miT < 110) return; miT = t; const c = $('mini'), 
   for (const [s, px, py, col, z] of TX) lab(s, Math.max(40, Math.min(N - 40, px)), py > R ? py - 19 : py + 32, col, z);
   { const [px, py] = [R + Math.sin(S.yaw) * (R - 15), R - Math.cos(S.yaw) * (R - 15)]; lab('북', px, py + 7, '#f0a28d', 20); }
   x.save(); x.translate(R, R); x.fillStyle = '#fbf6e4'; x.strokeStyle = 'rgba(10,14,10,.9)'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -15); x.lineTo(10, 11); x.lineTo(0, 5); x.lineTo(-10, 11); x.closePath(); x.stroke(); x.fill(); x.restore(); }
+H.kit = { $, ic, esc, tapB, body, nm, render: () => render(), get pn() { return pnK; } };
 const FIU = {}; const ficonURL = k => { if (FIU[k]) return FIU[k]; const m = /src="([^"]+)"/.exec(ficon(k, 24)); if (!m) return null; const i = new Image(); i.src = m[1]; return FIU[k] = i; };
-let findT = null; H.onFind = m => { const el = $('find'); el.innerHTML = m.k === 'bio' ? `<small>새로운 숲</small><b>${esc(m.n)}</b>` : `<small>${'✨'} 새로운 곳 발견! (${m.c}번째)</small><b>${esc(m.n)}</b>`; el.className = 'on'; clearTimeout(findT); findT = setTimeout(() => { el.className = ''; }, 3600); H.snd && H.snd('find'); };
+let findT = null; H.onFind = m => { const el = $('find'); el.innerHTML = m.k === 'hide' ? `<small>은신처가 좋아졌어요!</small><b>${esc(m.n)}</b>` : m.k === 'bio' ? `<small>새로운 숲</small><b>${esc(m.n)}</b>` : `<small>${'✨'} 새로운 곳 발견! (${m.c}번째)</small><b>${esc(m.n)}</b>`; el.className = 'on'; clearTimeout(findT); findT = setTimeout(() => { el.className = ''; }, 3600); H.snd && H.snd('find'); };
 function rMenu() {
   const near = [...S.P.values()].filter(p => p.i !== S.id);
   body('☰ 메뉴', `<div class="kv"><span>버전</span><b style="font-size:11px">폰 ${window.FV || '-'} · 서버 ${S.srvV || '예전'}${window.FV && S.srvV && S.srvV >= window.FV ? ' ✔' : NET.mode === 'client' ? ' ⚠' : ''}</b></div><div class="kv"><span>방식</span><b>${NET.mode === 'solo' ? '혼자 하기' : NET.mode === 'host' ? '방장 · 코드 ' + S.code : '참가 · 코드 ' + S.code}</b></div>
@@ -518,6 +522,10 @@ function rHelp() {
   <b>PC</b> WASD 걷기 · Shift 달리기 · 마우스 둘러보기(누르면 고정) · 왼쪽 클릭 공격 · E 행동 · Q 파기 · 스페이스 점프 · 1~4 음식 · I 가방 · C 제작 · M 지도<br>
   <b>지도</b> 오른쪽 위에 늘 보여요 (위쪽이 내가 보는 쪽). 누르면 크게 열려요. 우리 집·친구·보물·낡은 상자까지 거리가 나와요. 큰 지도에서 [집으로]·[친구에게] 갈 수 있어요<br>
   <b>처음엔</b> 시작한 곳 둘레의 <b>낡은 상자 16개</b>부터 찾으세요 — 무기·갑옷·음식·텐트가 들어 있어요 (사람마다 따로 받아요)<br>
+  <b>유튜버</b> 위쪽 [핸드폰]을 누르면 카메라가 켜져요. 빨간 단추로 최대 5분 녹화 → 내 채널에서 업로드 → 하트만큼 코인이 정산돼요. 희귀한 것·무서운 것·아름다운 것을 가까이서 찍어 보세요<br>
+  <b>상인</b> 코인으로 물건을 팔아요. 내 채널의 [상인 부르기]로 부를 수도 있어요<br>
+  <b>은신처</b> 제작 › 은신처의 '오두막 꾸러미'로 한 번에 짓고, 벽·울타리·횃불·가시 덫·자동 석궁대로 넓히세요. 지붕 밑은 따뜻하고 배도 덜 고파요<br>
+  <b>도끼·곡괭이</b> 들고 채집하면 나무·돌·광석을 훨씬 많이 얻어요<br>
   <b>땅파기</b> 땅을 내려다봐야 파져요. 점선 동그라미가 파질 자리예요<br>
   <b>위험</b> 늑대·곰·독사는 가까이 가면 덤벼요(불을 무서워해요). 눈 고원·비·헤엄은 추워요 — 따뜻한 옷, 모닥불, 온천으로 녹이세요. 높은 곳에서 떨어지면 다치고, 폭풍 때는 번개를 피하세요<br>
   <b>숲의 명소</b> 수정 동굴 · 천년 거목 · 추락한 비행기 · 온천 · 무너진 탑 · 묘지 · 늑대 굴·곰 굴… 처음 찾으면 강화석을 받아요<br>
@@ -554,10 +562,11 @@ function rFurn() {
 }
 function rBuild() {
   const b = bSel; if (!b) return close(); const d = D.I[b.t], mine = b.own === S.n;
-  body(`${ic('i_' + b.t, 26)} ${esc(d.n)}`, `<div class="ds" style="color:var(--tx2)">${esc(b.own)}님이 지었어요 · ${descOf(b.t)}${b.t === 'workbench' || b.t === 'campfire' || b.t === 'garden' ? ' · 누구나 같이 쓸 수 있어요' : ''}</div><div class="row" style="flex-wrap:wrap">${d.tent ? `<button class="btn pri" id="benter">🏕 들어가기</button>` : ''}${b.t === 'workbench' ? `<button class="btn pri" id="bcraft">🔨 제작하기</button>` : ''}${d.tent ? `<button class="btn pri" id="bhome">${S.home === b.i ? '✔ 우리 집' : '우리 집으로 정하기'}</button>` : ''}${mine ? `<button class="btn red" id="bun">거두기</button>` : ''}</div>`);
+  body(`${ic('i_' + b.t, 26)} ${esc(d.n)}`, `<div class="ds" style="color:var(--tx2)">${esc(b.own)}님이 지었어요 · ${descOf(b.t)}${b.h != null ? ` · 튼튼함 ${Math.round(b.hp * 5)}%` : ''}${b.t === 'workbench' || b.t === 'campfire' || b.t === 'garden' ? ' · 누구나 같이 쓸 수 있어요' : ''}</div><div class="row" style="flex-wrap:wrap">${d.tent ? `<button class="btn pri" id="benter">🏕 들어가기</button>` : ''}${b.t === 'workbench' ? `<button class="btn pri" id="bcraft">🔨 제작하기</button>` : ''}${d.tent ? `<button class="btn pri" id="bhome">${S.home === b.i ? '✔ 우리 집' : '우리 집으로 정하기'}</button>` : ''}${W.BUILD[b.t].gap ? `<button class="btn pri" id="bdoor">${b.op ? '문 닫기' : '문 열기'}</button>` : ''}${(b.h != null && b.hp < 20) || (b.t === 'spikes' && b.hp) ? `<button class="btn" id="bfix">고치기 (${b.t === 'hstone' ? '벽돌' : '나뭇조각'} 1개)</button>` : ''}${b.t === 'sbag' ? `<button class="btn pri" id="bhome">${S.home === b.i ? '✔ 우리 집' : '우리 집으로 정하기'}</button>` : ''}${mine ? `<button class="btn red" id="bun">거두기</button>` : ''}</div>`);
   if ($('bhome')) $('bhome').onclick = () => NET.send({ t: 'home', sid: b.i });
   if ($('benter')) $('benter').onclick = () => { if (Math.hypot(b.x - S.x, b.y - S.y) > W.BUILD[b.t].r + 130) return H.toast('텐트 앞으로 조금 더 가까이 가세요', '#ffb4b4'); close(); NET.send({ t: 'enter', sid: b.i }); };
   if ($('bcraft')) $('bcraft').onclick = () => { if (Math.hypot(b.x - S.x, b.y - S.y) > 230) return H.toast('작업대 가까이 가세요', '#ffb4b4'); open('craft'); };
+  if ($('bdoor')) $('bdoor').onclick = () => { NET.send({ t: 'door', sid: b.i }); close(); }; if ($('bfix')) $('bfix').onclick = () => { NET.send({ t: 'fix', sid: b.i }); close(); };
   if ($('bun')) $('bun').onclick = () => { NET.send({ t: 'unbuild', sid: b.i }); close(); };
 }
 function rPlayer() { const p = tradeTo; if (!p) return close(); body(esc(p.n), `<div class="row"><button class="btn pri" id="trq">물건 거래 신청</button></div>`); $('trq').onclick = () => { NET.send({ t: 'treq', to: p.i }); close(); }; }

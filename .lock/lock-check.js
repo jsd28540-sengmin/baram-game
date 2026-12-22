@@ -231,6 +231,12 @@ must('forest/fengine.js', '잘 안 바뀌는 것은 바뀌었을 때', '숲: 전
 must('forest/fnet.js', 'for (const k in r.snap) if (!(k in m)) m[k] = r.snap[k];', '숲: 합쳐 보낼 때 시설·물건 정보 안 사라짐');
 must('forest/index.html', 'fsnd.js?v=', '숲: 사운드 연결');
 must('forest/index.html', '<canvas id="mini"', '숲: 상시 지도');
+must('forest/index.html', 'fcam.js?v=', '숲: 핸드폰 카메라(유튜버 컨셉)');
+must('forest/fcam.js', 'MAX = 300000', '숲: 녹화 최대 5분');
+must('forest/fengine.js', '탐험 유튜버: 영상 저장', '숲: 하트·코인 정산');
+must('forest/fengine.js', 'function onBuy(p, m)', '숲: 상인에게 코인으로 구입');
+must('forest/fworld.js', '은신처 조각 맞추기', '숲: 은신처 건설');
+must('forest/fengine.js', '20 * 60000', '숲: 하루 20분(마인크래프트와 같은 흐름)');
 must('forest/index.html', 'fvp.js?v=', '숲: 가로모드(세로 고정 폰은 화면을 돌려 표시)');
 must('forest/fgame.js', '땅파기는 바라보는 땅에만', '숲: 하늘 보고 땅파기 금지');
 must('forest/fui.js', '하늘이 아니라 땅을 보고 파야 해요', '숲: 하늘 보고 땅파기 금지 안내');
