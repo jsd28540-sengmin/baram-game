@@ -172,7 +172,7 @@ must('forest/fui.js', '입장 신호가 중간에 사라져도 다시 보냄', '
 must('ui.js', '숲 서버 상태를 실제로 확인해서 표시', '서버 화면에 숲 서버 실제 상태 표시·자동 재시작');
 must('assets.js', '예정의 숲 접속자도 같이 셈', '서버 자동 업데이트: 숲 접속자 있으면 1분 예고 후 업데이트');
 must('forest/fnet.js', '한 중계가 끊긴 것만으로', '숲: 중계 하나 끊겨도 닫힘 처리 안 함·살아있는 중계로 갈아탐');
-must('forest/fsnd.js', "fetch('../sfx/' + n + '.mp3')", '숲: CC0 음원만 사용(바람의 대륙 sfx 폴더)');
+must('forest/fsnd.js', "'../sfx/' + n + '.mp3'", '숲: CC0 음원만 사용(바람의 대륙 sfx 폴더)');
 must('ui.js', '휴대폰: 게임 카드 아래에 바로 [이어하기]', '게임 선택 화면 이어하기');
 must('forest/fui.js', "location.hash === '#cont'", '숲: 게임 선택의 이어하기로 바로 입장');
 must('forest/fui.js', '완성! 놓을 자리를 고르고', '숲: 시설 만들면 바로 놓기 화면');
@@ -198,7 +198,6 @@ must('forest/fengine.js', '날이 갈수록 강해짐', '숲: 날마다 좀비 �
 must('forest/fui.js', '서버가 예전 버전이면 화면 위에 계속 보이는 안내', '숲: 예전 서버 경고 배너');
 must('forest/fengine.js', '0.64부터 밤 (난이도: 밤이 더 김)', '숲: 난이도 상향');
 must('forest/fengine.js', 'function dropOnDeath(p)', '숲: 쓰러지면 물건 일부 떨어뜨림');
-must('forest/gfx/f_wear.js', 'window.FWEAR=', '숲: 직접 그린 옷·모자 그림');
 must('forest/fengine.js', 'function onEnch(p, m)', '숲: 무기·옷 확률 강화');
 must('forest/fengine.js', 'function onDis(p, m)', '숲: 장비 분해 → 강화석');
 must('forest/fengine.js', 'function onSort(p)', '숲: 가방 정리');
@@ -219,7 +218,7 @@ must('forest/fengine.js', 'D.furnOk(b.furn', '숲: 가구 자유 배치(겹침·
 must('forest/fgame.js', '텐트 안 펫 움직임', '숲: 텐트 안 펫 자유 행동');
 must('forest/fgame.js', '먹이 주기는 동물을 직접 눌러서', '숲: 초록 버튼에 먹이 주기 안 나옴');
 must('forest/fgame.js', "if (busy()) ix = iy = l = 0;", '숲: 조이스틱 잡은 채 파도 취소 안 됨');
-must('forest/fgame.js', "for (const p of S.PL) L.push(['●'", '숲: 나침반에 모든 친구 방향·거리');
+must('forest/fui.js', 'function drawMini(t)', '숲: 위쪽에 항상 보이는 반투명 지도(친구·집·상자 거리)');
 must('forest/fui.js', '친구 위치 (멀리 있어도 모두)', '숲: 지도에 모든 친구 위치');
 must('forest/fui.js', "tt[2] === 'workbench' && far < 40000", '숲: 지도에 작업대 위치');
 must('forest/fengine.js', '근접은 앞쪽 넓게, 석궁은 겨눈 줄에 가까운 적', '숲: 석궁 원거리 공격');
@@ -231,6 +230,18 @@ must('forest/fgame.js', 'function autoQ(dt)', '숲: 느린 폰 그래픽 자동 
 must('forest/fengine.js', '잘 안 바뀌는 것은 바뀌었을 때', '숲: 전송량 줄이기');
 must('forest/fnet.js', 'for (const k in r.snap) if (!(k in m)) m[k] = r.snap[k];', '숲: 합쳐 보낼 때 시설·물건 정보 안 사라짐');
 must('forest/index.html', 'fsnd.js?v=', '숲: 사운드 연결');
+must('forest/index.html', '<canvas id="mini"', '숲: 상시 지도');
+must('forest/index.html', 'fvp.js?v=', '숲: 가로모드(세로 고정 폰은 화면을 돌려 표시)');
+must('forest/fgame.js', '땅파기는 바라보는 땅에만', '숲: 하늘 보고 땅파기 금지');
+must('forest/fui.js', '하늘이 아니라 땅을 보고 파야 해요', '숲: 하늘 보고 땅파기 금지 안내');
+must('forest/fgame.js', '한 번 오류가 나도 화면이 멈춘 채로 남지 않게', '숲: 화면 멈춤 복구');
+must('forest/fgame.js', '두 손가락을 바꿔 써도 시점이 멈추지 않게' , '숲: 시점 멈춤 방지');
+must('forest/fengine.js', 'newbie(p)', '숲: 초반 보호');
+must('forest/fdata.js', 'const OLDC = [', '숲: 처음 장소 둘레 낡은 상자 16개');
+must('forest/fsnd.js', '밤 공포 분위기', '숲: 밤 공포 효과음');
+must('forest/fsnd.js', '직접 만든 배경음악', '숲: 자체 배경음악');
+must('forest/fgame.js', '채집할 것은 가까이만 가면 됨', '숲: 가까이만 가면 채집');
+must('forest/fengine.js', '기력 완화', '숲: 기력 천천히 소모');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

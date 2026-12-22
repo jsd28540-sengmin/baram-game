@@ -252,5 +252,8 @@ const ZOM = {
   z3: { n: '거대 좀비', hp: 420, atk: 24, spd: 118, rg: 84, h: 2.6, drop: [['zbone', 1, 2], ['dcrystal', 0, 1], ['ztooth', 1, 3], ['estone', 1, 2]], gear: 0.08 },
   zk: { n: '좀비 왕', hp: 1800, atk: 36, spd: 150, rg: 100, h: 3.1, drop: [['crownpiece', 1, 1], ['dcrystal', 1, 2], ['zbone', 2, 3], ['estone2', 1, 2]], gear: 0.5 } };
 const ZGEAR = ['h_helmet', 't_armor', 'p_armor', 'sword', 'crossbow', 'b_hiking', 'b_legend', 'legblade'];
-window.FD = { FURN, FSZ, ROOM, CELL, fbox, furnOk, cozy, I, EQ, KN, R, RCATS, DIG, FISH, CHEST, GATHER, ANI, BIOA, WARM, PET_ST, ZOM, ZGEAR, BASE_SLOTS: 40, BF, ENCH_RATE, encOk, encCost, encBonus, disOk, dis, WCH, TRADE };
+// 처음 장소 둘레 오래된 상자 16개: 무기와 입을 것을 골고루 (사람마다 똑같이 받음)
+const OLDC = [[['club', 1], ['h_straw', 1], ['apple', 5]], [['knife', 1], ['t_shirt', 1], ['roastmush', 2]], [['hammer', 1], ['p_jeans', 1], ['bakedapple', 2]], [['spear', 1], ['b_pouch', 1], ['meatstick', 3]], [['axe', 1], ['t_flannel', 1], ['fruitstick', 2]], [['crossbow', 1], ['h_beanie', 1], ['grillfish', 3]], [['machete', 1], ['p_cargo', 1], ['herbtea', 2]], [['campfire', 1], ['h_ranger', 1], ['meatstew', 2]],
+  [['sword', 1], ['estone', 3]], [['t_leather', 1], ['roastmeat', 2], ['tonic', 1]], [['p_leather', 1], ['mushsoup', 2], ['estone', 2]], [['tent1', 1], ['bed', 1]], [['b_canvas', 1], ['shovel2', 1], ['honeytea', 2]], [['rod1', 1], ['worm', 10], ['workbench', 1]], [['h_helmet', 1], ['tonic', 2]], [['t_armor', 1], ['charm', 1], ['tmap', 1]]];
+window.FD = { OLDC, FURN, FSZ, ROOM, CELL, fbox, furnOk, cozy, I, EQ, KN, R, RCATS, DIG, FISH, CHEST, GATHER, ANI, BIOA, WARM, PET_ST, ZOM, ZGEAR, BASE_SLOTS: 40, BF, ENCH_RATE, encOk, encCost, encBonus, disOk, dis, WCH, TRADE };
 })();

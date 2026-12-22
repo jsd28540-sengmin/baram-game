@@ -10,7 +10,7 @@ const PROP = {
   oak: { c: 0.42, tree: 1 }, pine: { c: 0.36, tree: 1 }, fir: { c: 0.38, tree: 1 }, giant: { c: 1.45, tree: 1 }, birch: { c: 0.24, tree: 1 }, pineau: { c: 0.36, tree: 1 }, apple: { c: 0.3, tree: 1 }, hive: { c: 0.42, tree: 1 },
   dead: { c: 0.32, tree: 1 }, willow: { c: 0.45, tree: 1 }, sfir: { c: 0.36, tree: 1 }, bamboo: { c: 0.55, tree: 1 },
   boulder: { c: 1.0 }, crag: { c: 2.6 }, rocks3: { c: 0 }, berryR: { c: 0 }, berryB: { c: 0 }, bush: { c: 0 }, fern: { c: 0 }, flowers: { c: 0 }, mush: { c: 0 }, log: { c: 0 }, biglog: { c: 0 }, stump: { c: 0.35 }, reed: { c: 0 }, lily: { c: 0 }, digspot: { c: 0 },
-  wchest: { c: 0.45, big: 1 }, shrine: { c: 0.6, big: 1 }, mring: { c: 0 }, ruin: { c: 1.1, big: 1 }, deadfire: { c: 0 }, menhir: { c: 0.75 }, elder: { c: 3.3 }, cabin: { c: 0 }, cave: { c: 0 }, crys: { c: 0.3 }, plane: { c: 0 }, scrapheap: { c: 0.5 }, spring: { c: 0 }, tower: { c: 0 }, grave: { c: 0.3 }, den: { c: 0 }, bones: { c: 0 }, sign: { c: 0.1 } };
+  wchest: { c: 0.45, big: 1 }, ochest: { c: 0.45, big: 1 }, shrine: { c: 0.6, big: 1 }, mring: { c: 0 }, ruin: { c: 1.1, big: 1 }, deadfire: { c: 0 }, menhir: { c: 0.75 }, elder: { c: 3.3 }, cabin: { c: 0 }, cave: { c: 0 }, crys: { c: 0.3 }, plane: { c: 0 }, scrapheap: { c: 0.5 }, spring: { c: 0 }, tower: { c: 0 }, grave: { c: 0.3 }, den: { c: 0 }, bones: { c: 0 }, sign: { c: 0.1 } };
 // 지어 놓는 시설: r=차지하는 반지름(px), c=부딪히는 반지름(px)
 const BUILD = { workbench: { r: 50, c: 36 }, campfire: { r: 40, c: 20 }, garden: { r: 72, c: 0 }, tent1: { r: 74, c: 56 }, tent2: { r: 96, c: 74 }, tent3: { r: 124, c: 98 }, stbox: { r: 32, c: 22 } };
 // ── 해시·잡음 ──
@@ -107,12 +107,15 @@ const TREES = [
   { willow: 3, dead: 2.4, pine: 0.4 }, { sfir: 6, dead: 0.4 }, { pine: 3, sfir: 0.8, dead: 0.7 }, { dead: 7, fir: 0.5 }, { bamboo: 9, oak: 0.3 }];
 const Q8 = [[1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1], [0.7071, -0.7071]];
 const rot4 = (q, x, y) => q === 0 ? [x, y] : q === 1 ? [-y, x] : q === 2 ? [-x, -y] : [y, -x];
+const OCH = 16, oldChest = k => { const q = Q8[(k * 3) % 8], r = 8 + k * 3.4, q2 = Q8[(k * 3 + 2) % 8], o = ((k * 7) % 5 - 2) * 1.7; return [CM + q[0] * r + q2[0] * o, CM + q[1] * r + q2[1] * o]; };
 function gen(cx, cy) {
   const R = rng(hi(cx, cy, 60)), bx = cx * CW, by = cy * CH, obj = [], col = []; let n = 0;
   const put = (t, x, y, o) => { o = Object.assign({ id: cx + '_' + cy + '_' + (n++), t, x: Math.round(x * T), y: Math.round(y * T), s: 1, r: Math.round(R() * 1000) / 1000 }, o || {}); obj.push(o); const c = (o.c != null ? o.c : PROP[t].c) * (o.c != null ? 1 : o.s); if (c > 0) col.push(o.x, o.y, c * T); if (o.cs) for (const [dx, dy, r] of o.cs) col.push(o.x + dx * T, o.y + dy * T, r * T); return o; };
   const mx = bx + CW / 2, my = by + CH / 2, bi = biomeI(mx, my, height(mx, my)), bio = BIO[bi];
   const dm = Math.sqrt((mx - CM) * (mx - CM) + (my - CM) * (my - CM)); // 처음 장소에서 거리(m)
   const tierOf = up => { const r = R(), t = dm < 260 ? (r < 0.88 ? 1 : 2) : dm < 750 ? (r < 0.4 ? 1 : r < 0.93 ? 2 : 3) : (r < 0.5 ? 2 : 3); return Math.min(3, t + (up || 0)); };
+  // 0) 처음 장소 둘레의 오래된 상자 (사람마다 한 번씩 열 수 있음)
+  for (let k = 0; k < OCH; k++) { const [ox, oy] = oldChest(k); if (Math.floor(ox / CW) === cx && Math.floor(oy / CH) === cy) { put('ochest', ox, oy, { id: 'O_' + k, k, r: (k * 3 % 8) / 8 }); n--; } }
   // 1) 탐험지
   const L = lmAt(mx, my), near = L && Math.abs(L.x - mx) < CW && Math.abs(L.y - my) < CH ? L : null;
   if (L && Math.floor(L.x / CW) === cx && Math.floor(L.y / CH) === cy) landmark(L, put, R, tierOf);
@@ -194,7 +197,7 @@ function moveSlide(x, y, dx, dy, swim) {
   // 1) 가파른 오르막은 옆으로 미끄러짐
   const d = Math.sqrt(dx * dx + dy * dy); if (d < 1e-6) return [x, y];
   const h0 = hPx(x, y), st = Math.max(d, 8), ux = dx / d, uy = dy / d; let h1 = hPx(x + ux * st, y + uy * st);
-  if ((h1 - h0) * T / st > MAXS && h1 > -0.8) {
+  if ((h1 - h0) * T / st > (swim && h0 < 0.3 ? 2.6 : MAXS) && h1 > -0.8) { // 물에서는 가파른 둑도 짚고 올라옴
     const gx = (hPx(x + 10, y) - hPx(x - 10, y)), gy = (hPx(x, y + 10) - hPx(x, y - 10)), gl = Math.sqrt(gx * gx + gy * gy) || 1, k = (dx * gx + dy * gy) / gl;
     nx = x + dx - gx / gl * k; ny = y + dy - gy / gl * k; const dd = Math.sqrt((nx - x) * (nx - x) + (ny - y) * (ny - y)); if (dd < 1e-6) return [x, y];
     if ((hPx(x + (nx - x) / dd * st, y + (ny - y) / dd * st) - h0) * T / st > MAXS * 1.1) return [x, y];
@@ -209,7 +212,7 @@ function moveSlide(x, y, dx, dy, swim) {
     const x0 = Math.floor((nx - 170) / cs), x1 = Math.floor((nx + 170) / cs), y0 = Math.floor((ny - 170) / cs), y1 = Math.floor((ny + 170) / cs);
     for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const c = chunk(i, j); if (!c) return [x, y]; const a = c.col; for (let k = 0; k < a.length; k += 3) push(a[k], a[k + 1], a[k + 2]); }
     if (!any) return [nx, ny]; }
-  return hitC(nx, ny, r - 3) ? [x, y] : [nx, ny];
+  return hitC(nx, ny, r - 3) && !hitC(x, y, r - 3) ? [x, y] : [nx, ny]; // 이미 끼어 있으면 어느 쪽으로든 빠져나오게
 }
 function unstick(x, y) {
   x = clamp(x, 2000, WM * T - 2000); y = clamp(y, 2000, WM * T - 2000);
@@ -240,5 +243,5 @@ const lmById = id => { const [i, j] = String(id).slice(1).split('_').map(Number)
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function exPack(set) { const n = Math.ceil(WN * WN / 6), a = new Uint8Array(n); for (const k of set) { const cx = Math.floor(k / 1000), cy = k % 1000; if (cx < 0 || cy < 0 || cx >= WN || cy >= WN) continue; const i = cx * WN + cy; a[Math.floor(i / 6)] |= 1 << (i % 6); } let o = ''; for (let i = 0; i < n;) { let r = 1; if (!a[i]) { while (i + r < n && !a[i + r] && r < 63) r++; if (r > 2) { o += '.' + B64[r]; i += r; continue; } } o += B64[a[i]]; i++; } return o; }
 function exUnpack(s) { const set = new Set(); let i = 0; for (let p = 0; p < s.length; p++) { if (s[p] === '.') { i += B64.indexOf(s[++p]); continue; } const v = B64.indexOf(s[p]); for (let b = 0; b < 6; b++) if (v >> b & 1) { const q = i * 6 + b; set.add(Math.floor(q / WN) * 1000 + q % WN); } i++; } return set; }
-window.FW = { under, exPack, exUnpack, T, CW, CH, WN, OX, OY, WM, CM, G, BIO, BIOKR, PROP, BUILD, LMN, h32, hi, rng, n2, ss, setSeed, chunk, chunkAt, height, hPx, slope, biomeI, biomeP, biomeOf, trail, clearing, cover, tileAt, hit, hitP, hitC, moveSlide, unstick, nearWater, placeBad, spawnPoint, landmarksNear, lmById, lmAt, BLD, SWIM, WADE, BR, get seed() { return SEED; } };
+window.FW = { OCH, oldChest, under, exPack, exUnpack, T, CW, CH, WN, OX, OY, WM, CM, G, BIO, BIOKR, PROP, BUILD, LMN, h32, hi, rng, n2, ss, setSeed, chunk, chunkAt, height, hPx, slope, biomeI, biomeP, biomeOf, trail, clearing, cover, tileAt, hit, hitP, hitC, moveSlide, unstick, nearWater, placeBad, spawnPoint, landmarksNear, lmById, lmAt, BLD, SWIM, WADE, BR, get seed() { return SEED; } };
 })();

@@ -144,11 +144,13 @@ input:focus{outline:none;border-color:var(--gold)}
 #done.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #done small{font-size:12px;color:#d6f5b8;font-weight:700}
 #find{position:absolute;left:0;right:0;top:27%;text-align:center;pointer-events:none;opacity:0;transition:opacity .6s;text-shadow:0 2px 8px #000,0 0 2px #000}#find.on{opacity:1}#find small{display:block;font-size:13px;color:#ffe9a8;font-weight:700}#find b{font-size:30px;font-weight:900;color:#fff;letter-spacing:-1px}
-@media (max-height:480px){#menu{flex-direction:row;top:calc(48px + var(--sat));right:8px}#toast{top:calc(118px + var(--sat))}#qs{bottom:calc(8px + var(--sab));left:50%;transform:translateX(-50%)}#gotl{bottom:calc(190px + var(--sab))}#place{bottom:calc(70px + var(--sab))}}
 #srv{position:fixed;inset:0;z-index:60;background:#18200f;color:#fff;padding:24px;overflow:auto}
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gowun-batang@5/700.css">
+<link rel="stylesheet" href="fui.css?v=1797950684">
 </head>
 <body>
+<script src="fvp.js?v=1797950684"></script>
 <canvas id="game"></canvas><canvas id="ovl"></canvas><div id="ldg"><b>예정의 숲</b><span>나무를 심고 땅을 고르는 중…</span></div>
 <div id="login">
   <div id="lbox" class="win">
@@ -172,40 +174,41 @@ input:focus{outline:none;border-color:var(--gold)}
   <div id="clock"><span id="ckIc"></span><span id="ckT"></span></div>
   <div id="zwarn" class="hidden"><span id="zwIc"></span><span>밤이 와요</span></div>
   <div id="toast"></div><div id="gotl"></div>
+  <canvas id="mini" width="276" height="276"></canvas>
+  <div id="bView"></div>
   <div id="menu">
     <div class="mb" data-p="bag"><span id="mbBag"></span>가방</div>
     <div class="mb" data-p="craft"><span id="mbCraft"></span>제작</div>
     <div class="mb" data-p="pet"><span id="mbPet"></span>펫</div>
-    <div class="mb" data-p="map"><span id="mbMap"></span>지도</div>
-    <div class="mb" data-p="menu"><span style="font-size:22px;line-height:26px">☰</span>메뉴</div>
+    <div class="mb" data-p="menu"><span id="mbMenu"></span>메뉴</div>
   </div>
   <div id="find"></div>
 </div>
 <div id="touch" class="hidden">
   <div id="qs"></div>
   <div id="dpad"><div id="jring"></div><div id="knob"></div></div>
-  <div id="acts"><div class="ab" id="bEat"><span id="eatIc"></span>먹기</div><div class="ab" id="bJump"><span style="font-size:20px;line-height:22px">⤴</span>점프</div><div class="ab" id="bDig"><span id="digIc"></span>파기</div><div class="ab" id="bAtk"><span style="font-size:24px">⚔</span>공격</div><div class="ab" id="bAct"><span id="actIc"></span><span id="actT">땅파기</span></div></div>
+  <div id="acts"><div class="ab" id="bEat"><span id="eatIc"></span>먹기</div><div class="ab" id="bJump"><span id="jumpIc"></span>점프</div><div class="ab" id="bDig"><span id="digIc"></span>파기</div><div class="ab" id="bAtk"><span id="atkIc"></span>공격</div><div class="ab" id="bAct"><span id="actIc"></span><span id="actT">땅파기</span></div></div>
   <div id="place" class="hidden"><button class="btn pri" id="plOk">여기에 놓기</button><button class="btn hidden" id="plFlip">⟳ 돌리기</button><button class="btn red" id="plNo">취소</button></div>
 </div>
 <div id="pn" class="hidden"><div id="pnw" class="win"><div class="ph"><span id="pnt"></span><div class="x" id="pnx">✕</div></div><div class="pb" id="pnb"></div></div></div>
 <div id="srv" class="hidden"></div>
 <div id="done"></div>
-<script>window.FV="1797947945";</script>
+<script>window.FV="1797950684";</script>
 <script src="../mqtt.min.js"></script>
-<script src="gfx/f_spr.js?v=1797947945"></script>
-<script src="gfx/f_wear.js?v=1797947945"></script>
-<script src="three.min.js?v=1797947945"></script>
-<script src="g3/cre.js?v=1797947945"></script>
-<script src="fdata.js?v=1797947945"></script>
-<script src="fworld.js?v=1797947945"></script>
-<script src="fworker.js?v=1797947945"></script>
-<script src="fmodels.js?v=1797947945"></script>
-<script src="fshade.js?v=1797947945"></script>
-<script src="frender.js?v=1797947945"></script>
-<script src="fengine.js?v=1797947945"></script>
-<script src="fnet.js?v=1797947945"></script>
-<script src="fgame.js?v=1797947945"></script>
-<script src="fsnd.js?v=1797947945"></script>
-<script src="fui.js?v=1797947945"></script>
+<script src="fgly.js?v=1797950684"></script>
+<script src="gfx/f_spr.js?v=1797950684"></script>
+<script src="three.min.js?v=1797950684"></script>
+<script src="g3/cre.js?v=1797950684"></script>
+<script src="fdata.js?v=1797950684"></script>
+<script src="fworld.js?v=1797950684"></script>
+<script src="fworker.js?v=1797950684"></script>
+<script src="fmodels.js?v=1797950684"></script>
+<script src="fshade.js?v=1797950684"></script>
+<script src="frender.js?v=1797950684"></script>
+<script src="fengine.js?v=1797950684"></script>
+<script src="fnet.js?v=1797950684"></script>
+<script src="fgame.js?v=1797950684"></script>
+<script src="fsnd.js?v=1797950684"></script>
+<script src="fui.js?v=1797950684"></script>
 </body>
 </html>
