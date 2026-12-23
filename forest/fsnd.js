@@ -25,7 +25,10 @@ function play(n, vol, rate) {
 // ── 코드로 만드는 소리 ──
 function noise(dur) { const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.04 * (Math.random() * 2 - 1)) / 1.04; d[i] = l * 3.5; } return b; }
 function env(g, t0, a, peak, dec) { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + dec); }
+const hit = (f0, f1, q, vol, d, ty) => { const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = noise(d + .1); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; f.frequency.value = f0; const g = ctx.createGain(); env(g, t, .003, vol, d); s.connect(f); f.connect(g); g.connect(sfxG); s.start(t); const o = ctx.createOscillator(), h = ctx.createGain(); o.type = ty; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f1 * .6, t + d); env(h, t, .002, vol * .5, d * .8); o.connect(h); h.connect(sfxG); o.start(t); o.stop(t + d + .1); };
 const SYN = {
+  chop() { hit(900 + Math.random() * 200, 170, 1.2, .8, .13, 'triangle'); }, clink() { hit(2600 + Math.random() * 500, 1250, 3, .45, .16, 'triangle'); }, page() { hit(3200, 420, .8, .1, .06, 'sine'); }, heli(v) { hit(130, 62, 1, .5 * (v || .5), .07, 'sine'); },
+  chap() { const t = ctx.currentTime; [55, 82.4, 110.3].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = i ? 'triangle' : 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * .985, t + 3); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3 / (i + 1), t + .5); g.gain.exponentialRampToValueAtTime(.0001, t + 3.4); o.connect(g); g.connect(sfxG); o.start(t); o.stop(t + 3.6); }); },
   dig() { const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = noise(0.3); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700 + Math.random() * 300; const g = ctx.createGain(); env(g, t, 0.01, 0.55, 0.22); s.connect(f); f.connect(g); g.connect(sfxG); s.start(t); },
   splash() { const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = noise(0.6); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(2200, t); f.frequency.exponentialRampToValueAtTime(500, t + 0.5); const g = ctx.createGain(); env(g, t, 0.01, 0.5, 0.5); s.connect(f); f.connect(g); g.connect(sfxG); s.start(t); SYN.plop(0.05); },
   plop(dl) { const t = ctx.currentTime + (dl || 0), o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(950, t); o.frequency.exponentialRampToValueAtTime(380, t + 0.12); const g = ctx.createGain(); env(g, t, 0.005, 0.35, 0.14); o.connect(g); g.connect(sfxG); o.start(t); o.stop(t + 0.2); },
@@ -101,7 +104,7 @@ window.FONMSG = m => {
         { const k = m.Z && m.Z.some(z => z.z === 'zk'); if (k && !kingSeen) play('bossin'); kingSeen = !!k; }
         break;
       case 'got': if (m.src === 'rare' || m.src === 'chest' || m.src === 'wchest' || m.src === 'meteor') play('rare'); else if (m.src === 'dis') play('anvil', .8); else if (m.src === 'craft') play('anvil', .7); else if (m.src === 'fish') play('coin', .6); else if (m.src !== 'dig' && m.src !== 'gather') play('pickup', .7); break;
-      case 'act': if (m.k === 'dig') { } else if (m.k === 'gather') syn('rustle'); else if (m.k === 'fish') syn('cast'); break;
+      case 'act': if (m.k === 'scoop') syn('splash'); else if (m.k === 'gather' || m.k === 'sr') syn('rustle'); else if (m.k === 'fish') syn('cast'); break;
       case 'bite': syn('bite'); break;
       case 'tent': if (!S._sndIn) play('door'); S._sndIn = 1; break;
       case 'me': if (!m.inT && S._sndIn) { play('door', .7); S._sndIn = 0; } if (S._hpPrev > 0 && m.hp <= 0) play('dead'); S._hpPrev = m.hp; break;

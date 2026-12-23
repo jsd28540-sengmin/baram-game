@@ -11,9 +11,9 @@ const PROP = {
   dead: { c: 0.32, tree: 1 }, willow: { c: 0.45, tree: 1 }, sfir: { c: 0.36, tree: 1 }, bamboo: { c: 0.55, tree: 1 },
   boulder: { c: 1.0 }, crag: { c: 2.6 }, rocks3: { c: 0 }, berryR: { c: 0 }, berryB: { c: 0 }, bush: { c: 0 }, fern: { c: 0 }, flowers: { c: 0 }, mush: { c: 0 }, log: { c: 0 }, biglog: { c: 0 }, stump: { c: 0.35 }, reed: { c: 0 }, lily: { c: 0 }, digspot: { c: 0 },
   wchest: { c: 0.45, big: 1 }, ochest: { c: 0.45, big: 1 }, shrine: { c: 0.6, big: 1 }, mring: { c: 0 }, ruin: { c: 1.1, big: 1 }, deadfire: { c: 0 }, menhir: { c: 0.75 }, elder: { c: 3.3 }, cabin: { c: 0 }, cave: { c: 0 }, crys: { c: 0.3 }, plane: { c: 0 }, scrapheap: { c: 0.5 }, spring: { c: 0 }, tower: { c: 0 }, grave: { c: 0.3 }, den: { c: 0 }, bones: { c: 0 }, sign: { c: 0.1 },
-  ore: { c: 0.55 }, coal: { c: 0.55 }, nest: { c: 0 }, lostbag: { c: 0 }, note: { c: 0.12 }, altar: { c: 1.2, big: 1 }, lookout: { c: 0 }, wagon: { c: 0 }, minegate: { c: 0 } };
+  ore: { c: 0.55 }, coal: { c: 0.55 }, nest: { c: 0 }, lostbag: { c: 0 }, note: { c: 0.12 }, altar: { c: 1.2, big: 1 }, lookout: { c: 0 }, wagon: { c: 0 }, minegate: { c: 0 }, bus: { c: 0, big: 1 } };
 // 지어 놓는 시설: r=차지하는 반지름(px), c=부딪히는 반지름(px)
-const BUILD = { workbench: { r: 50, c: 36 }, campfire: { r: 40, c: 20 }, garden: { r: 72, c: 0 }, tent1: { r: 74, c: 56 }, tent2: { r: 96, c: 74 }, tent3: { r: 124, c: 98 }, stbox: { r: 32, c: 22 },
+const BUILD = { workbench: { r: 50, c: 36 }, campfire: { r: 40, c: 20 }, garden: { r: 72, c: 0 }, tent1: { r: 74, c: 56 }, tent2: { r: 96, c: 74 }, tent3: { r: 124, c: 98 }, stbox: { r: 32, c: 22 }, lean: { r: 62, c: 0 }, radio: { r: 30, c: 18 }, helipad: { r: 150, c: 0 }, beacon: { r: 40, c: 24 },
   torch: { r: 18, c: 7 }, spikes: { r: 58, c: 0 }, turret: { r: 34, c: 22 }, barrel: { r: 26, c: 18 }, furnace: { r: 46, c: 34 }, sbag: { r: 40, c: 0 },
   hfloor: { r: 48, c: 0, h: 'c', hp: 300 }, hroof: { r: 48, c: 0, h: 'c', hp: 200 }, hwall: { r: 48, c: 0, h: 'e', hp: 450 }, hwin: { r: 48, c: 0, h: 'e', hp: 360 }, hdoor: { r: 48, c: 0, h: 'e', hp: 420, gap: 1 }, hstone: { r: 48, c: 0, h: 'e', hp: 1500 }, fence: { r: 48, c: 0, h: 'e', hp: 340 }, gate: { r: 48, c: 0, h: 'e', hp: 360, gap: 1 }, hkit: { r: 96, c: 0, h: 'k' } };
 const HC = 96; // 은신처 한 칸 = 2.4m
@@ -115,6 +115,8 @@ const TREES = [
 const Q8 = [[1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1], [0.7071, -0.7071]];
 const rot4 = (q, x, y) => q === 0 ? [x, y] : q === 1 ? [-y, x] : q === 2 ? [-x, -y] : [y, -x];
 const OCH = 16, oldChest = k => { const q = Q8[(k * 3) % 8], r = 8 + k * 3.4, q2 = Q8[(k * 3 + 2) % 8], o = ((k * 7) % 5 - 2) * 1.7; return [CM + q[0] * r + q2[0] * o, CM + q[1] * r + q2[1] * o]; };
+// 처음 장소 옆에 쓰러진 촬영 버스
+const busAt = () => [CM - 7.5, CM - 6.5];
 function gen(cx, cy) {
   const R = rng(hi(cx, cy, 60)), bx = cx * CW, by = cy * CH, obj = [], col = []; let n = 0;
   const put = (t, x, y, o) => { o = Object.assign({ id: cx + '_' + cy + '_' + (n++), t, x: Math.round(x * T), y: Math.round(y * T), s: 1, r: Math.round(R() * 1000) / 1000 }, o || {}); obj.push(o); const c = (o.c != null ? o.c : PROP[t].c) * (o.c != null ? 1 : o.s); if (c > 0) col.push(o.x, o.y, c * T); if (o.cs) for (const [dx, dy, r] of o.cs) col.push(o.x + dx * T, o.y + dy * T, r * T); return o; };
@@ -123,6 +125,7 @@ function gen(cx, cy) {
   const tierOf = up => { const r = R(), t = dm < 260 ? (r < 0.88 ? 1 : 2) : dm < 750 ? (r < 0.4 ? 1 : r < 0.93 ? 2 : 3) : (r < 0.5 ? 2 : 3); return Math.min(3, t + (up || 0)); };
   // 0) 처음 장소 둘레의 오래된 상자 (사람마다 한 번씩 열 수 있음)
   for (let k = 0; k < OCH; k++) { const [ox, oy] = oldChest(k); if (Math.floor(ox / CW) === cx && Math.floor(oy / CH) === cy) { put('ochest', ox, oy, { id: 'O_' + k, k, r: (k * 3 % 8) / 8 }); n--; } }
+  { const [ux, uy] = busAt(); if (Math.floor(ux / CW) === cx && Math.floor(uy / CH) === cy) { const cs = []; for (let k = -4; k <= 4; k++) for (const e of [-.55, .55]) cs.push([k * .62 * .94 + e * .34, -k * .62 * .34 + e * .94, .62]); put('bus', ux, uy, { id: 'S_bus', r: .055, cs }); n--; } }
   // 1) 탐험지
   const L = lmAt(mx, my), near = L && Math.abs(L.x - mx) < CW && Math.abs(L.y - my) < CH ? L : null;
   if (L && Math.floor(L.x / CW) === cx && Math.floor(L.y / CH) === cy) landmark(L, put, R, tierOf);
@@ -160,7 +163,7 @@ function gen(cx, cy) {
   if (bi === 8 || bi === 5) scat('bones', 0.35);
   // 5) 새 탐험 물건: 광맥·석탄·둥지·잃어버린 배낭·쪽지 (따로 뽑아서 예전 나무·바위 자리는 그대로)
   const R3 = rng(hi(cx, cy, 63)), sc3 = (t, pr, gap, o) => { if (R3() > pr) return; for (let tr = 0; tr < 6; tr++) { const x = bx + 1 + R3() * (CW - 2), y = by + 1 + R3() * (CH - 2), rr = R3(); if (height(x, y) < .4 || slope(x, y) > .8 || inLM(x, y, 1) || !free(x, y, gap) || (Math.abs(x - CM) < 6 && Math.abs(y - CM) < 6)) continue; put(t, x, y, Object.assign({ r: Math.round(rr * 1000) / 1000 }, o || {})); return; } };
-  sc3('ore', [.1, .18, .06, .08, .08, .06, .3, .55, .12, .08][bi], 1.4, { s: 1 }); sc3('coal', [.09, .16, .05, .08, .08, .08, .28, .5, .2, .08][bi], 1.4, { s: 1 }); sc3('nest', [.16, .16, .1, .2, .16, .1, .04, .05, .02, .16][bi], .5); if (dm > 60) { sc3('lostbag', .07, .6); sc3('note', .05, .8); }
+  sc3('ore', [.1, .18, .06, .08, .08, .06, .3, .55, .12, .08][bi], 1.4, { s: 1 }); sc3('coal', [.09, .16, .05, .08, .08, .08, .28, .5, .2, .08][bi], 1.4, { s: 1 }); sc3('nest', [.16, .16, .1, .2, .16, .1, .04, .05, .02, .16][bi], .5); if (dm > 60) { sc3('lostbag', .07, .6); sc3('note', .05, .8); } sc3('digspot', .5, .7);
   const by2 = {}; for (const o of obj) by2[o.id] = o;
   return { cx, cy, bio, bi, obj, by: by2, col: Float32Array.from(col), lm: L && Math.floor(L.x / CW) === cx && Math.floor(L.y / CH) === cy ? L : null };
 }
@@ -292,5 +295,5 @@ const lmById = id => { const [i, j] = String(id).slice(1).split('_').map(Number)
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function exPack(set) { const n = Math.ceil(WN * WN / 6), a = new Uint8Array(n); for (const k of set) { const cx = Math.floor(k / 1000), cy = k % 1000; if (cx < 0 || cy < 0 || cx >= WN || cy >= WN) continue; const i = cx * WN + cy; a[Math.floor(i / 6)] |= 1 << (i % 6); } let o = ''; for (let i = 0; i < n;) { let r = 1; if (!a[i]) { while (i + r < n && !a[i + r] && r < 63) r++; if (r > 2) { o += '.' + B64[r]; i += r; continue; } } o += B64[a[i]]; i++; } return o; }
 function exUnpack(s) { const set = new Set(); let i = 0; for (let p = 0; p < s.length; p++) { if (s[p] === '.') { i += B64.indexOf(s[++p]); continue; } const v = B64.indexOf(s[p]); for (let b = 0; b < 6; b++) if (v >> b & 1) { const q = i * 6 + b; set.add(Math.floor(q / WN) * 1000 + q % WN); } i++; } return set; }
-window.FW = { setBld, floorAt, roofAt, gz, snapH, baseH, houseBad, kitList, HC, OCH, oldChest, under, exPack, exUnpack, T, CW, CH, WN, OX, OY, WM, CM, G, BIO, BIOKR, PROP, BUILD, LMN, h32, hi, rng, n2, ss, setSeed, chunk, chunkAt, height, hPx, slope, biomeI, biomeP, biomeOf, trail, clearing, cover, tileAt, hit, hitP, hitC, moveSlide, unstick, nearWater, placeBad, spawnPoint, landmarksNear, lmById, lmAt, BLD, SWIM, WADE, BR, get seed() { return SEED; } };
+window.FW = { setBld, floorAt, roofAt, gz, snapH, baseH, houseBad, kitList, HC, OCH, oldChest, busAt, under, exPack, exUnpack, T, CW, CH, WN, OX, OY, WM, CM, G, BIO, BIOKR, PROP, BUILD, LMN, h32, hi, rng, n2, ss, setSeed, chunk, chunkAt, height, hPx, slope, biomeI, biomeP, biomeOf, trail, clearing, cover, tileAt, hit, hitP, hitC, moveSlide, unstick, nearWater, placeBad, spawnPoint, landmarksNear, lmById, lmAt, BLD, SWIM, WADE, BR, get seed() { return SEED; } };
 })();

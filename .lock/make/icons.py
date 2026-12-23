@@ -7,7 +7,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox']); g = b.new_page(viewport={'width': 500, 'height': 260}); g.add_init_script('window.__hold=1'); g.goto('http://localhost:8123/forest/index.html'); g.wait_for_function('window.FR&&FR.ready&&!document.getElementById("ldg")', timeout=90000)
     L = g.evaluate('FICO.L'); S = Image.new('RGBA', (1024, 128 * ((len(L) + 7) // 8)))
     for i, k in enumerate(L):
-        slot = {'t': 'top', 'p': 'pants', 'h': 'hat', 'b': 'bag'}.get(k[0]) if k[1] == '_' else None; nm = k if slot else (k[:-1] + ':' + k[-1] if k[:-1] in ('shovel', 'rod') else k)
+        slot = {'t': 'top', 'p': 'pants', 'h': 'hat', 'b': 'bag'}.get(k[0]) if k[1] == '_' else None; nm = g.evaluate('k=>FICO.M[k]||null', k) or (k if slot else (k[:-1] + ':' + k[-1] if k[:-1] in ('shovel', 'rod') else k))
         for _ in range(60):
             u = g.evaluate("([k,s])=>{const c=document.createElement('canvas');c.width=c.height=384;return FR.itemPic(c,k,s)?c.toDataURL():null}", [nm, slot])
             if u: break

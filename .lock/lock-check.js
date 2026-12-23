@@ -147,7 +147,6 @@ must('game.js', '/* 아이디 옆에 레벨 */', '아이디 옆 레벨 표시');
 // ── 예정의 숲 고정 규칙 ──
 must('index.html', 'id="toForest"', '첫 화면 게임 선택(예정의 숲) 유지');
 must('ui.js', "fr.src = 'forest/index.html#server' + code;", '아이패드 서버가 예정의 숲 서버도 같은 코드로 함께 실행');
-must('forest/fengine.js', '판 자리도 또 팔 수 있음', '숲: 땅파기는 물만 빼고 어디든');
 must('forest/fgame.js', "dp.addEventListener('touchstart'", '숲: 바람의 대륙과 같은 조이스틱');
 must('forest/fgame.js', 'function iconURL(k)', '숲: 아이콘 옆 그림 비침 방지');
 must('forest/fui.js', '▶ 이어하기', '숲: 이어하기 버튼');
@@ -177,8 +176,7 @@ must('ui.js', '휴대폰: 게임 카드 아래에 바로 [이어하기]', '게�
 must('forest/fui.js', "location.hash === '#cont'", '숲: 게임 선택의 이어하기로 바로 입장');
 must('forest/fui.js', '완성! 놓을 자리를 고르고', '숲: 시설 만들면 바로 놓기 화면');
 must('forest/fui.js', '재료가 부족해요: ${miss}', '숲: 제작 실패 이유 안내');
-must('forest/fengine.js', '폰과 서버 위치가 조금 어긋나도', '숲: 지연 있어도 땅파기 됨');
-must('forest/fui.js', '누르자마자 게이지가 차오르고', '숲: 땅파기 게이지 즉시 표시');
+must('forest/fui.js', '누르자마자 게이지가 차오르고', '숲: 행동 게이지 즉시 표시');
 must('forest/fengine.js', '지도: 멀리 있는 친구 위치', '숲: 지도에서 모든 플레이어 위치');
 must('forest/fengine.js', 'function syncPos(p, m)', '숲: 파기 요청에 위치 같이 보냄');
 must('ui.js', '보이게 둬야 iOS가 숲 서버를 느리게 돌리지 않음', '아이패드: 숲 서버 창 보이게(느려짐 방지)');
@@ -222,7 +220,7 @@ must('forest/fui.js', 'function drawMini(t)', '숲: 위쪽에 항상 보이는 �
 must('forest/fui.js', '친구 위치 (멀리 있어도 모두)', '숲: 지도에 모든 친구 위치');
 must('forest/fui.js', "tt[2] === 'workbench' && far < 40000", '숲: 지도에 작업대 위치');
 must('forest/fengine.js', '근접은 앞쪽 넓게, 석궁은 겨눈 줄에 가까운 적', '숲: 석궁 원거리 공격');
-must('forest/fengine.js', "jn: p.jn, v:", '숲: 탐험 일지(목표·도감)는 저장되어 이어하기에서 유지');
+must('forest/fengine.js', "jn: p.jn, wt:", '숲: 탐험 일지(목표·도감)는 저장되어 이어하기에서 유지');
 must('forest/fengine.js', 'journal(p); if (p.dead)', '숲: 목표 보상 확인');
 must('forest/fui.js', 'id="eqpv"', '숲: 가방에 착용 모습 미리보기');
 must('forest/fgame.js', 'hudHit(x, y', '숲: 이름표가 상태창·버튼과 겹치지 않음');
@@ -247,8 +245,6 @@ must('forest/fengine.js', 'function onBuy(p, m)', '숲: 상인에게 코인으�
 must('forest/fworld.js', '은신처 조각 맞추기', '숲: 은신처 건설');
 must('forest/fengine.js', '20 * 60000', '숲: 하루 20분(마인크래프트와 같은 흐름)');
 must('forest/index.html', 'fvp.js?v=', '숲: 가로모드(세로 고정 폰은 화면을 돌려 표시)');
-must('forest/fgame.js', '땅파기는 바라보는 땅에만', '숲: 하늘 보고 땅파기 금지');
-must('forest/fui.js', '하늘이 아니라 땅을 보고 파야 해요', '숲: 하늘 보고 땅파기 금지 안내');
 must('forest/fgame.js', '한 번 오류가 나도 화면이 멈춘 채로 남지 않게', '숲: 화면 멈춤 복구');
 must('forest/fgame.js', '두 손가락을 바꿔 써도 시점이 멈추지 않게' , '숲: 시점 멈춤 방지');
 must('forest/fengine.js', 'newbie(p)', '숲: 초반 보호');
@@ -279,6 +275,15 @@ must('forest/frender.js', '없는 모양은 일꾼에게 부탁', '숲: 새 모�
 must('forest/frender.js', '되풀이 경계에 걸친 칸', '숲: 보이는 쪽 풀만 그리되 가장자리 누락 없음');
 must('forest/frender.js', '고개를 위아래로 꺾으면', '숲: 위아래로 볼 때 옆쪽 나무·풀 누락 없음');
 must('forest/fgame.js', 'forest_aq', '숲: 휴대폰에 맞는 화질을 기억');
+// ── 조난 이야기 고정 규칙 (2026-12-23, 땅파기는 MIN 지시로 없앰) ──
+must('forest/index.html', 'fstory.js?v=', '숲: 조난 이야기(6장) 진행');
+must('forest/index.html', 'fsaga.js?v=', '숲: 이야기 화면(대화·장 소개·엔딩)');
+must('forest/fengine.js', 'st: G.st });', '숲: 이야기 진행은 저장되어 이어하기에서 유지');
+must('forest/fengine.js', '삽은 재료로 돌려줌', '숲: 옛 저장의 삽은 재료로 돌려줌');
+must('forest/fengine.js', '파기·채집 요청에 폰 위치를 같이 받아', '숲: 지연 있어도 채집됨');
+must('forest/fstory.js', '나중에 들어온 사람도', '숲: 늦게 들어온 친구도 이야기 보상을 받음');
+must('forest/fgame.js', '채집할 때 저절로 꺼내 씀', '숲: 도끼·곡괭이는 가방에만 있어도 사용');
+must('forest/fdata.js', '재료를 어디서 얻는지', '숲: 재료 얻는 곳 안내');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');
