@@ -4,7 +4,7 @@ const W = FW, D = FD, T = W.T, NET = FNET, SP = window.FSPR, PX = 1 / T;
 const $ = id => document.getElementById(id), now = () => performance.now(), cl = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, rnd = (a, b) => a + Math.random() * (b - a), TAU = 6.28319;
 const cv = $('game'), ov = $('ovl'), ctx = ov.getContext('2d');
 const SERVER = /^#server/i.test(location.hash || ''); // 아이패드 서버 화면에서는 3D를 켜지 않음
-const IMG = new Image(); IMG.src = 'gfx/f_spr.webp' + (window.FV ? '?v=' + window.FV : ''); 
+const IMG = new Image(); FA.into(IMG, 'gfx/f_spr.webp'); 
 // ── 상태 ── (x,y는 40 = 1m, yaw 0 = 북쪽)
 const S = window.FS = { id: null, n: '', g: 'm', x: W.CM * T, y: W.CM * T, z: 6, vz: 0, air: 0, yaw: .6, pitch: 0, a: 'i', st: 1, ready: false, P: new Map(), A: new Map(), Z: new Map(), B: [], dep: new Set(), holes: new Set(), drops: [], tm: 0.2, night: 0, day: 1, wx: ['clear', 0], tp: 100,
   inv: [], eq: {}, hp: 100, hpM: 100, en: 100, sl: 20, pet: null, ex: new Set(), lm: new Set(), home: null, inT: null, tent: null, act: null, tents: [], place: null, joy: { x: 0, y: 0, run: 0 }, keys: {}, dmg: [], EV: [], PL: [], t0: 0, DAY: 900000, NIGHT0: 0.64, target: null };
@@ -22,7 +22,7 @@ function iconURL(k) {
 }
 window.ficon = (k, size) => { const u = iconURL(k); return u ? `<img class="ic" src="${u}" style="width:${size}px;height:${size}px" draggable="false">` : `<span class="ic" data-ick="${k}" style="width:${size}px;height:${size}px"></span>`; };
 const icFix = () => { document.querySelectorAll('[data-ick]').forEach(e => { const u = iconURL(e.dataset.ick); if (u) e.outerHTML = `<img class="ic" src="${u}" style="width:${e.style.width};height:${e.style.height}" draggable="false">`; }); };
-IMG.addEventListener('load', icFix); ICO.im.onload = icFix; ICO.im.onerror = () => { ICO.bad = 1; icFix(); }; ICO.im.src = 'g3/ico.webp' + (window.FV ? '?v=' + window.FV : '');
+IMG.addEventListener('load', icFix); ICO.im.onload = icFix; ICO.im.onerror = () => { ICO.bad = 1; icFix(); }; FA.into(ICO.im, 'g3/ico.webp');
 const icImg = {}; const ovIcon = (k, x, y, s) => { let i = icImg[k]; if (!i) { const u = iconURL(k); if (!u) return; i = icImg[k] = new Image(); i.src = u; } if (i.complete) ctx.drawImage(i, x - s / 2, y - s / 2, s, s); };
 // ── 화면 크기 ──
 let VW = 0, VH = 0, DPR = 1; function resize() { DPR = Math.min(devicePixelRatio || 1, 2); VP.upd(); VW = VP.w; VH = VP.h; ov.width = Math.round(VW * DPR); ov.height = Math.round(VH * DPR); if (FR.ready) FR.resize(); }
@@ -163,7 +163,7 @@ let ghost = null, ghK = ''; function ghostUp() { const k = S.place ? (S.place.ro
 // ── 보이는 사람·동물 관리 ──
 const ENT = new Map(); function clearEnt() { for (const e of ENT.values()) e.c.del(); ENT.clear(); for (const c of CORP) c.c && c.c.del(); CORP.length = 0; }
 let mk = 0; const spK = sp => sp === 'awolf' ? 'wolf' : sp; const STS = [.55, .72, .88, 1];
-function ent(id, k, sc) { let e = ENT.get(id); if (e && (e.k !== k || e.room !== !!S.inT)) { e.c.del(); ENT.delete(id); e = null; } if (!e) { if (mk > 1) return null; mk++; const c = new FR.Cre(k); c.sc2 = sc; c.add(S.inT ? FR.room : FR.scene, S.inT ? null : FR.shScene()); e = { c, k, room: !!S.inT }; ENT.set(id, e); } e.use = FR.fr; return e.c; }
+function ent(id, k, sc) { let e = ENT.get(id); if (e && (e.k !== k || e.room !== !!S.inT)) { e.c.del(); ENT.delete(id); e = null; } if (!e) { if (mk > 1 || !FR.creOk(k)) return null; mk++; const c = new FR.Cre(k); c.sc2 = sc; c.add(S.inT ? FR.room : FR.scene, S.inT ? null : FR.shScene()); e = { c, k, room: !!S.inT }; ENT.set(id, e); } e.use = FR.fr; return e.c; }
 const TEMP = { x: 0, y: 0, z: 0 };
 const dgO = new Map(); function digOther(c, st, X, Z, yaw, t, me) { if (st.act !== 'dig') { c.tm = null; return; } if (me && dgH && S.act && S.act.dx != null) { c.tm = dgMe; return; } let o = dgO.get(c); if (!o) { if (dgO.size > 30) dgO.clear(); dgO.set(c, o = {}); } const fx = sin(yaw), fz = cos(yaw), hx = X + fx * 1.2, hz = Z + fz * 1.2; digTool(o, (t % 960) / 960, hx, W.height(hx, hz), hz, X - fz * .18, Z + fx * .18); c.tm = o; }
 function show(c, X, Y, Z, yaw, sc, st, dt, t) { if (c.tm || st.act === 'dig') digOther(c, st, X, Z, yaw, t, st.me); const dx = X - TEMP.x, dz = Z - TEMP.z, d = hyp(dx, dz), L = c.G.L; if (d > 4 && dx * -sin(S.yaw) + dz * -cos(S.yaw) < -2 && !S.inT) { c.vis(false); c.pose(dt, st, t); return d; } c.vis(true); { const lv = d < 9 && FR.Q > 0 ? 0 : d < 24 && FR.Q > 0 ? 1 : 2; c.m.geometry = L[lv]; for (const k in c.att) { const q = c.att[k]; if (q.kk && q.kk.wear) q.geometry = q.kk.L[lv]; } } c.pose(dt, st, t); c.solve(X, Y, Z, yaw, sc); c.u.uFlash.value = st.fl ? st.fl : 0; return d; }
@@ -208,6 +208,7 @@ const armCol = () => { const pal = arm.u.uPal.value, kk = (S.eq.top || 0) + ':' 
 // 손이 자루(ax 방향)를 쥐고 팔은 어깨 쪽으로 뻗게
 const gv = [DV(), DV(), DV(), DV(), DV()], gA = M4(), gB = M4(); let g0 = null; function grip(A, P, ax, sx, cm) { if (!g0) { const r = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.12, -.32, .1, 'YXZ')).invert(), w = new THREE.Quaternion().setFromEuler(new THREE.Euler(.32, -.2, .12, 'YXZ')); g0 = DV().set(0, 1, 0).applyQuaternion(w).applyQuaternion(r); g0.z = 0; g0.normalize(); gA.makeBasis(g0, DV().set(0, 0, 1).cross(g0), DV().set(0, 0, 1)).transpose(); } const z = gv[0].set(sx, -.36, .12).applyMatrix4(cm).sub(P), l = z.length(); z.normalize(); const x = gv[1].copy(ax); if (x.y < 0) x.negate(); x.addScaledVector(z, -x.dot(z)).normalize(); const y = gv[2].crossVectors(z, x); gB.makeBasis(x, y, z).multiply(gA); const k = Math.max(1, l / .5); gB.scale(gv[3].set(1, 1, k)); A.B[0].copy(gB).setPosition(P); }
 function viewmodel(dt, t) {
+  if (!FR.creOk('fpR')) return;
   if (!arm) { arm = new FR.Cre('fpR'); FR.vmScene.add(arm.m); arm.m.frustumCulled = false; lamp = FR.single('W_lantern'); lamp.matrixAutoUpdate = false; FR.vmScene.add(lamp); }
   const ak = S.act && S.act.k, fishing = ak === 'fish', diging = ak === 'dig' || ak === 'mine', nm = S.inT || S.dead ? '' : fishing ? 'W_rod:' + (D.I[S.eq.rod] || { lv: 1 }).lv : diging ? 'W_shovel:' + (D.I[S.eq.shovel] || { lv: 1 }).lv : S.eq.wpn ? 'W_' + S.eq.wpn : '';
   if (nm !== vmN) { vmN = nm; if (vmT) vmT.removeFromParent(); vmT = null; if (nm) { vmT = FR.single(nm); vmT.matrixAutoUpdate = false; FR.vmScene.add(vmT); } S.drawT = t; }
@@ -273,9 +274,16 @@ H.pick = (sx, sy) => { const r = FR.ray(sx, sy), c = FR.cam.position; let best =
 // ── 매 화면 ──
 let lastF = now(), envT = 0, qT = 0, qN = 0, qA = 0, up = 0; const V = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };
 S.view = 0; S.view = 1; try { S.view = +(localStorage.getItem('forest_view') || 1); } catch (e) { } H.viewSet = v => { S.view = v == null ? (S.view ? 0 : 1) : v; S.camD = null; try { localStorage.setItem('forest_view', S.view); } catch (e) { } H.toast && H.toast(S.view ? '뒤에서 보는 시점' : '눈으로 보는 시점', '#cfe'); };
-let qMode = 'auto'; try { qMode = localStorage.getItem('forest_q') || 'auto'; } catch (e) { } H.quality = m => { if (m == null) return qMode; qMode = m; try { localStorage.setItem('forest_q', m); } catch (e) { } if (m !== 'auto') FR.setQ(+m); };
+let qMode = 'auto'; try { qMode = localStorage.getItem('forest_q') || 'auto'; } catch (e) { } H.quality = m => { if (m == null) return qMode; qMode = m; try { localStorage.setItem('forest_q', m); } catch (e) { } if (m !== 'auto') FR.setQ(+m); else { bad = {}; cap30 = 0; fPrev = 0; FR.setQ(...LAD[lv]); } };
 function env(t) { if (t - envT < 350) return; envT = t; const x = V.x, z = V.z, h = W.height(x, z); S.biome = W.biomeI(x, z, h); S.cover = W.cover(x, z, S.biome); const L = W.lmAt(x, z); S.indoor = W.roofAt(S.x, S.y) ? .32 : 0; S.cave = null; if (L) { const d = hyp(L.x - x, L.y - z); if (L.k === 'cave' || L.k === 'bearden' || L.k === 'mine') S.indoor = d < 6.2 ? 1 : 0; else if (L.k === 'cabin') S.indoor = d < 2.8 ? .4 : 0; else if (L.k === 'village' && W.chunkAt(S.x, S.y)) { for (const o of W.chunkAt(S.x, S.y).obj) if (o.t === 'cabin' && hyp(o.x - S.x, o.y - S.y) < 110) S.indoor = .4; } if (L.k === 'cave' && d < 60) { const c = W.chunkAt(L.x * T, L.y * T); S.cave = c.obj.filter(o => o.t === 'crys' && !S.dep.has(o.id)).slice(0, 3).map(o => [o.x * PX, W.hPx(o.x, o.y) + .8, o.y * PX]); } } }
-function autoQ(dt) { if (qMode !== 'auto' || document.hidden) return; if (dt > .25) return; qA += dt; qN++; if (qA < 2.5) return; const f = qA / qN; qA = qN = 0; if (f > .036) { up = 0; if (FR.Q > 0) { FR.setQ(FR.Q - 1); H._qd = (H._qd || 0) + 1; } } else if (f < .0185) { if (++up > 5 && FR.Q < 2 && (H._qd || 0) < 2) { up = 0; FR.setQ(FR.Q + 1); } } else up = 0; }
+// 화질 자동 조절: [화질 단계, 그리는 크기]. 초당 47장보다 느리면 한 칸씩 낮추고, 넉넉하면 천천히 올림. 찾은 칸은 기억해서 다음에는 그 칸에서 시작
+const LAD = [[0, .7], [0, .85], [0, 1], [1, .8], [1, 1], [2, .85], [2, 1]]; let lv = 4, bad = {}, cap30 = 0, fPrev = 0, qBuf = []; try { const v = localStorage.getItem('forest_aq'); if (v != null && LAD[+v]) lv = +v; } catch (e) { }
+H.autoLv = () => [lv, ...LAD[lv], cap30]; const setLv = n => { lv = cl(n, 0, LAD.length - 1); FR.setQ(...LAD[lv]); qBuf = []; qSkip = .8; try { localStorage.setItem('forest_aq', lv); } catch (e) { } }; let qSkip = 0;
+function autoQ(dt) { if (qMode !== 'auto' || document.hidden || dt > .25) return; if (qSkip > 0) { qSkip -= dt; return; } qBuf.push(dt); qA += dt; if (qA < 2) return; qA = 0; const s = qBuf.sort((a, b) => a - b), f = s[Math.floor(s.length * .6)]; qBuf = []; if (s.length < 12 && f < .15) return;
+  // 절전 모드 등으로 휴대폰이 초당 30장으로 묶어 둔 경우: 낮춰도 그대로면 되돌리고 30장 기준으로 봄
+  if (!cap30 && fPrev && Math.abs(f - .0333) < .0022 && Math.abs(fPrev - .0333) < .0022) { cap30 = 1; fPrev = 0; return setLv(lv + 1); }
+  const lo = cap30 ? .0385 : .0215, hi = cap30 ? 0 : .0178; if (cap30 && f < .028) { cap30 = 0; return; }
+  if (f > lo) { up = 0; bad[lv] = (bad[lv] || 0) + 1; fPrev = f; if (lv > 0) setLv(lv - (f > lo * 1.7 ? 2 : 1)); } else { fPrev = 0; if (f < hi && lv < LAD.length - 1 && (bad[lv + 1] || 0) < 2) { if (++up > 3) { up = 0; setLv(lv + 1); } } else up = 0; } }
 H.step = (dt, t) => { // 한 화면 계산 + 그리기
   mk = 0; const p = V; let title = !S.ready;
   if (title) { const q = t / 1000; if (!S.tt0) { S.tt0 = titleSpot(); } p.x = S.tt0[0] + sin(q * .05) * 2.2; p.z = S.tt0[1] + cos(q * .043) * 2.2; p.y = W.height(p.x, p.z) + 1.7; p.yaw = S.tt0[2] + sin(q * .06) * .5; p.pitch = .03 + sin(q * .09) * .03; p.roll = 0; p.fov = 0; p.vm = false; p.noLamp = 1; p.hurt = p.dark = p.cold = 0; const T0 = S.tm, B0 = S.wx; S.tm = .12; TEMP.x = p.x; TEMP.z = p.z; env(t); FR.render(S, p, dt, t); S.tm = T0; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ov.width, ov.height); return; }
@@ -303,8 +311,8 @@ function tickF() { const t = now(), dt = Math.min(.05, (t - lastF) / 1000), rd =
 setInterval(() => { if (!document.hidden && FR.ready && now() - rafT > 1500) { requestAnimationFrame(frame2); tickF(); } }, 1000); const frame2 = () => tickF(); // 화면 갱신 신호가 끊겨도 이어서 그림
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastF = now(); jEnd(); lk = null; S.keys = {}; } });
 if (!SERVER) { // 아이패드 서버 화면이 아닐 때만 3D 시작
-  if (!W.seed || W.seed === 1) W.setSeed(20261222); if (qMode !== 'auto') FR.Q = +qMode; else FR.Q = VW * VH * (devicePixelRatio || 1) > 9e6 ? 1 : 2; const st = $('ldg');
-  FR.init(cv).then(() => { if (FR.warm) FR.warm(); st && st.remove(); icFix(); H.on3D && H.on3D(); lastF = now(); requestAnimationFrame(frame); }).catch(e => { console.error(e); if (st) st.innerHTML = '⚠ 이 기기(브라우저)에서는 3D 화면을 켤 수 없어요.<br>크롬·사파리를 최신으로 업데이트하거나 다른 기기에서 열어 주세요.'; });
+  if (!W.seed || W.seed === 1) W.setSeed(20261222); if (qMode !== 'auto') FR.Q = +qMode; else { FR.Q = LAD[lv][0]; FR.rs = LAD[lv][1]; } const st = $('ldg');
+  FR.onCre = icFix; FR.init(cv).then(() => { if (FR.warm) FR.warm(); st && st.remove(); icFix(); H.on3D && H.on3D(); lastF = now(); requestAnimationFrame(frame); }).catch(e => { console.error(e); if (st) st.innerHTML = '⚠ 이 기기(브라우저)에서는 3D 화면을 켤 수 없어요.<br>크롬·사파리를 최신으로 업데이트하거나 다른 기기에서 열어 주세요.'; });
   document.addEventListener('webglcontextlost', e => e.preventDefault(), true); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); H.toast && H.toast('화면을 다시 준비하는 중…', '#ffe08a'); setTimeout(() => location.reload(), 800); });
 } else { const st = $('ldg'); st && st.remove(); }
 })();

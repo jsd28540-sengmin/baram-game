@@ -272,6 +272,13 @@ must('forest/index.html', 'g3/ppl.js?v=', '숲: 사실체 사람·좀비(유럽 
 must('forest/frender.js', '실제 사람 동작(서기·걷기·뛰기)', '숲: 사람 동작');
 if (fs.readdirSync(P + 'forest/g3').some(f => /\.(glb|fbx|gltf)$/i.test(f))) fail.push('forest/g3: 캐릭터 원본 파일(glb·fbx)은 올리지 않음(라이선스)');
 must('forest/fgame.js', '카메라가 머리 속으로 들어갈 때', '숲: 텐트 안 카메라');
+// ── 불러오기·속도 고정 규칙 (2026-12-23) ──
+must('forest/index.html', 'fload.js?v=', '숲: 바뀐 파일만 다시 받는 불러오기');
+must('forest/index.html', 'g3/hash.js?v=', '숲: 파일 내용 지문');
+must('forest/frender.js', '없는 모양은 일꾼에게 부탁', '숲: 새 모양을 달리는 도중 화면에서 만들지 않음(멈칫거림 방지)');
+must('forest/frender.js', '되풀이 경계에 걸친 칸', '숲: 보이는 쪽 풀만 그리되 가장자리 누락 없음');
+must('forest/frender.js', '고개를 위아래로 꺾으면', '숲: 위아래로 볼 때 옆쪽 나무·풀 누락 없음');
+must('forest/fgame.js', 'forest_aq', '숲: 휴대폰에 맞는 화질을 기억');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

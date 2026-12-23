@@ -113,8 +113,8 @@ for i in range(240):
         for c_,k in((p,(.3*t,.26*t,.22*t)),(q,(t,)*3)): c_.rotate(a); c_.move_to(0,0); c_.curve_to(L*.3,L*.12,L*.6,-L*.1,L,0); c_.set_line_width(2.4*t); c_.set_line_cap(cairo.LINE_CAP_ROUND); col(c_,k); c_.stroke()
     wrap((c1,c2),x,y,80,ff)
 a1=arr(s1)/255.; A=mixc(C(.13,.115,.1),C(.3,.27,.23),g*.7+f*.3); A=A*(1-a1[...,3:4])+a1[...,2::-1]; layers.append(finish(A,g*.45+f*.12+arr(s2)[...,0]/255.*.4,1.8,.5))
-cv2.imwrite(OUT+'/ground_a.jpg',np.concatenate([l[0] for l in layers])[...,::-1],[cv2.IMWRITE_JPEG_QUALITY,88])
-cv2.imwrite(OUT+'/ground_n.jpg',np.concatenate([l[1] for l in layers])[...,::-1],[cv2.IMWRITE_JPEG_QUALITY,90])
+cv2.imwrite(OUT+'/ground_a.webp',np.concatenate([l[0] for l in layers])[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,84])
+cv2.imwrite(OUT+'/ground_n.webp',np.concatenate([l[1] for l in layers])[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,84])
 # ── 나무껍질 256×512 ×6: 참나무 소나무 자작 삼나무 죽은나무 단풍(매끈)
 B=[]; w,h=256,512
 def fin2(alb,hh,ns=3,ao=.6): return finish(alb,hh,ns,ao)
@@ -140,7 +140,7 @@ a1=arr(s1)/255.; al=a1[...,3]; A=A*(1-al[...,None])+a1[...,2::-1]; B.append(fin2
 r=ridges(38,1,11,4,22,.9); f=n01(spec(h,w,12,128,.4,39,1,8)); hh=1-np.clip(r**3,0,1)*.75+f*.25-.15; A=mixc(C(.2,.09,.05),C(.52,.29,.18),np.clip(hh,0,1)); A=mixc(A,C(.34,.36,.17),np.clip((n01(spec(h,w,1,12,1,40))-.64)*4,0,.5)); B.append(fin2(A,np.clip(hh,0,1),3.6))
 r=ridges(41,1,8,4,26,.9); f=n01(spec(h,w,16,128,.4,42,1,7)); hh=1-np.clip(r**5,0,1)*.8+f*.2-.15; A=mixc(C(.17,.155,.14),C(.5,.47,.43),np.clip(hh,0,1)); B.append(fin2(A,np.clip(hh,0,1),2.6))
 g=n01(spec(h,w,2,60,1.1,43)); f=n01(spec(h,w,8,120,.6,44,1.6,.5)); hh=g*.5+f*.5; A=mixc(C(.24,.21,.18),C(.46,.42,.37),hh); A=mixc(A,C(.4,.44,.3),np.clip((n01(spec(h,w,2,14,1,45))-.6)*4,0,.6)); B.append(fin2(A,hh,1.6))
-cv2.imwrite(OUT+'/bark_a.jpg',np.concatenate([l[0] for l in B])[...,::-1],[cv2.IMWRITE_JPEG_QUALITY,86]); cv2.imwrite(OUT+'/bark_n.jpg',np.concatenate([l[1] for l in B])[...,::-1],[cv2.IMWRITE_JPEG_QUALITY,88])
+cv2.imwrite(OUT+'/bark_a.webp',np.concatenate([l[0] for l in B])[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,84]); cv2.imwrite(OUT+'/bark_n.webp',np.concatenate([l[1] for l in B])[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,84])
 # ── 잎 그림판 2048×2048 (4×4칸) ──
 S=512; cells=[]
 def cell(fn):

@@ -8,7 +8,7 @@ let cur = null, curName = null, want = 'f_title';
 const BGM = { f_day: 121.9047619, f_title: 60.95238095, f_night: 106.66666667, f_tent: 75.78945578, f_danger: 53.33333333 }; // 직접 만든 배경음악 (.lock/make/music.py), 숫자 = 한 바퀴 길이(초)
 const SFX = ['swing', 'hit', 'crit', 'hurt', 'die', 'pickup', 'click', 'open', 'close', 'door', 'anvil', 'error', 'levelup', 'rare', 'bossin', 'dead', 'potion', 'buff', 'heal', 'coin'];
 const VOL = { swing: .45, hit: .45, crit: .6, hurt: .6, die: .5, pickup: .5, click: .3, open: .5, close: .45, door: .55, anvil: .55, error: .4, levelup: .65, rare: .7, bossin: .8, dead: .7, potion: .55, buff: .5, heal: .5, coin: .5 };
-const load = n => { if (buf[n] || pend[n] || !ctx) return pend[n]; pend[n] = fetch(BGM[n] ? 'bgm/' + n.slice(2) + '.mp3?v=' + (window.FV || '') : '../sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).then(b => { buf[n] = b; return b; }).catch(() => { delete pend[n]; }); return pend[n]; };
+const load = n => { if (buf[n] || pend[n] || !ctx) return pend[n]; pend[n] = (BGM[n] ? FA.bin('bgm/' + n.slice(2) + '.mp3') : fetch('../sfx/' + n + '.mp3').then(r => r.arrayBuffer())).then(a => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).then(b => { buf[n] = b; return b; }).catch(() => { delete pend[n]; }); return pend[n]; };
 const unlock = () => {
   if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ctx = new AC(); master = ctx.createGain(); master.connect(ctx.destination); sfxG = ctx.createGain(); sfxG.connect(master); bgmG = ctx.createGain(); bgmG.gain.value = .42; bgmG.connect(master); SFX.forEach(load); setBgm(want, true); try { ambInit(); } catch (e) { } }
   if (ctx.state === 'suspended') ctx.resume();

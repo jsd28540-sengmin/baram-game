@@ -214,5 +214,7 @@ const TOOLM = {
   lantern: () => { const g = new GB().set({ kind: K.METAL, col: [.38, .32, .24] }); g.tube([[0, 0, -.03], [0, -.03, -.05], [0, -.07, -.05]], [.004, .004, .004], 4).tube([[0, 0, -.03], [0, 0, .03]], [.006, .006], 5).tube([[0, 0, .03], [0, -.03, .05], [0, -.07, .05]], [.004, .004, .004], 4); g.box(0, -.08, 0, .11, .018, .11).box(0, -.25, 0, .11, .02, .11); for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(a * .045, -.165, b * .045, .008, .16, .008); g.set({ kind: K.GLOW, col: [1, .75, .35] }).tube([[0, -.24, 0], [0, -.13, 0]], [.026, .016], 8); return g; },
   arrow: () => { const g = new GB().set({ kind: K.BARK, layer: 4, col: woodL }); g.tube([[0, 0, -.3], [0, 0, .3]], [.006, .006], 5); g.set({ kind: K.METAL, col: SM }).tube([[0, 0, .3], [0, 0, .37]], [.013, .001], 6); g.set({ kind: K.SOLID, col: [.8, .2, .15] }).box(0, 0, -.26, .003, .05, .08).box(0, 0, -.26, .05, .003, .08); return g; },
   bobber: () => new GB().set({ kind: K.SOLID, col: [.9, .15, .1] }).ball(0, .03, 0, .05, .05, .05).set({ col: [.95, .95, .92] }).ball(0, 0, 0, .048, .045, .048).tube([[0, .06, 0], [0, .14, 0]], [.006, .004], 5) };
-window.FMD = { K, GB, TREE, PROPM, FURNM, TOOLM, rng, n3 };
+// 이름 → 모양 (T0 가까운 나무, T1 덜 자세한 나무, P_ 물건, F_ 가구, W_ 도구)
+const build = name => { const [n, v] = name.split(':'), s = n.slice(0, 2), k = n.slice(2), vi = +(v || 0); return ((s === 'T0' || s === 'T1') ? TREE[k](vi, s === 'T0' ? 0 : 1) : s === 'P_' ? PROPM[k](vi) : s === 'F_' ? FURNM[k](vi) : TOOLM[k](vi || 1)).data(); };
+window.FMD = { build, K, GB, TREE, PROPM, FURNM, TOOLM, rng, n3 };
 })();
