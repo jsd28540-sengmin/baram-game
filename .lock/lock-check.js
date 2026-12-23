@@ -248,6 +248,17 @@ must('forest/fsnd.js', '밤 공포 분위기', '숲: 밤 공포 효과음');
 must('forest/fsnd.js', '직접 만든 배경음악', '숲: 자체 배경음악');
 must('forest/fgame.js', '채집할 것은 가까이만 가면 됨', '숲: 가까이만 가면 채집');
 must('forest/fengine.js', '기력 완화', '숲: 기력 천천히 소모');
+// ── 화면 겹침·그래픽 고정 규칙 (2026-12-23) ──
+must('forest/index.html', '<div id="lcol"><div id="bfrow"></div><div id="gotl"></div></div>', '숲: 왼쪽 버프·획득 표시는 한 줄기로(막대·조이스틱과 안 겹침)');
+must('forest/fui.css', 'body.pn #menu,body.pn #mini', '숲: 창이 열리면 뒤쪽 버튼 숨김');
+must('forest/fui.css', 'body.pn #toast', '숲: 알림은 창 위에 보임(가려짐 방지)');
+must('forest/fui.css', '#clock{left:auto;right:', '숲: 시계는 지도 아래(메뉴 버튼과 안 겹침)');
+must('forest/fshade.js', 'pow(max(a,0.),vec3(uGam))', '숲: 캐릭터 둘레 푸른 번짐 오류 방지');
+must('forest/fshade.js', 'uniform vec3 uFoc;', '숲: 카메라 앞 나무 비침(밑동만 잘려 보임 방지)');
+must('forest/fmodels.js', '고깔 모양 방지', '숲: 나무 밑동 모양');
+must('forest/fshade.js', 'const AO_F', '숲: 구석 그늘(사실감)');
+must('forest/fshade.js', '삐죽 튀어나옴 방지', '숲: 모자 옆 머리카락 조각');
+must('forest/fgame.js', '카메라가 머리 속으로 들어갈 때', '숲: 텐트 안 카메라');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

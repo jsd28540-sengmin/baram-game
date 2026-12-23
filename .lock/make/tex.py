@@ -1,7 +1,7 @@
 # 예정의 숲 3D: 땅·나무껍질·잎 그림을 코드로 직접 그림 (사진·외부 그림 없음)
 import numpy as np, cairocffi as cairo, cv2, math, random, sys
 from scipy.ndimage import gaussian_filter
-OUT=sys.argv[1]
+OUT=sys.argv[1]; ONLY=sys.argv[2] if len(sys.argv)>2 else ''
 rs=np.random.RandomState(5); rd=random.Random(5)
 def spec(n,m,lo,hi,beta,seed,ax=1,ay=1):
     r=np.random.RandomState(seed); f=np.fft.fft2(r.randn(n,m)); fy=np.fft.fftfreq(n)[:,None]*n*ay; fx=np.fft.fftfreq(m)[None,:]*m*ax
@@ -168,9 +168,41 @@ def cluster(kd,g0,n,Ls,wr,spread=.86,var=.12):
             if not(8<ex<S-8 and 8<ey<S-8): continue
             leaf(c,x,y,la,L,L*wr,kd,g,k)
     return f
-cell(cluster('oak',(.3,.44,.12),190,(58,92),.36))            #0 참나무
-cell(cluster('maple',(.78,.27,.07),170,(56,88),.46))          #1 단풍
-cell(cluster('simple',(.42,.54,.14),330,(32,50),.42))         #2 자작
+def sprig(kd,g0,nb,Ls,wr,gap=1.,var=.14,tw=(.25,.18,.11)):
+    # 진짜 나뭇가지처럼: 가운데에서 갈라지는 잔가지를 따라 작은 잎이 달림 (사이사이 하늘이 보임)
+    def f(c):
+        cx,cy=S/2,S/2; B=[]
+        def grow(x,y,a,L,w,d):
+            n=5; pts=[(x,y)]
+            for i in range(n): a+=rd.uniform(-.2,.2); x+=math.cos(a)*L/n; y+=math.sin(a)*L/n; pts.append((x,y))
+            B.append((pts,w,d))
+            if d<2:
+                for i in range(1,n+1):
+                    for s_ in(1,-1):
+                        if rd.random()<(.62 if d==0 else .34): grow(*pts[i],a+s_*rd.uniform(.5,1.1),L*rd.uniform(.4,.66),w*.55,d+1)
+        for b in range(nb): grow(cx,cy,b/nb*6.283+rd.uniform(-.35,.35),S*rd.uniform(.2,.33),5,0)
+        rd.shuffle(B); LV=[]
+        for pts,w,d in B:
+            for i in range(1,len(pts)):
+                x,y=pts[i]; aa=math.atan2(y-pts[i-1][1],x-pts[i-1][0])
+                for s_ in(1,-1): LV.append((x,y,aa+s_*rd.uniform(.35,1.25)))
+                if i==len(pts)-1: LV.append((x,y,aa+rd.uniform(-.3,.3)))
+        rd.shuffle(LV); LV=LV[:int(len(LV)*gap)]; n=len(LV)
+        def put(L_,lo,hi,sh):
+            m=len(L_)
+            for i,(x,y,la) in enumerate(L_):
+                L=rd.uniform(*Ls)*sh; ex,ey=x+math.cos(la)*L,y+math.sin(la)*L
+                if max(math.hypot(ex-cx,ey-cy),math.hypot(x-cx,y-cy))>S*rd.uniform(.41,.49): continue
+                k=lo+(hi-lo)*i/m+rd.uniform(-var,var); g=[v*(1+rd.uniform(-.14,.14)) for v in g0]
+                if rd.random()<.035: g=[g0[0]*1.5,g0[1]*1.02,g0[2]*.8]
+                leaf(c,x,y,la-1.5708,L,L*wr*rd.uniform(.72,1.05),kd,g,k)
+        put([q for q in LV[:n*2//5] if math.hypot(q[0]-cx,q[1]-cy)<S*.33],.42,.7,.95)
+        for pts,w,d in B: twig(c,pts,w,tw)
+        put(LV[n*2//5:],.7,1.18,.95)
+    return f
+cell(sprig('oak',(.29,.41,.13),6,(40,62),.38,.26))            #0 참나무
+cell(sprig('maple',(.74,.27,.08),6,(38,58),.46,.25))          #1 단풍
+cell(sprig('simple',(.41,.5,.16),6,(26,42),.46,.34))         #2 자작
 def fir(g0):
     def f(c):
         def spray(x,y,a,L,dep,k):
@@ -194,7 +226,7 @@ def pine(c):
         for i in range(230):
             a=rd.random()*6.283; L=rd.uniform(80,150)*(.8 if tt else 1); k=.55+.55*i/230+rd.uniform(-.1,.1); c.set_line_width(2.1); col(c,(.25*k,.38*k,.16*k)); c.move_to(bx,by); ex,ey=bx+math.cos(a)*L,by+math.sin(a)*L; ex=min(S-5,max(5,ex)); ey=min(S-5,max(5,ey)); c.curve_to(bx+math.cos(a)*L*.4,by+math.sin(a)*L*.4,ex,ey-6,ex,ey); c.stroke()
 cell(pine)                                                    #4 소나무
-cell(cluster('simple',(.24,.4,.12),260,(40,66),.5))           #5 덤불
+cell(sprig('simple',(.25,.38,.13),7,(32,50),.46,.36))           #5 덤불
 def fern(c):
     x0,y0=S/2,S-4; n=30
     c.set_line_width(5); col(c,(.3,.36,.12)); c.move_to(x0,y0); c.line_to(x0,14); c.stroke()
@@ -219,7 +251,7 @@ def will(c):
             for s in(1,-1): leaf(c,p[0],p[1],s*rd.uniform(-.9,-.3),rd.uniform(26,40),4.2,'simple',(.42,.54,.18),.65+.45*i/20,0)
 cell(will)                                                    #8 버들
 def berry(cl):
-    base=cluster('simple',(.26,.42,.13),210,(40,62),.48)
+    base=sprig('simple',(.26,.39,.13),7,(32,50),.46,.36)
     def f(c):
         base(c)
         for k in range(17):
@@ -256,10 +288,11 @@ def lily(c):
     c.arc(380,150,16,0,6.3); col(c,(.98,.8,.25)); c.fill()
 cell(lily)                                                    #14 연잎
 def ivy(c):
-    for i in range(7):
-        x=S*(.1+.13*i); pts=[(x+math.sin(i*2+t*5)*22,6+S*.96*t*rd.uniform(.97,1)) for t in np.linspace(0,1,20)]; twig(c,pts,5,(.27,.2,.11))
-        for p in pts:
-            for s in(1,-1): leaf(c,p[0],p[1],s*rd.uniform(.5,1.4),rd.uniform(34,52),20,'maple',(.2,.36,.12),rd.uniform(.65,1.15))
+    for i in range(15):
+        x=S*(.07+.86*rd.random()); ln=rd.uniform(.35,.97)*(1-.5*abs(x/S-.5)**1.3*2**1.3*.6); ph=rd.random()*6; am=rd.uniform(10,30); pts=[(min(S-34,max(34,x+math.sin(ph+t*5)*am)),12+S*.94*ln*t) for t in np.linspace(0,1,22)]; twig(c,pts,3.5,(.27,.2,.12)); kk=rd.uniform(.62,1.05)
+        for j,p in enumerate(pts):
+            for s_ in(1,-1):
+                if rd.random()<.82-.35*j/22: L=rd.uniform(20,38)*(1-.35*j/22); leaf(c,p[0],p[1],s_*rd.uniform(.5,1.5),L,L*.46,'maple',(.2+rd.uniform(-.03,.05),.33,.13),kk*rd.uniform(.75,1.2))
 cell(ivy)                                                     #15 덩굴
 A=np.zeros((2048,2048,4),np.uint8)
 for i,cimg in enumerate(cells):

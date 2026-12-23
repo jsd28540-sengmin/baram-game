@@ -169,7 +169,7 @@ r('옷', 'b_legend', 1, { leather: 4, dcrystal: 2, crownpiece: 1, lampkit: 1 });
 // 캠프
 r('캠프', 'workbench', 1, { plank: 6 }, { free: 1 });
 r('캠프', 'campfire', 1, { plank: 3, stone: 4, flint: 1 }, { free: 1 });
-r('캠프', 'stbox', 1, { plank: 5, stone: 2 }, { note: '밖에 두는 보관함 · 40칸 · 누구나 같이 써요' });
+r('캠프', 'stbox', 1, { plank: 5, stone: 2 }, {});
 r('캠프', 'garden', 1, { plank: 4, seed: 1, clay: 1 });
 r('캠프', 'tent1', 1, { rope: 2, lampkit: 1, cloth: 4, cotton: 3 });
 r('캠프', 'tent2', 1, { tent1: 1, plank: 6, nails: 4, cloth: 2, lampkit: 1 });
