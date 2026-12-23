@@ -43,7 +43,7 @@ function rawH(x, y) {
   if (mm > 0.001) { const r = 1 - Math.abs(n2(wx / 235, wy / 235, 5)) * 1.6, r2 = 1 - Math.abs(n2(wx / 98, wy / 98, 6)) * 1.5; h += mm * (r > 0 ? r * r : 0) * 74 + mm * r2 * 9; }
   // 층진 절벽 (바위 지대)
   const tm = ss(0.18, 0.34, n2(x / 330, y / 330, 7)) * (1 - sp);
-  if (tm > 0.001 && h > 3) { const st = 6.5, k = h / st, f = k - Math.floor(k), t = (Math.floor(k) + ss(0.62, 0.92, f)) * st; h += (t - h) * tm * 0.92; }
+  if (tm > 0.001 && h > 3) { const st = 6.5, k = h / st, f = k - Math.floor(k), t = (Math.floor(k) + ss(0.62, 0.92, f)) * st; h += (t - h) * tm * 0.92 * ss(3, 5, h); } // 3m에서 뚝 끊기지 않게 서서히
   // 강: 골짜기를 깎음
   const rv = Math.abs(n2(wx / 560, wy / 560, 8)), rw = 1 - ss(0.012, 0.075 + mm * 0.02, rv);
   if (rw > 0) { const k = rw * (1 - sp); h += (-2.6 - h) * k * k * (h > 0 ? 1 : 0.6); }
@@ -164,6 +164,7 @@ function gen(cx, cy) {
   // 5) 새 탐험 물건: 광맥·석탄·둥지·잃어버린 배낭·쪽지 (따로 뽑아서 예전 나무·바위 자리는 그대로)
   const R3 = rng(hi(cx, cy, 63)), sc3 = (t, pr, gap, o) => { if (R3() > pr) return; for (let tr = 0; tr < 6; tr++) { const x = bx + 1 + R3() * (CW - 2), y = by + 1 + R3() * (CH - 2), rr = R3(); if (height(x, y) < .4 || slope(x, y) > .8 || inLM(x, y, 1) || !free(x, y, gap) || (Math.abs(x - CM) < 6 && Math.abs(y - CM) < 6)) continue; put(t, x, y, Object.assign({ r: Math.round(rr * 1000) / 1000 }, o || {})); return; } };
   sc3('ore', [.1, .18, .06, .08, .08, .06, .3, .55, .12, .08][bi], 1.4, { s: 1 }); sc3('coal', [.09, .16, .05, .08, .08, .08, .28, .5, .2, .08][bi], 1.4, { s: 1 }); sc3('nest', [.16, .16, .1, .2, .16, .1, .04, .05, .02, .16][bi], .5); if (dm > 60) { sc3('lostbag', .07, .6); sc3('note', .05, .8); } sc3('digspot', .5, .7);
+  { const [ux, uy] = busAt(); if (Math.floor(ux / CW) === cx && Math.floor(uy / CH) === cy) for (const [a, b] of [[-4.6, 1.2], [-4.4, 2.6], [-1.5, 3.2], [1.2, 3], [-3.5, -2.8], [-5.6, 0]]) if (free(ux + a, uy + b, .8)) { put('scrapheap', ux + a, uy + b, { s: .9 }); break; } } // 버스에서 떨어져 나온 고철 (다시 모을 수 있음)
   const by2 = {}; for (const o of obj) by2[o.id] = o;
   return { cx, cy, bio, bi, obj, by: by2, col: Float32Array.from(col), lm: L && Math.floor(L.x / CW) === cx && Math.floor(L.y / CH) === cy ? L : null };
 }
@@ -220,13 +221,13 @@ function hitC(x, y, r) { // 물건과 겹치나
 const under = o => { if (PROP[o.t].c > 0 || !BLD.length) return false; for (const b of nearB(o.x, o.y)) { const dx = b.x - o.x, dy = b.y - o.y, q = (b.r || b.c) + 8; if (dx * dx + dy * dy < q * q) return true; } return false; }; // 시설 밑에 깔린 풀·꽃·버섯은 숨김
 const hitP = (x, y) => hitC(x, y, BR - 2); // 사람: 물은 헤엄칠 수 있음
 const hit = (x, y) => hPx(x, y) < WADE || hitC(x, y, BR - 2);
-function moveSlide(x, y, dx, dy, swim) {
+function moveSlide(x, y, dx, dy, swim, climb) { // climb: 절벽 기어오르기 (세상 끝 산은 못 오름)
   let nx = x + dx, ny = y + dy; const r = BR;
   // 1) 가파른 오르막은 옆으로 미끄러짐
   const d = Math.sqrt(dx * dx + dy * dy); if (d < 1e-6) return [x, y];
   const h0 = hPx(x, y), st = Math.max(d, 8), ux = dx / d, uy = dy / d; let h1 = hPx(x + ux * st, y + uy * st);
   const onF = FLR.size && (floorAt(x, y) !== undefined || floorAt(x + ux * st, y + uy * st) !== undefined);
-  if (onF) { if (!swim && gz(x + dx, y + dy) - gz(x, y) > 0.8) return [x, y]; } else if ((h1 - h0) * T / st > (swim && h0 < 0.3 ? 2.6 : MAXS) && h1 > -0.8) { // 물에서는 가파른 둑도 짚고 올라옴
+  if (onF) { if (!swim && gz(x + dx, y + dy) - gz(x, y) > 0.8) return [x, y]; } else if ((h1 - h0) * T / st > (climb && Math.min(x, y, WM * T - x, WM * T - y) > 95 * T ? 20 : swim && h0 < 0.3 ? 2.6 : MAXS) && h1 > -0.8) { // 물에서는 가파른 둑도 짚고 올라옴
     const gx = (hPx(x + 10, y) - hPx(x - 10, y)), gy = (hPx(x, y + 10) - hPx(x, y - 10)), gl = Math.sqrt(gx * gx + gy * gy) || 1, k = (dx * gx + dy * gy) / gl;
     nx = x + dx - gx / gl * k; ny = y + dy - gy / gl * k; const dd = Math.sqrt((nx - x) * (nx - x) + (ny - y) * (ny - y)); if (dd < 1e-6) return [x, y];
     if ((hPx(x + (nx - x) / dd * st, y + (ny - y) / dd * st) - h0) * T / st > MAXS * 1.1) return [x, y];

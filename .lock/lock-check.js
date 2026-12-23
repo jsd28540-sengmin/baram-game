@@ -183,7 +183,7 @@ must('ui.js', '보이게 둬야 iOS가 숲 서버를 느리게 돌리지 않음'
 must('forest/fnet.js', '시계 차이와 상관없이', '숲: 시계 차이 무관한 서버 신호 판정');
 must('forest/fnet.js', '같은 코드로 서버가 두 개 생기지 않게', '숲: 같은 코드 서버 중복 방지');
 must('forest/fnet.js', '같은 코드 서버가 먼저 켜져 있으면 이 서버는 멈춤', '숲: 나중에 켜진 중복 서버 멈춤');
-must('forest/fdata.js', 'BASE_SLOTS: 40,', '숲: 기본 가방 40칸');
+must('forest/fdata.js', 'BASE_SLOTS: 60,', '숲: 기본 가방 60칸(더 줄이지 않음)');
 must('forest/fui.js', 'function itemPop(anchor, it, eqk, q)', '숲: 아이템 누르면 옆에 행동 버튼');
 must('forest/fui.js', '제작 완료를 화면 가운데에 크게 알림', '숲: 제작 완료 큰 알림');
 must('forest/fui.js', 'id=\"benter\"', '숲: 텐트 창에 들어가기 버튼');
@@ -284,6 +284,11 @@ must('forest/fengine.js', '파기·채집 요청에 폰 위치를 같이 받아'
 must('forest/fstory.js', '나중에 들어온 사람도', '숲: 늦게 들어온 친구도 이야기 보상을 받음');
 must('forest/fgame.js', '채집할 때 저절로 꺼내 씀', '숲: 도끼·곡괭이는 가방에만 있어도 사용');
 must('forest/fdata.js', '재료를 어디서 얻는지', '숲: 재료 얻는 곳 안내');
+must('forest/fengine.js', '이야기 부품은 쓰러져도 안 떨어뜨림', '숲: 무전기 부품은 잃어버리지 않음(이야기 막힘 방지)');
+must('forest/fstory.js', '무전기 부품은 모두가 하나씩 가짐', '숲: 친구끼리 부품을 나눠 가져도 안 막힘');
+must('forest/fworld.js', '3m에서 뚝 끊기지 않게', '숲: 바위 지대 땅이 수직으로 끊기지 않음');
+must('forest/fgame.js', '절벽에 대고 계속 밀면 기어오름', '숲: 절벽에서 막히지 않음');
+must('forest/fengine.js', '한 장에서 여러 번 쓰러지면 덜 아픔', '숲: 연달아 쓰러지면 덜 아픔');
 if (/wtrow|cwater'/.test(fs.readFileSync(P + 'forest/index.html', 'utf8') + fs.readFileSync(P + 'forest/fdata.js', 'utf8'))) fail.push('숲: 물 막대·목마름은 없앰(MIN 지시 2026-12-23)');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
