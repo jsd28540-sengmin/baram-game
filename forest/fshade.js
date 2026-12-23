@@ -102,14 +102,21 @@ const GRASS_F = COMMON + FLIT + `in vec3 vC,vP,vN; in float vAo; out vec4 oC; vo
 const CRE_V = COMMON + `
 in vec3 position; in vec4 normal,aI,aW; in float aR; in float iS; uniform vec3 uAt,uAs;
 #ifdef TEX
-in vec2 aU; out vec2 vU; uniform vec2 uLg;
+in vec2 aU; out vec2 vU; uniform vec2 uLg; uniform vec4 uKn[2];
 #else
 in vec4 aC;
 #endif
+#ifdef WEAR
+in vec2 aU; out vec2 vU;
+#endif
  uniform mat4 viewMatrix,projectionMatrix,uB[20]; uniform float uFur,uHide; uniform vec3 uPal[10]; out vec3 vP,vN,vR; out vec4 vC; flat out int vG; out float vS;
 void main(){ ivec4 I=ivec4(aI+.5); mat4 m=uB[I.x]*aW.x+uB[I.y]*aW.y+uB[I.z]*aW.z+uB[I.w]*aW.w; vG=int(aR+.5); vec3 n=normalize(mat3(m)*normal.xyz); vec3 p0=position*uAs+uAt; float f=0.; vS=iS;
+#ifdef WEAR
+ vU=aU;
+#endif
 #ifdef TEX
  vU=aU; if(vG==10) p0+=normal.xyz*uLg.x; if(vG==11) p0+=normal.xyz*uLg.y; vC=vec4(1.,1.,1.,0.);
+ if(I.x>16){ vec4 k=uKn[I.x-17]; if(k.w>.01){ float sd=I.x==17?-1.:1.,L=.085,q=max(k.y-p0.y,0.)/L,A=k.w*min(q,1.25),R=L/k.w; vec2 c=vec2(R*(1.-cos(A))*sd,-R*sin(A)),o=vec2(p0.x-k.x,0.); float ca=cos(A),sa=sin(A)*sd; p0.xy=k.xy+c+vec2(o.x*ca,o.x*sa)+vec2(0.,q>0.?0.:p0.y-k.y); } } /* 손가락을 둥글게 말아 쥠 */
 #else
  f=uFur*aC.a*iS; vC=aC;
 #endif
@@ -117,11 +124,18 @@ void main(){ ivec4 I=ivec4(aI+.5); mat4 m=uB[I.x]*aW.x+uB[I.y]*aW.y+uB[I.z]*aW.z
 const CRE_F = COMMON + FLIT + `
 uniform float uFur,uFd,uFlash,uAlpha,uMetal,uGlow,uGam,uHide; uniform int uTop,uPant;
 #ifdef TEX
-uniform sampler2D uTx; uniform vec4 uTi[6]; uniform float uL0[6],uZ; uniform vec2 uLg; in vec2 vU;
+uniform sampler2D uTx; uniform vec4 uTi[6]; uniform float uL0[6],uZ; uniform vec2 uLg; in vec2 vU; uniform vec4 uHd; uniform float uNk;
+#endif
+#ifdef WEAR
+uniform sampler2D uTx; uniform float uSp,uCut; in vec2 vU;
 #endif
 in vec3 vP,vN,vR; in vec4 vC; flat in int vG; in float vS; out vec4 oC;
 void main(){ if(vG==2&&vR.y>uHide) discard; /* 모자 속 머리카락은 점이 아니라 화면에서 지움(삐죽 튀어나옴 방지) */ vec3 a=vC.rgb; vec3 N=normalize(vN); float ao=1.,sp=.05,gl=16.,tr=0.,al=1.; int G=vG;
+#ifdef WEAR
+ { if(vR.y>uCut) discard; vec4 tx=texture(uTx,vU); float cd=length(vP-uCam); if(cd<16.){ vec2 ux=dFdx(vU),uy=dFdy(vU); vec3 px=dFdx(vP),py=dFdy(vP),r1=cross(py,N),r2=cross(N,px); float dt=dot(px,r1),hx=texture(uTx,vU+ux).a-tx.a,hy=texture(uTx,vU+uy).a-tx.a; float k=.0075*(1.-smoothstep(9.,16.,cd)); vec3 g=sign(dt)*(clamp(hx*k,-.004,.004)*r1+clamp(hy*k,-.004,.004)*r2); N=normalize(max(abs(dt),1e-9)*N-g); } a=tx.rgb*vC.rgb; ao=.72+.28*smoothstep(.5,.8,tx.a); sp=uSp; gl=20.+uSp*40.; if(uFur<=0.&&!gl_FrontFacing){ N=-N; a*=.32; ao=.5; } }
+#endif
 #ifdef TEX
+ if((uHd.x>.5&&(vG==3||(vG==1&&vR.y<uNk&&vR.y>uNk*.58&&abs(vR.x)<.165)))||(uHd.y>.5&&vG==10)||(uHd.z>.5&&(vG==4||vG==11))||(uHd.w>0.&&vG==4&&vR.y>uHd.w)) discard; /* 옷 속에 가려진 몸 */
  { vec4 tx=texture(uTx,vU); if(vG==2){ al=clamp((tx.a-.36)/max(fwidth(tx.a),.0001)+.5,0.,1.); if(al<.2) discard; if(!gl_FrontFacing) N=-N; } a=tx.rgb; if(vG==10) G=uLg.x>0.?3:1; if(vG==11) G=uLg.y>0.?4:1; float l=dot(a*a,vec3(.2126,.7152,.0722)); if(G>1&&G<6&&uTi[G].a>0.){ float k=vG>9?.8+.3*vn(vR.xy*vec2(26.,40.)+vR.z*20.):clamp(l/uL0[G],.12,2.2); a=sqrt(uTi[G].rgb*k); } if(G==1){ sp=.10; gl=14.; tr=.10; a*=vec3(.93,.885,.85); }
   if(uZ>0.){ float d=vn(vR.xy*11.+vR.zx*8.),b=vn(vR.xy*5.3+vR.zx*6.1+uZ*7.),e=vn(vec2(vR.x*29.+vR.z*25.+vR.y*11.,vR.y*31.-vR.x*13.)); if((G==3||G==4||G==5)){ float t=smoothstep(.76,.79,vn(vec2(vR.x*7.+vR.z*5.,vR.y*8.)+uZ*3.)+e*.2-.1); a*=.55+.5*d; a=mix(a,vec3(.40,.44,.33)*(.6+.5*e),t); } if(G==1){ float q=sqrt(l); a=mix(a,vec3(q)*vec3(.86,1.,.74),.78)*(.62+.35*d); a=mix(a,vec3(.2,.17,.2),smoothstep(.55,.8,e)*.4); sp=.2; } if(G==2) a*=.45; a=mix(a,vec3(.27,.035,.025)*(.6+.7*e),smoothstep(.66,.8,b*.72+e*.28)*.8); } }
 #endif

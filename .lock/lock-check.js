@@ -258,6 +258,7 @@ must('forest/fshade.js', 'uniform vec3 uFoc;', '숲: 카메라 앞 나무 비침
 must('forest/fmodels.js', '고깔 모양 방지', '숲: 나무 밑동 모양');
 must('forest/fshade.js', 'const AO_F', '숲: 구석 그늘(사실감)');
 must('forest/fshade.js', '삐죽 튀어나옴 방지', '숲: 모자 옆 머리카락 조각');
+must('forest/index.html', 'g3/wear.js?v=', '숲: 착용 아이템은 몸에 맞춰 재단한 옷 모양(색만 바꾸기 금지)');
 must('forest/index.html', 'g3/ppl.js?v=', '숲: 사실체 사람·좀비(유럽 광장 캐릭터 가공본)');
 must('forest/frender.js', '실제 사람 동작(서기·걷기·뛰기)', '숲: 사람 동작');
 if (fs.readdirSync(P + 'forest/g3').some(f => /\.(glb|fbx|gltf)$/i.test(f))) fail.push('forest/g3: 캐릭터 원본 파일(glb·fbx)은 올리지 않음(라이선스)');

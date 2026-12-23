@@ -35,7 +35,7 @@ function mesh(P, h, colf, falloff, box) { const HD = P.filter(q => q.hard); if (
   return { pos, nor, col, si, sw, reg, idx };
 }
 const join = L => { const o = { pos: [], nor: [], col: [], si: [], sw: [], reg: [], idx: [] }; for (const m of L) { const b = o.pos.length; for (const k in o) if (k !== 'idx') for (const v of m[k]) o[k].push(v); for (const i of m.idx) o.idx.push(i + b); } return o; };
-const M = {}; const add = (name, bones, parts, meta) => { if (/^(hum_|z)/.test(name)) return; // 사람·좀비는 ppl.mjs 에서 만듦
+const M = {}; const add = (name, bones, parts, meta) => { if (/^(hum_|z|h_|t_armorX|bagX)/.test(name)) return; // 사람·좀비는 ppl.mjs, 옷·모자·가방은 wear.py 에서 만듦
   const m = join(parts); m.bones = bones; m.meta = meta || {}; M[name] = m; console.log(name, 'verts', m.pos.length, 'tris', m.idx.length / 3); };
 // 머리는 더 곱게, 몸은 성기게 (겹치는 곳은 같은 곡면이라 이음새가 안 보임)
 function body2(P, h, colf, fo) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const q of P) if ([3, 6, 7].includes(q.bn) && !q.hard) { const R = q.e ? Math.max(...q.e) : Math.max(q.r1, q.r2); for (const c of [q.a, q.b || q.a]) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], c[i] - R * .8); hi[i] = Math.max(hi[i], c[i] + R + h * 4); } } return join([mesh(P, h, colf, fo, { lo, hi, out: 1, f: 1.12 }), mesh(P, h, colf, fo, { lo, hi, f: .62 })]); }
