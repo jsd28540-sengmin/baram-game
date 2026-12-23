@@ -222,7 +222,10 @@ must('forest/fui.js', 'function drawMini(t)', '숲: 위쪽에 항상 보이는 �
 must('forest/fui.js', '친구 위치 (멀리 있어도 모두)', '숲: 지도에 모든 친구 위치');
 must('forest/fui.js', "tt[2] === 'workbench' && far < 40000", '숲: 지도에 작업대 위치');
 must('forest/fengine.js', '근접은 앞쪽 넓게, 석궁은 겨눈 줄에 가까운 적', '숲: 석궁 원거리 공격');
-must('forest/frender.js', "this.attach('hat', e.hat", '숲: 모자·투구는 머리에 씀');
+must('forest/frender.js', "gh = w(e.hat)", '숲: 모자·투구는 머리에 씀(고른 모자를 불러옴)');
+must('forest/frender.js', "this.wear('hat', gh)", '숲: 모자·투구는 머리에 씀');
+must('forest/frender.js', "slot === 'hat' ? this.fit('hat') : null", '숲: 모자·투구는 머리 크기에 맞춤');
+{ const fs = require('fs'), W = JSON.parse(fs.readFileSync(__dirname + '/../forest/g3/wear.js', 'utf8').replace(/^window\.FWEAR=/, '').replace(/;\s*$/, '')); for (const h of ['h_straw', 'h_beanie', 'h_ranger', 'h_helmet']) { const q = W[h], b = fs.readFileSync(__dirname + '/../forest/g3/wear_' + h + '.bin'); let ok = 0; for (let i = 0; i < q.n; i++) if (b[q.si + i * 4] === 4) ok++; if (ok / q.n < .75) throw new Error('숲: ' + h + ' 가 머리뼈에 붙어 있지 않음'); } for (const k of ['t_shirt', 't_flannel', 't_leather', 't_fur', 't_armor', 'p_jeans', 'p_cargo', 'p_leather', 'p_fur', 'p_armor', 'b_pouch', 'b_canvas', 'b_hiking', 'b_legend']) for (const x of ['_m', '_f']) if (!W[k + x]) throw new Error('숲: 옷 모양 없음 ' + k + x); }
 must('forest/frender.js', 'outfit(e) {', '숲: 장착하면 외형이 바뀜');
 must('forest/fworld.js', "scat('wchest'", '숲: 숲 곳곳 보물상자');
 must('forest/fworld.js', 'const LMN = {', '숲: 탐험 명소');
