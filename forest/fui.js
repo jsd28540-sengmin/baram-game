@@ -12,9 +12,9 @@ let craftBusy = 0;
 H.toast = (m, c) => { if (c === '#ffb4b4') craftBusy = 0; const d = document.createElement('div'); d.className = 'tm'; d.style.color = c || '#fff'; d.textContent = m; const box = $('toast'); box.appendChild(d); while (box.children.length > (pnK ? 1 : VP.h < 430 ? 2 : 3)) box.firstChild.remove(); setTimeout(() => d.remove(), 3700); };
 const SRC = { story: '', gather: '', fish: '낚시', hunt: '사냥', zombie: '좀비', craft: '제작', chest: '보물상자', rare: '희귀!', garden: '텃밭', pick: '', bottle: '', wchest: '보물상자', shrine: '석상', ring: '버섯 고리', meteor: '별똥별', npc: '상인', dis: '분해', find: '발견' };
 // 음식 표시: ⚡기력 ❤체력 + 효과 아이콘 / 테두리 색 (노랑=기력, 빨강=체력, 보라=특수 효과)
-const isEat = it => { const d = D.I[it]; return !!d && (d.e != null || d.h != null || d.k === 'drink') && d.k !== 'pfood'; };
-const foodTag = it => { if (!isEat(it)) return ''; const d = D.I[it], b = d.bf && D.BF[d.bf[0]]; return `<span class="ft">${d.w >= 15 ? `<em class="fw">💧${d.w}</em>` : ''}${d.e ? `<em class="fe">⚡${d.e}</em>` : ''}${d.h ? `<em class="fh">❤${d.h}</em>` : ''}${b ? `<em class="fb">${b.ic}</em>` : ''}</span>`; };
-const qsTag = it => { const d = D.I[it], b = d.bf && D.BF[d.bf[0]], main = d.k === 'drink' ? `<em class="fw">💧${d.w}</em>` : (d.h || 0) > (d.e || 0) ? `<em class="fh">❤${d.h}</em>` : `<em class="fe">⚡${d.e || 0}</em>`; return `<span class="ft">${main}${b ? `<em class="fb">${b.ic}</em>` : ''}</span>`; };
+const isEat = it => { const d = D.I[it]; return !!d && (d.e != null || d.h != null) && d.k !== 'pfood'; };
+const foodTag = it => { if (!isEat(it)) return ''; const d = D.I[it], b = d.bf && D.BF[d.bf[0]]; return `<span class="ft">${d.e ? `<em class="fe">⚡${d.e}</em>` : ''}${d.h ? `<em class="fh">❤${d.h}</em>` : ''}${b ? `<em class="fb">${b.ic}</em>` : ''}</span>`; };
+const qsTag = it => { const d = D.I[it], b = d.bf && D.BF[d.bf[0]], main = (d.h || 0) > (d.e || 0) ? `<em class="fh">❤${d.h}</em>` : `<em class="fe">⚡${d.e || 0}</em>`; return `<span class="ft">${main}${b ? `<em class="fb">${b.ic}</em>` : ''}</span>`; };
 const foodCls = it => { if (!isEat(it)) return ''; const d = D.I[it]; return d.bf ? 'fdb' : (d.h || 0) > (d.e || 0) ? 'fdh' : 'fde'; };
 const encLv = it => (S.enc && S.enc[it]) || 0;
 const nmE = it => nm(it) + (encLv(it) && D.encOk(it) ? ' +' + encLv(it) : '');
@@ -125,7 +125,7 @@ function serverDash(code) {
   draw(); setInterval(draw, 2000);
 }
 // ── 화면 정보 갱신 ──
-$('enIc').innerHTML = ic('u_energy', 18); $('wtIc').innerHTML = GLY.svg('water', '#8fd0ec', 18, 2); $('zwIc').innerHTML = ic('u_zombie', 22);
+$('enIc').innerHTML = ic('u_energy', 18); $('zwIc').innerHTML = ic('u_zombie', 22);
 $('mbBag').innerHTML = ic('i_b_hiking', 38); $('mbCraft').innerHTML = ic('i_workbench', 38); $('mbPet').innerHTML = ic('i_petbed', 38); $('mbMenu').innerHTML = ic('i_lampkit', 36); $('jumpIc').innerHTML = ic('i_boot', 34); // 단추 그림도 게임 속 3D 물건으로
 
 const clockStr = tm => { const N0 = S.NIGHT0 || 0.7, h = tm < N0 ? 6 + tm / N0 * 13 : 19 + (tm - N0) / (1 - N0) * 11; const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 6) * 10; return `${hh < 12 ? '오전' : '오후'} ${(hh % 12) || 12}:${String(mm).padStart(2, '0')}`; };
@@ -137,7 +137,7 @@ H.frame = t => {
   $('hpf').style.width = Math.max(0, S.hp / S.hpM * 100) + '%'; $('hpt').textContent = `${Math.round(S.hp)}/${S.hpM}`;
   $('enf').style.width = Math.max(0, S.en) + '%'; $('ent').textContent = `${Math.round(S.en)}`;
   { const tp = S.tp == null ? 100 : S.tp, el = $('tprow'), on = tp < 97 || S.psn; el.classList.toggle('hidden', !on); if (on) { $('tpf').style.width = tp + '%'; $('tpt').textContent = S.psn ? '독!' : tp < 25 ? '추워요' : '체온'; const q = S.psn ? '☠' : tp < 25 ? '🥶' : '🌡'; if (H._tp !== q) { H._tp = q; $('tpi').textContent = q; } } }
-  { const w = S.wt == null ? 100 : S.wt; $('wtf').style.width = Math.max(0, w) + '%'; $('wtt').textContent = Math.round(w); $('wtrow').classList.toggle('low', w < 25); document.body.classList.toggle('r4', !$('tprow').classList.contains('hidden')); const it = waterIt(), k = (it || '') + (it ? cnt(it) : ''); if (H._wk !== k) { H._wk = k; $('digIc').innerHTML = ic(it ? 'i_' + it : 'act_water', 34); $('digN').textContent = it ? cnt(it) : ''; $('bDig').style.opacity = it ? 1 : .5; } }
+  document.body.classList.toggle('r4', !$('tprow').classList.contains('hidden'));
   const N0 = S.NIGHT0 || 0.7, night = S.tm >= N0; const ck = S.bm ? 'u_bmoon' : night ? 'u_moon' : 'u_sun'; if ($('ckIc').dataset.k !== ck) { $('ckIc').dataset.k = ck; $('ckIc').innerHTML = ic(ck, 19); } { const ck2 = `조난 ${S.day}일째 ${clockStr(S.tm)}${{ clear: '', cloud: ' ☁', fog: ' 🌫', rain: ' 🌧', storm: ' ⛈', snow: ' ❄' }[S.wx && S.wx[0]] || ''}${S.bm ? ' 🩸' : ''}`; if (H._ck !== ck2) { H._ck = ck2; $('ckT').textContent = ck2; } }
   { const el = $('bfrow'), el2 = (performance.now() - (S.bfT || 0)) / 1000; const hb = Object.entries(S.bf || {}).map(([k, v]) => [k, v - el2]).filter(([k, v]) => v > 0 && D.BF[k]).map(([k, v]) => `<span class="bfi">${D.BF[k].ic} ${D.BF[k].n} ${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}</span>`).join(''); if (el._h !== hb) { el._h = hb; el.innerHTML = hb; } }
   const zw = $('zwarn'); if (S.inT) zw.classList.add('hidden'); /* 텐트 안은 안전 */ else if (S.tm >= N0 - 0.08 && S.tm < N0) { zw.classList.remove('hidden'); zw.classList.add('blink'); const zt = (S.day % 3 === 0 ? '🩸 오늘 밤은 핏빛 달! ' : '') + '곧 밤이에요! 텐트나 모닥불 곁으로'; if (zw._t !== zt) { zw._t = zt; zw.lastElementChild.textContent = zt; } } else if (night) { zw.classList.remove('hidden', 'blink'); const zt = S.bm ? '🩸 핏빛 달 — 좀비 대량 출몰' : '좀비 출몰 중'; if (zw._t !== zt) { zw._t = zt; zw.lastElementChild.textContent = zt; } } else zw.classList.add('hidden');
@@ -145,16 +145,15 @@ H.frame = t => {
   if (key !== lastAct) { lastAct = key; $('actIc').innerHTML = tg ? ic(tg.ic, GLY.K[tg.ic] ? 34 : 52) : ''; $('actT').textContent = tg ? tg.label : ''; $('bAct').classList.toggle('bite', !!(tg && tg.k === 'hook')); }
   { const k = S.eq.wpn || ''; if (H._ak !== k) { H._ak = k; $('atkIc').innerHTML = ic('i_' + (S.eq.wpn || 'club'), 46); } } drawMini(t);
   const f = bestFood(); const ek = f || ''; if (ek !== lastEat) { lastEat = ek; $('eatIc').innerHTML = f ? ic('i_' + f, 34) : '<span style="font-size:22px">🍽</span>'; }
-  for (const k of ['bAtk', 'bDig', 'bJump']) $(k).style.display = S.inT ? 'none' : ''; $('bEat').style.display = '';
+  for (const k of ['bAtk', 'bJump']) $(k).style.display = S.inT ? 'none' : ''; $('bEat').style.display = '';
   if (S.dead) { $('actT').textContent = '쓰러짐…'; if (!deadT) deadT = t; const left = Math.max(0, 5 - Math.floor((t - deadT) / 1000)); ov.style.display = 'flex'; ov.style.background = 'rgba(60,0,0,.45)'; ov.innerHTML = `<div>쓰러졌어요…</div><div style="font-size:44px">${left}</div><div style="font-size:13px">우리 집 텐트(없으면 처음 장소)에서 깨어나요</div>`; }
   else if (deadT) { deadT = 0; ov.style.display = 'none'; }
   else if (S.sleepMe) { const [a, b] = S.slp || [1, 1]; ov.style.display = 'flex'; ov.style.background = 'rgba(8,10,30,.72)'; ov.innerHTML = `<div style="font-size:30px">Zzz…</div><div>잠자는 중</div><div style="font-size:13px;font-weight:700">${b > 1 ? `모두 잠들면 아침이 와요 (${a}/${b}명 잠듦)` : '곧 아침이 와요'}</div><button class="btn" id="wakeb">일어나기</button>`; const wb = $('wakeb'); if (wb) wb.onclick = () => NET.send({ t: 'wake' }); }
   else if (ov.innerHTML.includes('Zzz')) ov.style.display = 'none';
 };
-const waterIt = () => cnt('cwater') ? 'cwater' : cnt('dwater') ? 'dwater' : null; H.drinkW = () => { if (S.dead) return; const it = waterIt(); if (!it) return H.toast('물이 없어요. 강이나 호수에 바짝 다가가 [물 뜨기]를 하세요', '#ffe08a'); if (S.wt > 92) return H.toast('목이 마르지 않아요', '#cfe'); NET.send({ t: 'use', it }); };
-function bestFood() { let best = null, bs = -1e9; for (const [it] of S.inv) { const d = D.I[it]; if (!d || (d.e == null && d.h == null) || d.k === 'pfood' || d.k === 'drink') continue; const gain = (d.e || 0) + (S.hp < S.hpM * 0.5 ? (d.h || 0) * 1.5 : (d.h || 0) * 0.3); const over = Math.max(0, S.en + (d.e || 0) - 100); const sc = gain - over * 1.2 - (d.k === 'food' && S.en > 70 ? 15 : 0); if (sc > bs) { bs = sc; best = it; } } return best; }
+function bestFood() { let best = null, bs = -1e9; for (const [it] of S.inv) { const d = D.I[it]; if (!d || (d.e == null && d.h == null) || d.k === 'pfood') continue; const gain = (d.e || 0) + (S.hp < S.hpM * 0.5 ? (d.h || 0) * 1.5 : (d.h || 0) * 0.3); const over = Math.max(0, S.en + (d.e || 0) - 100); const sc = gain - over * 1.2 - (d.k === 'food' && S.en > 70 ? 15 : 0); if (sc > bs) { bs = sc; best = it; } } return best; }
 // ── 음식 퀵슬롯 (4칸): 누르면 바로 먹기. 비어 있으면 가진 음식으로 자동 채움, 가방에서 직접 등록도 가능 ──
-const isFood = it => { const d = D.I[it]; return d && (d.e != null || d.h != null || d.k === 'drink') && d.k !== 'pfood'; };
+const isFood = it => { const d = D.I[it]; return d && (d.e != null || d.h != null) && d.k !== 'pfood'; };
 let QS = [null, null, null, null], qsKey = '';
 const qsLoad = () => { qsKey = 'forest_qs_' + (S.n || ''); try { const v = JSON.parse(localStorage.getItem(qsKey) || 'null'); if (Array.isArray(v)) QS = v.slice(0, 4).concat([null, null, null, null]).slice(0, 4); } catch (e) { } };
 const qsSave = () => { try { localStorage.setItem(qsKey, JSON.stringify(QS)); } catch (e) { } };
@@ -178,7 +177,6 @@ H.action = () => {
   const tg = S.target; if (!tg || S.dead) return; if (S.act && S.act.k === 'recall') S.act = null;
   switch (tg.k) {
     case 'sr': if (S.act && !S.act.pend && performance.now() - S.act.t0 > S.act.dur) S.act = null; if (!S.act) { const e = tg.se, L = (e.need || []).filter(([it, q]) => cnt(it) < q); if (L.length) { H.toast(`${e.need.map(([it, q]) => `${nm(it)} ${cnt(it)}/${q}`).join(' · ')} — 재료를 챙겨 오세요`, '#ffb4b4'); break; } S.act = { k: 'sr', t0: performance.now(), dur: e.d || 1500, pend: 1, lb: e.a + '…' }; NET.send({ t: 'sr', id: e.i, px: S.x, py: S.y }); pendCheck(); } break;
-    case 'scoop': if (S.act && !S.act.pend && performance.now() - S.act.t0 > S.act.dur) S.act = null; if (!S.act) { S.act = { k: 'scoop', t0: performance.now(), dur: 1000, pend: 1 }; NET.send({ t: 'scoop', px: S.x, py: S.y }); pendCheck(); } break;
     case 'rest': NET.send({ t: 'sleep', sid: tg.b.i }); break;
     case 'home': NET.send({ t: 'home', sid: tg.b.i }); break;
     case 'gather': if (S.act && !S.act.pend && performance.now() - S.act.t0 > S.act.dur) S.act = null; if (!S.act) { const wk = H.toolFor(tg.o); S.act = { k: wk, t0: performance.now(), dur: wk !== 'gather' ? 1500 : (D.GATHER[tg.o.t] || {}).slow || 800, pend: 1, at: [tg.mx, tg.my, W.PROP[tg.o.t].tree ? .9 : .4, (W.PROP[tg.o.t].c || .3) * T * tg.o.s] }; NET.send({ t: 'gather', id: tg.o.id, px: S.x, py: S.y }); pendCheck(); } break;
@@ -205,7 +203,7 @@ H.action = () => {
 // 누르자마자 게이지가 차오르고, 서버 대답이 4초 넘게 없으면 알려줌
 const pendCheck = () => { const a = S.act; setTimeout(() => { if (S.act === a && a && a.pend) { S.act = null; H.toast('서버 응답이 늦어요. 인터넷 연결을 확인해 주세요', '#ffb4b4'); } }, 4000); };
 H.attack = () => { if (S.inT || S.dead || S.place || performance.now() - (S.atkT || 0) < 440) return; H.atk(); H.snd && H.snd('swing'); if (S.act && S.act.k !== 'fish') S.act = null; NET.send({ t: 'atk', p: Math.round(S.pitch * 100) / 100, r: Math.round(S.yaw * 100) / 100, px: Math.round(S.x), py: Math.round(S.y) }); };
-tapB($('bAct'), H.action); tapB($('bAtk'), H.attack); tapB($('bJump'), H.jump); tapB($('bDig'), H.drinkW);
+tapB($('bAct'), H.action); tapB($('bAtk'), H.attack); tapB($('bJump'), H.jump); 
 { let hold = null; const off = () => { clearInterval(hold); hold = null; }; $('bAtk').addEventListener('touchstart', () => { off(); hold = setInterval(H.attack, 470); }); for (const k of ['touchend', 'touchcancel']) addEventListener(k, e => { if (hold && ![...e.touches].some(t => $('bAtk').contains(t.target))) off(); }); } // 누르고 있으면 계속 공격
 tapB($('bEat'), () => { const f = bestFood(); if (!f) { H.toast('먹을 것이 없어요. 열매를 채집하거나 요리해 보세요', '#ffb4b4'); return; } NET.send({ t: 'use', it: f }); });
 document.querySelectorAll('.mb[data-p]').forEach(b => tapB(b, () => open(b.dataset.p)));
@@ -248,8 +246,8 @@ function render() {
   ({ bag: rBag, craft: rCraft, pet: rPet, map: rMap, menu: rMenu, feed: rFeed, stash: rStash, furn: rFurn, trade: rTrade, player: rPlayer, build: rBuild, help: rHelp, jour: rJour, trader: rTrader, phone: () => H.rPhone && H.rPhone() }[pnK] || (() => { }))();
   b.scrollTop = sc;
 }
-const descOf = it => { const d = D.I[it]; if (!d) return ''; const a = []; if (d.d) a.push(d.d); if (d.w >= 15) a.push(`<b class="fw">💧물 +${d.w}</b>`); if (d.e) a.push(`<b class="fe">⚡기력 +${d.e}</b>`); if (d.h) a.push(`<b class="fh">❤체력 +${d.h}</b>`); if (d.bf) { const B = D.BF[d.bf[0]]; a.push(`<b class="fb">${B.ic} ${B.n}: ${B.d} (${Math.round(d.bf[1] / 60 * 10) / 10}분)</b>`); } if (d.atk) a.push(`공격력 ${d.atk}${encLv(it) ? ` <b style="color:#ffe36a">(+${encLv(it)} 강화 → ${statOf(it)})</b>` : ''}${d.rng > 120 ? ' · 멀리 쏨' : d.rng ? ' · 긴 사거리' : ''}`); if (D.WARM[it]) a.push(`따뜻함 ${'🔥'.repeat(D.WARM[it])}`); if (it === 'tmap') a.push('펼치면 보물 자리 ✖가 나침반에 나타나요'); if (d.def) a.push(`방어력 ${d.def}${encLv(it) ? ` <b style="color:#ffe36a">(+${encLv(it)} 강화 → ${statOf(it)})</b>` : ''}`); if (it === 'estone' || it === 'estone2') a.push('작업대 [⚒ 강화]에서 장비를 강하게 · 장비를 분해하면 나와요'); if (it === 'charm') a.push('강화할 때 쓰면 실패해도 단계가 안 내려가고 안 부서져요'); if (d.slot) a.push(`가방 칸 +${d.slot}`); if (d.lv) a.push(`낚시 ${d.lv}단계 (더 귀한 물고기)`); if (D.FROM[it]) a.push(`<span style="color:var(--acc)">얻는 곳: ${D.FROM[it]}</span>`); if (d.xp) a.push(`펫 성장 +${d.xp} · 동물에게 주면 50% 확률로 펫`); if (d.z) a.push('좀비에게서만 얻는 재료'); if (d.tent) a.push('안에서는 좀비에게 안전 · 가구를 놓을 수 있어요'); if (d.k === 'furn') a.push('텐트 안에 놓는 가구' + (d.rest ? ' · 텐트에서 기력 회복' : d.store ? ' · 물건 30칸 보관' : d.cook ? ' · 텐트 안에서 요리 가능' : '')); if (d.light) a.push('밤에 주변을 밝혀요'); if (it === 'campfire') a.push('약한 좀비가 다가오지 못해요'); if (it === 'workbench') a.push('모든 제작은 작업대 곁에서'); if (it === 'stbox') a.push('밖에 두는 보관함 · 40칸 · 누구나 같이 써요'); if (it === 'garden') a.push('씨앗을 심으면 채소가 자라요'); if (it === 'worm') a.push('낚시 미끼'); if (it === 'seed') a.push('텃밭에 심어요'); if (d.open) a.push('열어 보세요!'); return `${D.KN[d.k] || ''}${a.length ? ' · ' + a.join(' · ') : ''}`; };
-const TABS = { '전체': () => true, '음식': d => d.e != null || d.h != null || d.k === 'pfood' || d.k === 'drink', '재료': d => ['mat', 'veg', 'raw', 'forage', 'fish', 'junk'].includes(d.k), '장비': d => d.st === 1 && d.k !== 'camp', '캠프': d => d.k === 'camp' || d.k === 'furn' || d.k === 'house' };
+const descOf = it => { const d = D.I[it]; if (!d) return ''; const a = []; if (d.d) a.push(d.d); if (d.e) a.push(`<b class="fe">⚡기력 +${d.e}</b>`); if (d.h) a.push(`<b class="fh">❤체력 +${d.h}</b>`); if (d.bf) { const B = D.BF[d.bf[0]]; a.push(`<b class="fb">${B.ic} ${B.n}: ${B.d} (${Math.round(d.bf[1] / 60 * 10) / 10}분)</b>`); } if (d.atk) a.push(`공격력 ${d.atk}${encLv(it) ? ` <b style="color:#ffe36a">(+${encLv(it)} 강화 → ${statOf(it)})</b>` : ''}${d.rng > 120 ? ' · 멀리 쏨' : d.rng ? ' · 긴 사거리' : ''}`); if (D.WARM[it]) a.push(`따뜻함 ${'🔥'.repeat(D.WARM[it])}`); if (it === 'tmap') a.push('펼치면 보물 자리 ✖가 나침반에 나타나요'); if (d.def) a.push(`방어력 ${d.def}${encLv(it) ? ` <b style="color:#ffe36a">(+${encLv(it)} 강화 → ${statOf(it)})</b>` : ''}`); if (it === 'estone' || it === 'estone2') a.push('작업대 [⚒ 강화]에서 장비를 강하게 · 장비를 분해하면 나와요'); if (it === 'charm') a.push('강화할 때 쓰면 실패해도 단계가 안 내려가고 안 부서져요'); if (d.slot) a.push(`가방 칸 +${d.slot}`); if (d.lv) a.push(`낚시 ${d.lv}단계 (더 귀한 물고기)`); if (D.FROM[it]) a.push(`<span style="color:var(--acc)">얻는 곳: ${D.FROM[it]}</span>`); if (d.xp) a.push(`펫 성장 +${d.xp} · 동물에게 주면 50% 확률로 펫`); if (d.z) a.push('좀비에게서만 얻는 재료'); if (d.tent) a.push('안에서는 좀비에게 안전 · 가구를 놓을 수 있어요'); if (d.k === 'furn') a.push('텐트 안에 놓는 가구' + (d.rest ? ' · 텐트에서 기력 회복' : d.store ? ' · 물건 30칸 보관' : d.cook ? ' · 텐트 안에서 요리 가능' : '')); if (d.light) a.push('밤에 주변을 밝혀요'); if (it === 'campfire') a.push('약한 좀비가 다가오지 못해요'); if (it === 'workbench') a.push('모든 제작은 작업대 곁에서'); if (it === 'stbox') a.push('밖에 두는 보관함 · 40칸 · 누구나 같이 써요'); if (it === 'garden') a.push('씨앗을 심으면 채소가 자라요'); if (it === 'worm') a.push('낚시 미끼'); if (it === 'seed') a.push('텃밭에 심어요'); if (d.open) a.push('열어 보세요!'); return `${D.KN[d.k] || ''}${a.length ? ' · ' + a.join(' · ') : ''}`; };
+const TABS = { '전체': () => true, '음식': d => d.e != null || d.h != null || d.k === 'pfood', '재료': d => ['mat', 'veg', 'raw', 'forage', 'fish', 'junk'].includes(d.k), '장비': d => d.st === 1 && d.k !== 'camp', '캠프': d => d.k === 'camp' || d.k === 'furn' || d.k === 'house' };
 // ── 착용 모습 (끌면 돌아감) ──
 let pvYaw = .45, pvK = '', pvC = null; const pvEq = () => ({ hat: S.eq.hat, top: S.eq.top, pants: S.eq.pants, bag: S.eq.bag });
 function eqPv() { const c = $('eqpv'); if (!c || !FR.ready) return; const dr = () => { const e = pvEq(), k = JSON.stringify([e, S.g, pvYaw.toFixed(2), S.eq.wpn, FR.wv]); if (k !== pvK || !pvC) { pvC = pvC || Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }); try { FR.portrait(pvC, { g: S.g === 'f' ? 'f' : 'm', eq: e, wpn: S.eq.wpn, yaw: pvYaw, full: 1 }); pvK = k; } catch (x) { return; } } const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(pvC, 0, 0); }; dr(); let wv = FR.wv, n = 0; const iv = setInterval(() => { if (!c.isConnected || ++n > 40) return clearInterval(iv); if (FR.wv !== wv) { wv = FR.wv; dr(); } }, 250);
@@ -318,7 +316,7 @@ function itemPop(anchor, it, eqk, q) {
   closePop(); const d = D.I[it]; if (!d) return; const bt = [];
   if (eqk) { bt.push(['uneq', '벗기', '']); if (D.encOk(it)) bt.push(['ench', `⚒ 강화하기 (지금 +${encLv(it)})`, '']); }
   else {
-    if (d.k === 'drink') bt.push(['use', `마시기 (💧${d.w})`, 'pri']); else if ((d.e != null || d.h != null) && d.k !== 'pfood') bt.push(['use', `먹기 (${[d.e ? '⚡' + d.e : '', d.h ? '❤' + d.h : '', d.bf ? D.BF[d.bf[0]].ic + D.BF[d.bf[0]].n : ''].filter(Boolean).join(' ')})`, 'pri']);
+    if ((d.e != null || d.h != null) && d.k !== 'pfood') bt.push(['use', `먹기 (${[d.e ? '⚡' + d.e : '', d.h ? '❤' + d.h : '', d.bf ? D.BF[d.bf[0]].ic + D.BF[d.bf[0]].n : ''].filter(Boolean).join(' ')})`, 'pri']);
     if (isFood(it)) bt.push(['qs', '퀵슬롯 등록', '']);
     if (d.open) bt.push(['use', '열기', 'pri']);
     if (['rod', 'wpn', 'hat', 'top', 'pants', 'bag'].includes(d.k)) bt.push(['equip', better(it) ? '장착하기 ▲ 더 좋아요' : '장착하기', 'pri']);
@@ -552,11 +550,10 @@ function rHelp() {
   <b>움직이기</b> 왼쪽 아래 동그라미 — 위로 끝까지 밀면 <b>달리기</b> (숨 막대가 줄어요)<br>
   <b>둘러보기</b> 화면 아무 데나 끌기 · 동물·친구·텐트는 <b>톡 누르기</b><br>
   <b>이야기</b> 촬영을 왔다가 버스 사고로 숲에 갇힌 유튜버예요. 왼쪽 위 칸이 지금 할 일이에요. 누르면 이야기 전체가 보이고, 노란 마름모가 갈 곳이에요. 스태프를 찾고 무전기와 봉화로 구조를 부르세요<br>
-  <b>초록 버튼</b> 가까이 있는 것에 맞춰 바뀌어요 — 나무하기 · 돌 줍기 · 짐 더미 뒤지기 · 물 뜨기 · 낚시 · 제작<br>
+  <b>초록 버튼</b> 가까이 있는 것에 맞춰 바뀌어요 — 나무하기 · 돌 줍기 · 짐 더미 뒤지기 · 낚시 · 제작<br>
   <b>재료 구하기</b> 나무에서 나뭇조각, 바위에서 돌·부싯돌, 버려진 짐 더미에서 천·밧줄·못, 물가 갈대에서 목화솜·진흙. 제작 창이나 가방에서 재료를 누르면 <b>얻는 곳</b>이 나와요<br>
-  <b>물</b> 물 막대가 비면 다쳐요. 물가에서 [물 뜨기] → 모닥불 곁에서 끓이기 → [마시기]. 강물을 그냥 마시면 배탈이 날 수 있어요<br>
   <b>시청자 보급품</b> 영상을 올리면 하트에 따라 낙하산으로 보급품이 떨어져요<br>
-  <b>PC</b> WASD 걷기 · Shift 달리기 · 마우스 둘러보기(누르면 고정) · 왼쪽 클릭 공격 · E 행동 · Q 물 마시기 · 스페이스 점프 · 1~4 음식 · I 가방 · C 제작 · M 지도<br>
+  <b>PC</b> WASD 걷기 · Shift 달리기 · 마우스 둘러보기(누르면 고정) · 왼쪽 클릭 공격 · E 행동 · 스페이스 점프 · 1~4 음식 · I 가방 · C 제작 · M 지도<br>
   <b>지도</b> 오른쪽 위에 늘 보여요 (위쪽이 내가 보는 쪽). 누르면 크게 열려요. 우리 집·친구·보물·촬영 짐까지 거리가 나와요. 큰 지도에서 [집으로]·[친구에게] 갈 수 있어요<br>
   <b>처음엔</b> 버스 둘레에 흩어진 <b>촬영 짐 16개</b>를 찾으세요 — 무기·옷·음식·텐트가 들어 있어요 (사람마다 따로 받아요)<br>
   <b>탐험 일지</b> 왼쪽 위 칸을 누르면 열려요 (PC는 J). [목표] 탭의 목표를 이루면 물건과 코인을 받고, 만난 동물·물고기·명소가 도감에 적혀요. 모자·상의·하의를 짝맞춰 입으면 세트 효과!<br>

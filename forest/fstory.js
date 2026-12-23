@@ -14,8 +14,8 @@ const CH = [
       ['bags', '흩어진 촬영 짐 3개 찾기', '지도의 상자 표시 — 옷·무기·먹을 것이 들어 있어요', { och: 1 }, 3, [['bandage', 1]]],
       ['wood', '나뭇조각 6개 모으기', '쓰러진 통나무·그루터기·나무 곁에서 초록 버튼', { have: ['plank'] }, 6, [['rope', 1]]],
       ['tool', '돌도끼 만들기', '[제작] → 도구. 작업대 없이도 만들 수 있어요', { have: ['saxe', 'axe'] }, 1, [['flint', 1], ['stone', 3]], 'wood'],
-      ['fire', '모닥불 피우기', '[제작] → 캠프 → 모닥불. 돌은 바위 곁에 있어요', { build: ['campfire'] }, 1, [['dwater', 2]], 'wood'],
-      ['water', '강물 떠서 끓이기', '물가에서 [물 뜨기] → 모닥불 곁에서 제작 → 요리 → 끓인 물', { ev: 'boil' }, 1, [['jerky', 2]], 'fire']] },
+      ['fire', '모닥불 피우기', '[제작] → 캠프 → 모닥불. 돌은 바위 곁에 있어요', { build: ['campfire'] }, 1, [['mushroom', 2]], 'wood'],
+      ['cook1', '모닥불에 음식 굽기', '모닥불 곁에서 제작 → 요리. 버섯 2개면 버섯 구이가 돼요', { ev: 'cook' }, 1, [['jerky', 2]], 'fire']] },
   { n: '첫날 밤', sub: '해가 지기 전에', L: ['해가 기운다. 숲속에서 짐승 소리 말고… 다른 소리가 들린다.', '비를 피할 곳과 무기가 필요하다. 불이 꺼지면 그것들이 온다.'],
     end: '살아남았다. 댓글 창이 난리다. 「저거 진짜 좀비 아니야?」', S: [
       ['bench', '작업대 만들기', '[제작] → 캠프. 나뭇조각 6개면 돼요', { build: ['workbench'] }, 1, [['nails', 4], ['cloth', 2]]],
@@ -60,12 +60,12 @@ const SP = {
   b2: { k: null, min: 260, m: 'P_bpile', a: '봉화 올리기', need: [['plank', 8], ['cloth', 1], ['coal', 1]], bea: 1, amb: ['z2', 4], n: '봉화 자리' },
   b3: { k: null, min: 340, m: 'P_bpile', a: '봉화 올리기', need: [['plank', 8], ['cloth', 1], ['coal', 1]], bea: 1, amb: ['z3', 2], n: '봉화 자리' } };
 const TALK = {
-  sua: ['불 곁에서 고기를 구우면 훨씬 든든해요. 재료만 있으면 작업대 없이도 돼요.', '강물은 꼭 끓여 드세요. 그냥 마시면 배탈 나요.', '아까 그 장면 찍었어요? 무서운 장면일수록 하트가 많아요. 하트가 많으면 보급품도 좋아지고요.', '비 오는 날엔 움직이지 말고 지붕 밑에 있어요. 체온이 금방 떨어져요.'],
+  sua: ['불 곁에서 고기를 구우면 훨씬 든든해요. 재료만 있으면 작업대 없이도 돼요.', '버섯은 구워 먹으면 훨씬 든든해요. 통나무 밑을 잘 살펴보세요.', '아까 그 장면 찍었어요? 무서운 장면일수록 하트가 많아요. 하트가 많으면 보급품도 좋아지고요.', '비 오는 날엔 움직이지 말고 지붕 밑에 있어요. 체온이 금방 떨어져요.'],
   jaei: ['시청자들이 드론으로 보급품을 보내 준대요. 영상을 올리면 돼요!', '전망대에 올라가면 지도가 한꺼번에 밝혀져요.', '도끼랑 곡괭이는 가방에만 있어도 알아서 꺼내 써요.', '사흘째 밤마다 달이 붉어져요. 그날은 캠프에 있어요.'],
   minho: ['횃불을 둘러 세우면 그것들이 가까이서 솟아나지 않아요.', '제단은 건드리지 마요. 준비됐을 때만.', '가시 덫은 문 앞에. 석궁대는 등 뒤에. 이건 방송 짬밥이에요.', '살아 나가면… 이거 다큐로 만듭시다.'] };
-const GIFT = { sua: [['roastmeat', 1], ['mushsoup', 1], ['cwater', 2]], jaei: [['torch', 2], ['tmap', 1]], minho: [['plank', 10], ['stone', 6], ['nails', 4]] };
+const GIFT = { sua: [['roastmeat', 1], ['mushsoup', 1], ['fruitstick', 1]], jaei: [['torch', 2], ['tmap', 1]], minho: [['plank', 10], ['stone', 6], ['nails', 4]] };
 // 시청자 보급품: 하트가 많을수록 좋은 상자
-const SUP = [[['bandage', 1, 2], ['cwater', 2, 3], ['jerky', 1, 2], ['rope', 1, 3], ['cloth', 1, 3], ['nails', 2, 5], ['torch', 1, 3], ['plank', 4, 8]],
+const SUP = [[['bandage', 1, 2], ['apple', 2, 4], ['jerky', 1, 2], ['rope', 1, 3], ['cloth', 1, 3], ['nails', 2, 5], ['torch', 1, 3], ['plank', 4, 8]],
   [['bandage', 2, 3], ['meatstew', 1, 2], ['cloth', 2, 4], ['nails', 4, 8], ['lampkit', 1, 1], ['coal', 1, 3], ['ingot', 1, 2], ['estone', 1, 3], ['leather', 1, 2]],
   [['tonic', 1, 2], ['legstew', 1, 1], ['ingot', 2, 4], ['estone', 3, 5], ['estone2', 1, 1], ['charm', 1, 1], ['turret', 1, 1], ['crystal', 1, 3], ['coal', 2, 4]]];
 const WAVES = [[['z1', 8]], [['z1', 6], ['z2', 4]], [['z2', 4], ['z3', 2], ['zk', 1]]];
@@ -91,14 +91,11 @@ function make(E) {
   // 헬기가 내릴 만한 빈터: 캠프에서 가까운 순서로, 둘레 6m에 나무가 없고 평평한 곳
   function padAt() { const s = St(); if (s.pad !== undefined) return s.pad; const C = camp(), free = (x, y, m) => { if (W.hPx(x, y) < .8 || W.slope(x / T, y / T) > .3 || W.hitC(x, y, 60)) return false; for (const R of [120, 215]) { if (R > m) continue; for (let a = 0; a < 12; a++) { const X = x + Math.cos(a / 12 * 6.283) * R, Y = y + Math.sin(a / 12 * 6.283) * R; if (W.hitC(X, Y, R > 200 ? 34 : 56) || Math.abs(W.hPx(X, Y) - W.hPx(x, y)) > .9) return false; } } return true; };
     for (const m of [999, 130]) for (let i = 0; i < 2600; i++) { const a = i * 2.39996, r = 420 + Math.sqrt(i) * 190, x = Math.round(C.x + Math.cos(a) * r), y = Math.round(C.y + Math.sin(a) * r); if (free(x, y, m)) return s.pad = [x, y]; } return s.pad = 0; }
-  // 처음 장소에서 가장 가까운 물가
-  function waterAt() { const s = St(); if (s.wat !== undefined) return s.wat; for (let r = 20; r < 900; r += 4) for (let a = 0; a < 48; a++) { const c = Math.cos(a / 48 * 6.283), d = Math.sin(a / 48 * 6.283); if (W.height(W.CM + c * r, W.CM + d * r) < -.35) { let k = r; while (k > 10 && W.height(W.CM + c * k, W.CM + d * k) < .02) k -= .5; return s.wat = [Math.round((W.CM + c * k) * T), Math.round((W.CM + d * k) * T)]; } } return s.wat = 0; }
   const bus = () => { const [x, y] = W.busAt(); return [Math.round(x * T), Math.round(y * T)]; };
   // ── 화면에 보낼 것: [표시·할 수 있는 일] ──
   function list(p) {
     const s = St(), g = G(), L = [], act = new Set(steps().filter(q => q[3].spot && open(q) && !s.d[q[0]]).map(q => q[3].spot));
     if (act.has('bus')) { const [x, y] = bus(); L.push({ i: 'bus', x, y, r: 110, a: '버스 뒤지기', n: '촬영 버스', q: 1, d: 1800, h: 1.2 }); }
-    if (s.c === 0 && !s.done && s.d.fire && !s.d.water && !E.cnt(p, 'dwater')) { const q = waterAt(); if (q) L.push({ i: 'wtr', x: q[0], y: q[1], r: 10, a: '', n: '물가', q: 1, d: 0, h: .3, off: 1 }); }
     for (const k of act) if (SP[k]) { const q = place(k), o = SP[k]; if (q) L.push({ i: k, x: q.x, y: q.y, r: 12, a: o.a, m: o.m || 0, c: o.crew || 0, hurt: o.crew ? 1 : 0, n: o.crew ? CREW[o.crew].n : o.n, q: 1, d: o.bea ? 2600 : 2000, h: o.crew ? .6 : .7, need: o.need || 0 }); }
     for (const c in CREW) if (s.crew[c]) { const q = camp().p[c]; L.push({ i: 'c_' + c, x: q[0], y: q[1], r: 10, a: (p.cg || {})[c] === g.day ? '이야기하기' : '물건 받기', c, n: CREW[c].n, d: 300, h: 1.4, gift: (p.cg || {})[c] === g.day ? 0 : 1 }); }
     const rad = g.B.find(b => b.t === 'radio'); if (rad) L.push({ i: 'radio', x: rad.x, y: rad.y, r: 26, a: act.has('call') ? '구조 요청' : '무전 듣기', n: '무전기', q: act.has('call') ? 1 : 0, d: act.has('call') ? 3000 : 600, h: 1 });
@@ -120,7 +117,7 @@ function make(E) {
   function ambush(p, q, amb) { const [k, n0] = amb, n = k === 'awolf' || k === 'z3' ? n0 : n0 + Math.max(0, on().length - 1); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 420 + Math.random() * 260, x = q.x + Math.cos(a) * r, y = q.y + Math.sin(a) * r; if (k[0] === 'z') { const z = E.spawnZ(k, x, y, p); z.sun = now() + 240000; } else E.spawnA(k, x, y, { agro: p, ev: 1, until: now() + 240000 }); } if (k === 'awolf') E.spawnA('wolf', q.x + 500, q.y, { agro: p, ev: 1, until: now() + 240000 }); E.fx(k[0] === 'z' ? 'moan' : 'howl', q.x, q.y); E.msg(p, k[0] === 'z' ? '⚠ 신음 소리… 이쪽으로 와요!' : '⚠ 짐승들이 냄새를 맡았어요!', '#ff8a8a'); }
   function finishSr(p) {
     const id = p.act.id, s = St(), g = G(); p.act = null; p.a = 'i'; const o = list(p).find(o => o.i === id); if (!o || miss(p, o.need).length) return; (o.need || []).forEach(([k, q]) => E.take(p, k, q)); const got = L => { L.forEach(([k, q]) => E.add(p, k, q)); E.to(p, { t: 'got', g: L, src: 'story' }); };
-    if (id === 'bus') { s.got.bus = 1; got([['bandage', 2], ['cwater', 2], ['cloth', 2], ['rope', 2]]); say('', ['운전석은 비어 있다. 핏자국도 없다. 다들 어디로 간 걸까.', '비상 상자에서 붕대와 물을 찾았다. 짐은 비탈을 따라 흩어졌다.'], p); }
+    if (id === 'bus') { s.got.bus = 1; got([['bandage', 2], ['jerky', 1], ['cloth', 2], ['rope', 2]]); say('', ['운전석은 비어 있다. 핏자국도 없다. 다들 어디로 간 걸까.', '비상 상자에서 붕대와 먹을 것을 찾았다. 짐은 비탈을 따라 흩어졌다.'], p); }
     else if (id.startsWith('c_')) { const c = id.slice(2); p.cg = p.cg || {}; if (p.cg[c] !== g.day) { p.cg[c] = g.day; got(GIFT[c]); } const L = TALK[c]; p.tk = (p.tk || 0) + 1; say(c, [L[(p.tk + g.day) % L.length]], p); }
     else if (id === 'radio') { if (o.q) { s.got.call = 1; say('무전', ['치직… 「들립니까? 여기는 산악 구조대.」', '「살아 있는 사람이 있다고? 그 숲은 지도에 길이 없다. 위치를 못 잡겠다.」', '「높은 곳에 봉화를 올려라. 세 개면 방향을 잡을 수 있다.」']); } else say('무전', [s.c < 4 ? '치직… 치지직…' : s.c === 4 ? '「연기를 찾고 있다. 봉화를 올려라.」' : '「헬기 대기 중. 착륙할 자리를 만들고 신호탄을 쏴라.」'], p); }
     else if (id === 'padq') { g.B.push({ sid: g.sid++, t: 'helipad', x: o.x, y: o.y, r: .4, own: p.n, furn: [], stash: [] }); E.syncB(); E.fx('build', o.x, o.y); msgAll('착륙장을 만들었어요! 준비가 되면 신호탄을 쏘세요', '#b9f08a'); }

@@ -220,7 +220,7 @@ must('forest/fui.js', 'function drawMini(t)', '숲: 위쪽에 항상 보이는 �
 must('forest/fui.js', '친구 위치 (멀리 있어도 모두)', '숲: 지도에 모든 친구 위치');
 must('forest/fui.js', "tt[2] === 'workbench' && far < 40000", '숲: 지도에 작업대 위치');
 must('forest/fengine.js', '근접은 앞쪽 넓게, 석궁은 겨눈 줄에 가까운 적', '숲: 석궁 원거리 공격');
-must('forest/fengine.js', "jn: p.jn, wt:", '숲: 탐험 일지(목표·도감)는 저장되어 이어하기에서 유지');
+must('forest/fengine.js', "jn: p.jn, cg:", '숲: 탐험 일지(목표·도감)는 저장되어 이어하기에서 유지');
 must('forest/fengine.js', 'journal(p); if (p.dead)', '숲: 목표 보상 확인');
 must('forest/fui.js', 'id="eqpv"', '숲: 가방에 착용 모습 미리보기');
 must('forest/fgame.js', 'hudHit(x, y', '숲: 이름표가 상태창·버튼과 겹치지 않음');
@@ -284,6 +284,7 @@ must('forest/fengine.js', '파기·채집 요청에 폰 위치를 같이 받아'
 must('forest/fstory.js', '나중에 들어온 사람도', '숲: 늦게 들어온 친구도 이야기 보상을 받음');
 must('forest/fgame.js', '채집할 때 저절로 꺼내 씀', '숲: 도끼·곡괭이는 가방에만 있어도 사용');
 must('forest/fdata.js', '재료를 어디서 얻는지', '숲: 재료 얻는 곳 안내');
+if (/wtrow|cwater'/.test(fs.readFileSync(P + 'forest/index.html', 'utf8') + fs.readFileSync(P + 'forest/fdata.js', 'utf8'))) fail.push('숲: 물 막대·목마름은 없앰(MIN 지시 2026-12-23)');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
   const { execSync } = require('child_process');

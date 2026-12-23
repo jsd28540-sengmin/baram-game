@@ -104,7 +104,7 @@ window.FONMSG = m => {
         { const k = m.Z && m.Z.some(z => z.z === 'zk'); if (k && !kingSeen) play('bossin'); kingSeen = !!k; }
         break;
       case 'got': if (m.src === 'rare' || m.src === 'chest' || m.src === 'wchest' || m.src === 'meteor') play('rare'); else if (m.src === 'dis') play('anvil', .8); else if (m.src === 'craft') play('anvil', .7); else if (m.src === 'fish') play('coin', .6); else if (m.src !== 'dig' && m.src !== 'gather') play('pickup', .7); break;
-      case 'act': if (m.k === 'scoop') syn('splash'); else if (m.k === 'gather' || m.k === 'sr') syn('rustle'); else if (m.k === 'fish') syn('cast'); break;
+      case 'act': if (m.k === 'gather' || m.k === 'sr') syn('rustle'); else if (m.k === 'fish') syn('cast'); break;
       case 'bite': syn('bite'); break;
       case 'tent': if (!S._sndIn) play('door'); S._sndIn = 1; break;
       case 'me': if (!m.inT && S._sndIn) { play('door', .7); S._sndIn = 0; } if (S._hpPrev > 0 && m.hp <= 0) play('dead'); S._hpPrev = m.hp; break;
