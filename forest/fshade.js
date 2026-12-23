@@ -76,7 +76,7 @@ void main(){ vec3 N=normalize(vN); float D=length(vP-uCam); vec3 alb=vC.rgb; flo
  else if(vK==6){ alb=alb*alb; em=alb*(1.5+uEm)*(.88+.12*sin(uTime*3.+vO.x*9.)); }
  else if(vK==10){ alb=vC.rgb*vC.rgb; float r=length(vUv); vec2 q=vP.xz*2.; float wv=vn(q+uTime*.4)+vn(q*2.-uTime*.5); N=normalize(vec3(wv-1.,4.,vn(q.yx+uTime*.3)-.5)); spec=1.4; gl=120.; alb*=.7+.5*wv*.5; }
  else { alb=alb*alb; spec=.12; gl=24.; }
- if(uWet>.02&&N.y>-.2){ alb*=1.-.3*uWet; spec+=uWet*.4; gl=mix(gl,60.,uWet); }
+ if(uWet>.02&&N.y>-.2){ alb*=1.-.3*uWet; if(vK!=2&&vK!=8){ spec+=uWet*.4; gl=mix(gl,60.,uWet); } }
  float sh=shadowAt(vP,N); vec3 c=shade(alb,N,vP,ao,tr,sh); vec3 V=normalize(uCam-vP),H=normalize(V+uSunDir); c+=uSunCol*pow(max(dot(N,H),0.),gl)*spec*sh; if(vK==5||vK==10){ float fr=.25+.75*pow(1.-max(dot(N,V),0.),3.); vec3 R=reflect(-V,N); c+=mix(uGnd,uSky,R.y*.5+.5)*fr*(vK==5?.55:.6)*(vK==5?alb*1.6:vec3(1.)); c+=lights(normalize(N+V*.3),vP,.0)*spec*.25; }
  c+=em; c=mix(c,vec3(1.2,.25,.15),uFlash); oC=vec4(fog(c,vP),al*uAlpha); }`;
 const DEPTH_F = COMMON + `uniform sampler2D uLeaf; in vec2 vUv; flat in int vK; out vec4 oC; void main(){ if((vK==2||vK==8)&&texture(uLeaf,vUv).a<.42) discard; oC=vec4(1.); }`;
@@ -100,15 +100,46 @@ void main(){ vec2 b=iO+uS*floor((uCam.xz-iO)/uS+.5); vec2 rel=b-uCam.xz; float d
 const GRASS_F = COMMON + FLIT + `in vec3 vC,vP,vN; in float vAo; out vec4 oC; void main(){ float sh=shadowAt(vP,vec3(0.,1.,0.)); vec3 c=shade(vC*(1.-.2*uWet),normalize(vN),vP,vAo,.62*vAo,sh); oC=vec4(fog(c,vP),1.); }`;
 // ── 동물·사람 (뼈대로 움직이고, 털은 얇은 껍질을 여러 겹) ──
 const CRE_V = COMMON + `
-in vec3 position; in vec4 normal,aC,aI,aW; in float aR; in float iS; uniform mat4 viewMatrix,projectionMatrix,uB[20]; uniform float uFur,uHide; uniform vec3 uPal[10]; out vec3 vP,vN,vR; out vec4 vC; flat out int vG; out float vS;
-void main(){ ivec4 I=ivec4(aI+.5); mat4 m=uB[I.x]*aW.x+uB[I.y]*aW.y+uB[I.z]*aW.z+uB[I.w]*aW.w; vG=int(aR+.5); vec3 n=normalize(mat3(m)*normal.xyz); vec4 w=m*vec4(position,1.); vS=iS; float f=uFur*aC.a*iS; w.xyz+=(n*f+vec3(0.,-.32,0.)*f*iS); vP=w.xyz; vN=n; vR=position; vC=vec4(aC.rgb,aC.a); if(vG>0&&vG<8) vC.rgb*=uPal[vG]; vec4 q=projectionMatrix*viewMatrix*w; gl_Position=q; }`;
+in vec3 position; in vec4 normal,aI,aW; in float aR; in float iS; uniform vec3 uAt,uAs;
+#ifdef TEX
+in vec2 aU; out vec2 vU; uniform vec2 uLg;
+#else
+in vec4 aC;
+#endif
+ uniform mat4 viewMatrix,projectionMatrix,uB[20]; uniform float uFur,uHide; uniform vec3 uPal[10]; out vec3 vP,vN,vR; out vec4 vC; flat out int vG; out float vS;
+void main(){ ivec4 I=ivec4(aI+.5); mat4 m=uB[I.x]*aW.x+uB[I.y]*aW.y+uB[I.z]*aW.z+uB[I.w]*aW.w; vG=int(aR+.5); vec3 n=normalize(mat3(m)*normal.xyz); vec3 p0=position*uAs+uAt; float f=0.; vS=iS;
+#ifdef TEX
+ vU=aU; if(vG==10) p0+=normal.xyz*uLg.x; if(vG==11) p0+=normal.xyz*uLg.y; vC=vec4(1.,1.,1.,0.);
+#else
+ f=uFur*aC.a*iS; vC=aC;
+#endif
+ vec4 w=m*vec4(p0,1.); w.xyz+=(n*f+vec3(0.,-.32,0.)*f*iS); vP=w.xyz; vN=n; vR=position; if(vG>0&&vG<8) vC.rgb*=uPal[vG]; vec4 q=projectionMatrix*viewMatrix*w; gl_Position=q; }`;
 const CRE_F = COMMON + FLIT + `
-uniform float uFur,uFd,uFlash,uAlpha,uMetal,uGlow,uGam,uHide; uniform int uTop,uPant; in vec3 vP,vN,vR; in vec4 vC; flat in int vG; in float vS; out vec4 oC;
-void main(){ if(vG==2&&vR.y>uHide) discard; /* 모자 속 머리카락은 점이 아니라 화면에서 지움(삐죽 튀어나옴 방지) */ vec3 a=vC.rgb; vec3 N=normalize(vN); float ao=1.,sp=.05,gl=16.,tr=0.; if(uFur>0.&&vS>0.){ if(vC.a<.05) discard; vec3 q=vR*uFd; vec3 c=floor(q); float h=hash13(c); vec3 f=fract(q)-.5; f-=N*dot(f,N); if(h*1.05<vS||dot(f,f)>.3*(1.15-vS)*(1.15-vS)*1.3) discard; a*=.72+.5*h*vS+.25*vS; ao=.5+.5*vS; tr=.12; } else if(uFur>0.&&vC.a>.05) { a*=.62; ao=.6; }
- if(vG==3){ if(uTop==1){ vec2 q=vec2(vR.x+vR.z*.6,vR.y)*26.; float g=step(.6,fract(q.x))*.5+step(.6,fract(q.y))*.5; a*=1.-.55*g; a+=step(.93,fract(q.x*.5+.2))*.12; } else if(uTop==2){ a*=.8+.35*vn(vR.xy*34.+vR.z*20.); sp=.25; gl=22.; } else if(uTop==3){ a*=.75+.4*vn(vR.xy*60.); } }
- if(vG==4){ if(uPant==1) a*=.86+.2*step(.5,fract((vR.x+vR.z+vR.y*1.6)*150.))*step(length(vP-uCam),6.); else if(uPant==2){ a*=.8+.35*vn(vR.xy*34.+vR.z*20.); sp=.25; } else if(uPant==3){ float b=fract(vR.y*8.); a*=.6+.5*smoothstep(0.,.18,b); sp=.9; gl=40.; } }
- a=pow(max(a,0.),vec3(uGam)); if(vG==8){ sp=1.6; gl=90.; } if(uMetal>.5||vG==7){ sp=.5; gl=38.; a*=.8; } float sh=shadowAt(vP,N); vec3 c=shade(a,N,vP,ao,tr,sh); vec3 V=normalize(uCam-vP),H=normalize(V+uSunDir); c+=uSunCol*pow(max(dot(N,H),0.),gl)*sp*sh; float rim=pow(1.-max(dot(N,V),0.),3.); c+=mix(uGnd,uSky,.7)*rim*(uFur>0.?.35*a+.05:.25*a+.03)*ao; if(uMetal>.5||vG==7) c+=a*mix(uGnd,uSky,reflect(-V,N).y*.5+.5)*1.2;
- if(vG==9) c+=a*(1.4+uGlow*3.); c=mix(c,c*vec3(2.2,.55,.4)+vec3(.42,.05,.02)*(.35+rim),uFlash); oC=vec4(fog(c,vP),uAlpha); }`;
+uniform float uFur,uFd,uFlash,uAlpha,uMetal,uGlow,uGam,uHide; uniform int uTop,uPant;
+#ifdef TEX
+uniform sampler2D uTx; uniform vec4 uTi[6]; uniform float uL0[6],uZ; uniform vec2 uLg; in vec2 vU;
+#endif
+in vec3 vP,vN,vR; in vec4 vC; flat in int vG; in float vS; out vec4 oC;
+void main(){ if(vG==2&&vR.y>uHide) discard; /* 모자 속 머리카락은 점이 아니라 화면에서 지움(삐죽 튀어나옴 방지) */ vec3 a=vC.rgb; vec3 N=normalize(vN); float ao=1.,sp=.05,gl=16.,tr=0.,al=1.; int G=vG;
+#ifdef TEX
+ { vec4 tx=texture(uTx,vU); if(vG==2){ al=clamp((tx.a-.36)/max(fwidth(tx.a),.0001)+.5,0.,1.); if(al<.2) discard; if(!gl_FrontFacing) N=-N; } a=tx.rgb; if(vG==10) G=uLg.x>0.?3:1; if(vG==11) G=uLg.y>0.?4:1; float l=dot(a*a,vec3(.2126,.7152,.0722)); if(G>1&&G<6&&uTi[G].a>0.){ float k=vG>9?.8+.3*vn(vR.xy*vec2(26.,40.)+vR.z*20.):clamp(l/uL0[G],.12,2.2); a=sqrt(uTi[G].rgb*k); } if(G==1){ sp=.10; gl=14.; tr=.10; a*=vec3(.93,.885,.85); }
+  if(uZ>0.){ float d=vn(vR.xy*11.+vR.zx*8.),b=vn(vR.xy*5.3+vR.zx*6.1+uZ*7.),e=vn(vec2(vR.x*29.+vR.z*25.+vR.y*11.,vR.y*31.-vR.x*13.)); if((G==3||G==4||G==5)){ float t=smoothstep(.76,.79,vn(vec2(vR.x*7.+vR.z*5.,vR.y*8.)+uZ*3.)+e*.2-.1); a*=.55+.5*d; a=mix(a,vec3(.40,.44,.33)*(.6+.5*e),t); } if(G==1){ float q=sqrt(l); a=mix(a,vec3(q)*vec3(.86,1.,.74),.78)*(.62+.35*d); a=mix(a,vec3(.2,.17,.2),smoothstep(.55,.8,e)*.4); sp=.2; } if(G==2) a*=.45; a=mix(a,vec3(.27,.035,.025)*(.6+.7*e),smoothstep(.66,.8,b*.72+e*.28)*.8); } }
+#endif
+ if(uFur>0.&&vS>0.){ if(vC.a<.05) discard; vec3 q=vR*uFd; vec3 c=floor(q); float h=hash13(c); vec3 f=fract(q)-.5; f-=N*dot(f,N); if(h*1.05<vS||dot(f,f)>.3*(1.15-vS)*(1.15-vS)*1.3) discard; a*=.72+.5*h*vS+.25*vS; ao=.5+.5*vS; tr=.12; } else if(uFur>0.&&vC.a>.05) { a*=.62; ao=.6; }
+ if(G==3){ if(uTop==1){ vec2 q=vec2(vR.x+vR.z*.6,vR.y)*26.; float g=step(.6,fract(q.x))*.5+step(.6,fract(q.y))*.5; a*=1.-.55*g; a+=step(.93,fract(q.x*.5+.2))*.12; } else if(uTop==2){ a*=.8+.35*vn(vR.xy*34.+vR.z*20.); sp=.25; gl=22.; } else if(uTop==3){ a*=.75+.4*vn(vR.xy*60.); } }
+ if(G==4){ if(uPant==1)
+#ifdef TEX
+ a*=.86+.22*vn(vR.xy*vec2(90.,240.)+vR.z*70.);
+#else
+ a*=.86+.2*step(.5,fract((vR.x+vR.z+vR.y*1.6)*150.))*step(length(vP-uCam),6.);
+#endif
+ else if(uPant==2){ a*=.8+.35*vn(vR.xy*34.+vR.z*20.); sp=.25; } else if(uPant==3){ float b=fract(vR.y*8.); a*=.6+.5*smoothstep(0.,.18,b); sp=.9; gl=40.; } }
+ a=pow(max(a,0.),vec3(uGam)); if(vG==8){ sp=1.6; gl=90.; } if(uMetal>.5||vG==7){ sp=.5; gl=38.; a*=.66; } float sh=shadowAt(vP,N); vec3 c=shade(a,N,vP,ao,tr,sh); vec3 V=normalize(uCam-vP),H=normalize(V+uSunDir); c+=uSunCol*pow(max(dot(N,H),0.),gl)*sp*sh; float rim=pow(1.-max(dot(N,V),0.),3.); c+=mix(uGnd,uSky,.7)*rim*(uFur>0.?.35*a+.05:.25*a+.03)*ao; if(uMetal>.5||vG==7) c+=a*mix(uGnd,uSky,reflect(-V,N).y*.5+.5)*.7;
+ if(vG==9) c+=a*(1.4+uGlow*3.);
+#ifdef TEX
+ if(uZ>0.&&vG==8) c+=vec3(1.25,.62,.1)*(.35+uGlow*.8);
+#endif
+ c=mix(c,c*vec3(2.2,.55,.4)+vec3(.42,.05,.02)*(.35+rim),uFlash); oC=vec4(fog(c,vP),uAlpha*al); }`;
 const CRE_D = COMMON + `out vec4 oC; void main(){oC=vec4(1.);}`;
 // ── 물 ──
 const WAT_V = COMMON + `in vec3 position; uniform mat4 viewMatrix,projectionMatrix; out vec3 vP; void main(){ vec3 w=vec3(position.x+uCam.x,0.,position.z+uCam.z); float d=length(position.xz); w.y=(sin(w.x*.7+uTime*1.1)+sin(w.z*.9-uTime*.9))*.018*smoothstep(90.,10.,d); vP=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;

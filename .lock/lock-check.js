@@ -258,6 +258,9 @@ must('forest/fshade.js', 'uniform vec3 uFoc;', '숲: 카메라 앞 나무 비침
 must('forest/fmodels.js', '고깔 모양 방지', '숲: 나무 밑동 모양');
 must('forest/fshade.js', 'const AO_F', '숲: 구석 그늘(사실감)');
 must('forest/fshade.js', '삐죽 튀어나옴 방지', '숲: 모자 옆 머리카락 조각');
+must('forest/index.html', 'g3/ppl.js?v=', '숲: 사실체 사람·좀비(유럽 광장 캐릭터 가공본)');
+must('forest/frender.js', '실제 사람 동작(서기·걷기·뛰기)', '숲: 사람 동작');
+if (fs.readdirSync(P + 'forest/g3').some(f => /\.(glb|fbx|gltf)$/i.test(f))) fail.push('forest/g3: 캐릭터 원본 파일(glb·fbx)은 올리지 않음(라이선스)');
 must('forest/fgame.js', '카메라가 머리 속으로 들어갈 때', '숲: 텐트 안 카메라');
 // 7) 실제 그림 검사: 왼쪽 줄 캐릭터의 얼굴이 왼쪽을 보는지 (피부색 픽셀이 머리 중심보다 왼쪽에 많아야 함)
 try {
