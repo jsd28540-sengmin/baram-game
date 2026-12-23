@@ -222,6 +222,12 @@ must('forest/fui.js', 'function drawMini(t)', '숲: 위쪽에 항상 보이는 �
 must('forest/fui.js', '친구 위치 (멀리 있어도 모두)', '숲: 지도에 모든 친구 위치');
 must('forest/fui.js', "tt[2] === 'workbench' && far < 40000", '숲: 지도에 작업대 위치');
 must('forest/fengine.js', '근접은 앞쪽 넓게, 석궁은 겨눈 줄에 가까운 적', '숲: 석궁 원거리 공격');
+must('forest/fengine.js', "jn: p.jn, v:", '숲: 탐험 일지(목표·도감)는 저장되어 이어하기에서 유지');
+must('forest/fengine.js', 'journal(p); if (p.dead)', '숲: 목표 보상 확인');
+must('forest/fui.js', 'id="eqpv"', '숲: 가방에 착용 모습 미리보기');
+must('forest/fgame.js', 'hudHit(x, y', '숲: 이름표가 상태창·버튼과 겹치지 않음');
+must('forest/fgame.js', 'FR.sleeve(arm, S.eq.top', '숲: 1인칭에서 입은 옷소매가 보임');
+must('forest/fui.css', '#lcol:has(#gotl .gt) #goalc', '숲: 목표 칸이 조이스틱을 가리지 않음');
 must('forest/frender.js', "gh = w(e.hat)", '숲: 모자·투구는 머리에 씀(고른 모자를 불러옴)');
 must('forest/frender.js', "this.wear('hat', gh)", '숲: 모자·투구는 머리에 씀');
 must('forest/frender.js', "slot === 'hat' ? this.fit('hat') : null", '숲: 모자·투구는 머리 크기에 맞춤');
@@ -252,7 +258,7 @@ must('forest/fsnd.js', '직접 만든 배경음악', '숲: 자체 배경음악')
 must('forest/fgame.js', '채집할 것은 가까이만 가면 됨', '숲: 가까이만 가면 채집');
 must('forest/fengine.js', '기력 완화', '숲: 기력 천천히 소모');
 // ── 화면 겹침·그래픽 고정 규칙 (2026-12-23) ──
-must('forest/index.html', '<div id="lcol"><div id="bfrow"></div><div id="gotl"></div></div>', '숲: 왼쪽 버프·획득 표시는 한 줄기로(막대·조이스틱과 안 겹침)');
+must('forest/index.html', '<div id="lcol"><div id="bfrow"></div><div id="goalc"></div><div id="gotl"></div></div>', '숲: 왼쪽 버프·목표·획득 표시는 한 줄기로(막대·조이스틱과 안 겹침)');
 must('forest/fui.css', 'body.pn #menu,body.pn #mini', '숲: 창이 열리면 뒤쪽 버튼 숨김');
 must('forest/fui.css', 'body.pn #toast', '숲: 알림은 창 위에 보임(가려짐 방지)');
 must('forest/fui.css', '#clock{left:auto;right:', '숲: 시계는 지도 아래(메뉴 버튼과 안 겹침)');

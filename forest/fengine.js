@@ -40,7 +40,19 @@ function saveAll() {
   for (const id in G.on) { const p = G.on[id]; G.players[p.n] = pack(p); }
   saver.save({ w: 3, seed: G.seed, tday: tday() + Math.floor((now() - G.t0) / DAY), players: G.players, B: G.B, dep: G.dep, sid: G.sid });
 }
-function pack(p) { return { key: p.key || '', g: p.g, x: Math.round(p.x), y: Math.round(p.y), inv: p.inv, eq: p.eq, hp: Math.round(p.hp), en: Math.round(p.en), pet: p.pet ? { sp: p.pet.sp, n: p.pet.n, xp: p.pet.xp } : null, ex: W.exPack(p.ex), lm: [...p.lm], och: [...p.och], qst: p.qst || null, tp: Math.round(p.tp), home: p.home || null, enc: p.enc || {}, v: { coin: p.v.coin, sub: p.v.sub, tot: p.v.tot, n: p.v.n, seen: p.v.seen, L: p.v.L.slice(0, 12) } }; }
+function pack(p) { return { key: p.key || '', g: p.g, x: Math.round(p.x), y: Math.round(p.y), inv: p.inv, eq: p.eq, hp: Math.round(p.hp), en: Math.round(p.en), pet: p.pet ? { sp: p.pet.sp, n: p.pet.n, xp: p.pet.xp } : null, ex: W.exPack(p.ex), lm: [...p.lm], och: [...p.och], qst: p.qst || null, tp: Math.round(p.tp), home: p.home || null, enc: p.enc || {}, jn: p.jn, v: { coin: p.v.coin, sub: p.v.sub, tot: p.v.tot, n: p.v.n, seen: p.v.seen, L: p.v.L.slice(0, 12) } }; }
+// ── 탐험 일지: 센 것(c) · 이룬 목표(d) · 도감(a 동물, f 물고기) ──
+const jnOf = j => ({ c: Object.assign({}, j && j.c), d: (j && j.d || []).slice(), a: (j && j.a || []).slice(), f: (j && j.f || []).slice() });
+const jot = (p, k, n) => { if (p && p.jn) p.jn.c[k] = (p.jn.c[k] || 0) + (n || 1); };
+const jadd = (p, k, v) => { if (p && p.jn && !p.jn[k].includes(v)) p.jn[k].push(v); };
+const hasSet = (p, k) => { const s = p && p.eq && D.setOf(p.eq); return !!s && s.k === k; };
+function jval(p, ev) { const L = [...p.lm]; switch (ev) { case 'och': return p.och.size; case 'wear': return ['hat', 'top', 'pants'].filter(k => p.eq[k]).length; case 'lm': return L.filter(k => k[0] === 'L').length; case 'bio': return L.filter(k => k[0] === 'B').length; case 'lmk': return new Set(L.filter(k => k[0] === 'L').map(k => (W.lmById(k) || {}).k).filter(Boolean)).size; case 'ench': return Math.max(0, ...Object.values(p.enc || {})); case 'set': return D.setOf(p.eq) ? 1 : 0; case 'fishk': return p.jn.f.length; case 'ani': return p.jn.a.length; case 'sub': return p.v.sub; default: return p.jn.c[ev] || 0; } }
+function journal(p) { // 1초마다: 가까이서 본 동물 적기 · 이룬 목표 보상 · 바뀐 것만 보내기
+  if (!p.inT) for (const a of G.A) if (!p.jn.a.includes(a.sp) && Math.hypot(a.x - p.x, a.y - p.y) < 560) { jadd(p, 'a', a.sp); to(p, { t: 'dex', k: 'a', id: a.sp }); }
+  const v = {}; for (const g of D.GOALS) if (v[g[3]] == null) v[g[3]] = jval(p, g[3]);
+  const ok = D.GOALS.filter(g => !p.jn.d.includes(g[0]) && v[g[3]] >= g[4]); if (ok.length) { const mg = new Map(); let coin = 0; for (const g of ok) { p.jn.d.push(g[0]); coin += g[6]; for (const [k, q] of g[5]) mg.set(k, (mg.get(k) || 0) + q); } for (const [k, q] of mg) add(p, k, q); p.v.coin += coin; to(p, { t: 'goal', L: ok.map(g => g[0]), coin }); to(p, { t: 'got', g: [...mg], src: 'find' }); sendV(p); sendMe(p); }
+  const s = JSON.stringify([p.jn.d, p.jn.a, p.jn.f, v]); if (s !== p._jn) { p._jn = s; to(p, { t: 'jn', d: p.jn.d, a: p.jn.a, f: p.jn.f, v }); }
+}
 // ── 가방 ──
 const slots = p => D.BASE_SLOTS + (p.eq.bag ? D.I[p.eq.bag].slot : 0);
 const cnt = (p, it) => p.inv.reduce((s, x) => s + (x[0] === it ? x[1] : 0), 0);
@@ -77,7 +89,7 @@ function login(c, m) {
   for (const id in G.on) if (G.on[id].n === n) { const old = G.on[id]; G.players[n] = pack(old); delete G.on[id]; to(old, { t: 'kick', m: '다른 기기(또는 새 창)에서 같은 캐릭터로 들어왔어요' }); }
   const [sx, sy] = W.spawnPoint();
   const p = { key: (s && s.key) || key, id: nid++, n, c, g: s ? s.g : (m.g === 'f' ? 'f' : 'm'), x: s ? s.x : sx + rnd(-30, 30), y: s ? s.y : sy, r: 0, j: 0, a: 'i', hp: s ? s.hp : 100, en: s ? s.en : 100,
-    inv: s ? s.inv : [], eq: s ? s.eq : { shovel: 'shovel1' }, ex: s && typeof s.ex === 'string' ? W.exUnpack(s.ex) : new Set(), lm: new Set(s && s.lm || []), och: new Set(s && s.och || []), safe: now() + 15000, qst: s && s.qst || null, tp: s && s.tp != null ? s.tp : 100, mg: 0, home: s && s.home || null, enc: (s && s.enc) || {}, v: Object.assign({ coin: 0, sub: 0, tot: 0, n: 0, seen: {}, L: [] }, (s && s.v) || {}), bf: {}, act: null, lastMv: now(), atkT: 0, hitT: 0, dead: 0, inT: null, dirty: 1 };
+    inv: s ? s.inv : [], eq: s ? s.eq : { shovel: 'shovel1' }, ex: s && typeof s.ex === 'string' ? W.exUnpack(s.ex) : new Set(), lm: new Set(s && s.lm || []), och: new Set(s && s.och || []), safe: now() + 15000, qst: s && s.qst || null, tp: s && s.tp != null ? s.tp : 100, mg: 0, home: s && s.home || null, enc: (s && s.enc) || {}, jn: jnOf(s && s.jn), v: Object.assign({ coin: 0, sub: 0, tot: 0, n: 0, seen: {}, L: [] }, (s && s.v) || {}), bf: {}, act: null, lastMv: now(), atkT: 0, hitT: 0, dead: 0, inT: null, dirty: 1 };
   if (!s) { p.inv.push(['apple', 3], ['worm', 2], ['plank', 3]); }
   if (!p.eq.shovel) p.eq.shovel = 'shovel1';
   if (p.hp <= 0) p.hp = 60; if (W.hitP(p.x, p.y)) [p.x, p.y] = W.unstick(p.x, p.y); markEx(p, 1);
@@ -227,10 +239,10 @@ function finishDig(p) {
   const a = p.act; p.act = null; p.a = 'i'; p.en = Math.max(0, p.en - 0.2);
   G.holes[a.tx + ',' + a.ty] = now() + 6 * 60000;
   const lv = D.I[p.eq.shovel || 'shovel1'].lv; const got = [];
-  const n = a.spot ? ri(2, 3) : a.again ? 1 : (Math.random() < 0.06 + lv * 0.04 + (bfOn(p, 'luck') ? 0.3 : 0) ? 2 : 1);
+  const n = a.spot ? ri(2, 3) : a.again ? 1 : (Math.random() < 0.06 + lv * 0.04 + (bfOn(p, 'luck') ? 0.3 : 0) ? 2 : 1) + (hasSet(p, 'expl') && Math.random() < .15 ? 1 : 0); jot(p, 'dig');
   for (let i = 0; i < n; i++) { const it = digLoot(p, lv, !!a.spot); const q = D.I[it].k === 'mat' && Math.random() < 0.25 + lv * 0.1 ? 2 : 1; add(p, it, q); got.push([it, q]); }
   if (a.spot) G.dep[a.spot] = now() + 10 * 60000;
-  if (p.qst && Math.hypot(p.qst.x - p.x, p.qst.y - p.y) < 190) { p.qst = null; const g = rollW(D.WCH[3], 4, p); g.push(['estone', ri(2, 4)]); g.forEach(([k, q]) => add(p, k, q)); to(p, { t: 'got', g, src: 'wchest' }); fx('spark', p.x, p.y); msg(p, '🗺 보물 지도의 보물을 파냈어요!', '#ffe08a'); if (Math.random() < .5) { for (let i = 0; i < 2; i++) spawnZ('z2', p.x + rnd(-200, 200), p.y + rnd(-200, 200), p); msg(p, '😱 보물을 지키던 망령이 깨어났어요!', '#ff8a8a'); } }
+  if (p.qst && Math.hypot(p.qst.x - p.x, p.qst.y - p.y) < 190) { p.qst = null; jot(p, 'tre'); const g = rollW(D.WCH[3], 4, p); g.push(['estone', ri(2, 4)]); g.forEach(([k, q]) => add(p, k, q)); to(p, { t: 'got', g, src: 'wchest' }); fx('spark', p.x, p.y); msg(p, '🗺 보물 지도의 보물을 파냈어요!', '#ffe08a'); if (Math.random() < .5) { for (let i = 0; i < 2; i++) spawnZ('z2', p.x + rnd(-200, 200), p.y + rnd(-200, 200), p); msg(p, '😱 보물을 지키던 망령이 깨어났어요!', '#ff8a8a'); } }
   fx('dirt', (a.tx + 0.5) * T, (a.ty + 0.8) * T); to(p, { t: 'got', g: got, src: 'dig' }); sendMe(p);
 }
 // ── 채집 ──
@@ -247,6 +259,7 @@ function finishGather(p) {
   G.dep[o.id] = now() + g.re * 1000 * rnd(1.2, 1.7); // 난이도: 열매가 더 늦게 다시 열림
   if (g.bee && Math.random() < 0.6) { p.en = Math.max(0, p.en - 5); p.hp = Math.max(1, p.hp - 6); fx('bees', o.x, o.y); msg(p, '앗, 벌에 쏘였어요! 기력 -5', '#ffb4b4'); }
   const wood = W.PROP[o.t].tree || ['log', 'biglog', 'stump'].includes(o.t), rock = ['ore', 'coal', 'boulder', 'crag', 'rocks3', 'crys'].includes(o.t), w = p.eq.wpn; let L = g.get; if (wood && w === 'axe') { L = L.map(q => q[0] === 'plank' ? [q[0], q[1] + 2, q[2] + 2] : q); if (!L.some(q => q[0] === 'plank')) L = L.concat([['plank', 2, 3]]); } else if (wood && !L.some(q => q[0] === 'plank')) L = L.concat([['plank', 1, 1]]); if (rock && w === 'pick') L = L.map(q => [q[0], q[1] * 2 || 1, q[2] * 2]); // 도끼는 나무, 곡괭이는 돌·광석을 더 얻음
+  if (hasSet(p, 'farm') && Math.random() < .2) L = L.map((q, i) => i ? q : [q[0], q[1] + 1, q[2] + 1]); jot(p, 'gat');
   give(p, L, 'gather'); fx(rock ? 'dirt' : 'leaf', o.x, o.y); sendMe(p);
 }
 // ── 낚시 ──
@@ -265,6 +278,7 @@ function onHook(p) {
   const lv = D.I[p.eq.rod].lv;
   const ws = D.FISH.filter(f => f[2] <= lv).map(([it, w]) => [it, w * (['koi', 'ghostfish', 'moonfish', 'sturgeon', 'pike', 'fchest'].includes(it) ? 1 + (lv - 1) * 0.5 : 1) * (cnt(p, it) >= 15 ? 0.3 : 1)]);
   let s = ws.reduce((x, y) => x + y[1], 0), r = Math.random() * s, got = 'minnow'; for (const [it, k] of ws) { r -= k; if (r <= 0) { got = it; break; } }
+  if (D.I[got].k === 'fish') { jot(p, 'fish'); if (!p.jn.f.includes(got)) { jadd(p, 'f', got); to(p, { t: 'dex', k: 'f', id: got }); } }
   add(p, got, 1); fx('splash', a.wx, a.wy); to(p, { t: 'fishend', got }); to(p, { t: 'got', g: [[got, 1]], src: 'fish' }); sendMe(p);
 }
 // ── 쓰기(먹기·열기) ──
@@ -318,6 +332,7 @@ function onBuild(p, m) {
   const bad = W.placeBad(it, x, y, G.B); if (bad) return no(bad);
   if (Object.values(G.on).some(q => !q.inT && !q.dead && Math.hypot(q.x - x, q.y - y) < bd.c + 14)) return no('그 자리에 사람이 있어요. 조금 물러나 주세요');
   if (it === 'turret' && G.B.filter(b => b.t === 'turret' && b.own === p.n).length >= 4) return no('자동 석궁대는 한 사람이 4대까지 놓을 수 있어요');
+  if (it === 'workbench') jot(p, 'bench'); if (d.tent) jot(p, 'tent');
   take(p, it, 1); const b = { sid: G.sid++, t: it, x, y, r, own: p.n, furn: [], stash: [] }; if (it === 'spikes') b.hp = 300; if (it === 'garden') b.gd = null;
   G.B.push(b); syncB(); for (const e of G.A.concat(G.Z)) if (Math.hypot(e.x - x, e.y - y) < bd.c + 16) [e.x, e.y] = W.unstick(e.x, e.y);
   if (d.tent && !p.home) p.home = b.sid; if (it === 'sbag') { p.home = b.sid; msg(p, '🏠 이제 여기가 집이에요. 쓰러지면 여기서 깨어나요', '#b9f08a'); }
@@ -383,7 +398,7 @@ function onMvFurn(p, m) {
 function onSleep(p, m) {
   const b = tentOf(p); if (!b) return; const f = b.furn.find(f => D.I[f[0]].rest && Math.hypot(f[1] - p.ix, f[2] - p.iy) < 190); if (!f) return msg(p, '침대 가까이에서 잘 수 있어요', '#ffb4b4');
   const td = tday(); if (td < 0.6) return msg(p, '아직 졸리지 않아요. 저녁(오후 5시쯤)부터 잘 수 있어요', '#ffe08a');
-  p.sleep = { x: f[1], y: f[2] }; p.ix = f[1]; p.iy = f[2]; msg(p, '잠자리에 들었어요… Zzz', '#cfe'); sendMe(p);
+  jot(p, 'sleep'); p.sleep = { x: f[1], y: f[2] }; p.ix = f[1]; p.iy = f[2]; msg(p, '잠자리에 들었어요… Zzz', '#cfe'); sendMe(p);
 }
 function onTact(p, m) {
   const b = tentOf(p); if (!b) return; const i = m.i | 0, f = b.furn[i]; if (!f || Math.hypot(f[1] - p.ix, f[2] - p.iy) > 200) return; const t = now(); f[4] = f[4] || 0;
@@ -453,7 +468,7 @@ function onFeed(p, m) {
   take(p, it, 1);
   if (Math.random() < 0.5) {
     if (p.pet) { msg(p, `${jo(p.pet.n, '이', '가')} 떠났어요…`, '#ffd6f0'); fx('leaf', p.pet.x, p.pet.y); }
-    G.A.splice(G.A.indexOf(a), 1); p.pet = mkPet(p, a.sp); p.pet.x = a.x; p.pet.y = a.y; fx('heart', a.x, a.y);
+    G.A.splice(G.A.indexOf(a), 1); p.pet = mkPet(p, a.sp); p.pet.x = a.x; p.pet.y = a.y; jot(p, 'tame'); fx('heart', a.x, a.y);
     msg(p, `${jo(D.ANI[a.sp].n, '이', '가')} 친구가 되었어요! 펫 창에서 이름을 지어 주세요`, '#ffd6f0'); to(p, { t: 'tamed', sp: a.sp });
   } else { a.agro = null; a.flee = now() + 4500; a.fx = p.x; a.fy = p.y; a.calm = now() + 25000; msg(p, '먹이만 먹고 도망갔어요 (확률 50%)', '#ffb4b4'); }
   sendMe(p);
@@ -488,7 +503,7 @@ function hurt(e, dmg, by) {
     e.dead = 1; const killer = by.owner || by;
     if (e.gift && killer.n) { const g = [['relic', 1, 2], ['ingot', 2, 4], ['estone2', 1, 1]]; give(killer, g, 'rare'); msg(killer, '🏺 제단의 적을 물리쳤어요! 고대 유물을 얻었어요 (상인이 좋아해요)', '#ffe08a'); }
     if (e.sp) { G.A.splice(G.A.indexOf(e), 1); if (killer.n) give(killer, D.ANI[e.sp].drop, 'hunt'); }
-    else { G.Z.splice(G.Z.indexOf(e), 1); const z = D.ZOM[e.z]; if (killer.n) { const g = give(killer, z.drop.concat(bloodMoon() && Math.random() < 0.45 ? [['estone', 1, 1]] : []), 'zombie'); if (z.gear && Math.random() < z.gear) { const it = D.ZGEAR[ri(0, D.ZGEAR.length - 1)]; add(killer, it, 1); to(killer, { t: 'got', g: [[it, 1]], src: 'rare' }); } if (e.z === 'zk') all({ t: 'msg', m: `${killer.n}님이 좀비 왕을 쓰러뜨렸어요!`, c: '#ffe08a' }); } }
+    else { G.Z.splice(G.Z.indexOf(e), 1); const z = D.ZOM[e.z]; if (killer.n) { jot(killer, 'zom'); if (e.z === 'zk') jot(killer, 'zk'); const g = give(killer, z.drop.concat(bloodMoon() && Math.random() < 0.45 ? [['estone', 1, 1]] : []), 'zombie'); if (z.gear && Math.random() < z.gear) { const it = D.ZGEAR[ri(0, D.ZGEAR.length - 1)]; add(killer, it, 1); to(killer, { t: 'got', g: [[it, 1]], src: 'rare' }); } if (e.z === 'zk') all({ t: 'msg', m: `${killer.n}님이 좀비 왕을 쓰러뜨렸어요!`, c: '#ffe08a' }); } }
     fx(e.sp ? 'dead' : 'poof', e.x, e.y, { sp: e.sp || e.z, r: Math.round((e.r || 0) * 100) / 100 }); if (killer.n) sendMe(killer);
   }
 }
@@ -604,7 +619,7 @@ function onVid(p, m) { const V = p.v, t = now();
   if (m.t !== 'vup' || !v || v.st) return; if (V.L.filter(q => q.st === 1).length >= 2) return msg(p, '지금 올라간 영상의 정산이 끝나면 올릴 수 있어요', '#ffe08a');
   let s = 0; const tr = D.trend(G.day); for (const k in D.VCAT) s += v.sc[k] * D.VCAT[k][2] * (k === tr ? 1.6 : 1); const top = Math.max(...Object.values(v.sc)); s += top * .8; // 한 분야가 뛰어나면 더 좋아함
   const lm = v.len < 8 ? .35 : v.len < 20 ? .7 : v.len <= 180 ? 1 : .9, bo = 1 - Math.max(0, v.bo - .45) * .9, viral = Math.random() < .03 + top / 2500 ? 2.6 : 1; for (const k of v.tags) V.seen[k] = (V.seen[k] || 0) + 1;
-  const old = v.tags.length ? v.tags.reduce((a, k) => a + Math.min(4, V.seen[k] - 1), 0) / v.tags.length : 0; v.H = Math.max(3, Math.round(s * lm * bo * viral * D.subT(V.sub)[2] * Math.pow(.88, old) * rnd(.88, 1.15))); v.vr = viral > 1 ? 1 : 0; v.st = 1; v.t0 = t; v.T = 60000; v.tr = tr; v.d = G.day; all({ t: 'msg', m: `▶ ${p.n}님이 새 영상을 올렸어요: "${v.n}"`, c: '#ffd0c8' }); sendV(p); }
+  const old = v.tags.length ? v.tags.reduce((a, k) => a + Math.min(4, V.seen[k] - 1), 0) / v.tags.length : 0; v.H = Math.max(3, Math.round(s * lm * bo * viral * D.subT(V.sub)[2] * Math.pow(.88, old) * rnd(.88, 1.15))); v.vr = viral > 1 ? 1 : 0; v.st = 1; jot(p, 'up'); v.t0 = t; v.T = 60000; v.tr = tr; v.d = G.day; all({ t: 'msg', m: `▶ ${p.n}님이 새 영상을 올렸어요: "${v.n}"`, c: '#ffd0c8' }); sendV(p); }
 function vidTick(t) { for (const p of Object.values(G.on)) { let ch = 0; for (const v of p.v.L) { if (v.st !== 1) continue; const q = Math.max(0, Math.min(1, (t - v.t0) / v.T)), e = 1 - Math.pow(1 - q, 2.2); v.h = Math.round(v.H * e); v.vw = Math.round(v.h * (6.5 + (v.c.length % 5)) + q * 20); ch = ch || 1; if (q >= 1) { ch = 2; v.st = 2; v.h = v.H; v.g = Math.max(1, Math.round(v.H / 6)); const sb = Math.round(v.H * .22); p.v.coin += v.g; p.v.sub += sb; p.v.tot += v.H; p.v.n++; const a = D.subT(p.v.sub - sb)[1], b = D.subT(p.v.sub); delete v.t0; delete v.T; to(p, { t: 'vdone', c: v.c, n: v.n, h: v.H, g: v.g, s: sb, vr: v.vr }); if (a !== b[1]) { all({ t: 'msg', m: `🏆 ${p.n}님의 채널이 '${b[1]}' 등급이 됐어요! (하트 ${b[2]}배)`, c: '#ffe08a' }); give(p, [['estone2', 1, 2], ['charm', 1, 1]], 'find'); } sendMe(p); } } if (ch === 2) sendV(p); else if (ch) to(p, { t: 'vlive', L: p.v.L.filter(v => v.st === 1).map(v => [v.c, v.h, v.vw]) }); } }
 function shopOf() { const L = D.SHOP.slice(0, 6), R = D.SHOP.slice(6); while (L.length < 14 && R.length) L.push(R.splice(ri(0, R.length - 1), 1)[0]); return L; }
 function trader(q, p) { const pool = D.TRADE.slice(), offers = []; while (offers.length < 3 && pool.length) offers.push(pool.splice(ri(0, pool.length - 1), 1)[0]); G.ev.push({ id: 'e' + nid++, k: 'trader', x: q[0], y: q[1], offers, shop: shopOf(), until: now() + 360000 }); all({ t: 'msg', m: `🧳 떠돌이 상인이 ${p.n}님 근처에 나타났어요! 코인으로 물건을 살 수 있어요 (6분 동안)`, c: '#ffe08a' }); }
@@ -724,14 +739,14 @@ function tick() {
 }
 function perSecond(t, night) { defend(t); vidTick(t);
   for (const p of Object.values(G.on)) {
-    if (p.dead) continue;
+    journal(p); if (p.dead) continue;
     const rest = p.inT && inTentWith(p, 'rest'); const tb = p.inT && tentOf(p), czk = tb ? 1 + D.cozy(tb.furn).lv * 0.25 : 1;
     if (p.sleep) p.en = Math.min(100, p.en + 2 * czk); else if (rest) p.en = Math.min(100, p.en + 0.6 * czk); else if (p.inT || (p.rf = W.roofAt(p.x, p.y))) p.en = Math.max(0, p.en - 0.01); else p.en = Math.max(0, p.en - (bfOn(p, 'calm') ? 0.02 : 0.045)); // 기력 완화: 가만히·걷기로는 약 37분에 다 닳음 (탐험을 마음껏)
     if (!p.inT && !p.sleep) {
       if (p.a === 'r') p.en = Math.max(0, p.en - .03); if (p.sw) p.en = Math.max(0, p.en - .08);
       // 추위: 눈 고원·비·헤엄·밤 → 옷이 막아 주고, 불·온천·텐트에서 녹음
       const bi = W.biomeP(p.x, p.y), warm = ['hat', 'top', 'pants'].reduce((s, k) => s + (D.WARM[p.eq[k]] || 0), 0), wet = ['rain', 'storm'].includes(G.wx.k), L = W.lmAt(p.x / T, p.y / T), spr = L && L.k === 'spring' && Math.hypot(L.x * T - p.x, L.y * T - p.y) < 3.7 * T, fire = G.B.some(b => (b.t === 'campfire' || b.t === 'furnace') && Math.hypot(b.x - p.x, b.y - p.y) < 260);
-      let cold = (bi === 6 ? 1.15 : bi === 7 ? .35 : 0) + (night ? .3 : 0) + (wet ? .55 : G.wx.k === 'snow' ? .5 : 0) + (p.sw ? 1.1 : 0); cold = Math.max(0, cold - warm * .11) * (bfOn(p, 'calm') ? .7 : 1); if (night && !wet && bi !== 6 && !p.sw && cold < .32) cold = 0; if (p.rf) cold = Math.max(0, cold - 1.2); // 지붕 밑은 따뜻함
+      let cold = (bi === 6 ? 1.15 : bi === 7 ? .35 : 0) + (night ? .3 : 0) + (wet ? .55 : G.wx.k === 'snow' ? .5 : 0) + (p.sw ? 1.1 : 0); if (hasSet(p, 'snow')) cold *= .5; cold = Math.max(0, cold - warm * .11) * (bfOn(p, 'calm') ? .7 : 1); if (night && !wet && bi !== 6 && !p.sw && cold < .32) cold = 0; if (p.rf) cold = Math.max(0, cold - 1.2); // 지붕 밑은 따뜻함
       if (spr) { p.tp = Math.min(100, p.tp + 8); p.hp = Math.min(maxHp(p), p.hp + 3); p.en = Math.min(100, p.en + .5); if (!p._spr) { p._spr = 1; msg(p, '♨ 따뜻한 온천이에요… 체력이 차올라요', '#ffd6f0'); } } else { p._spr = 0; if (fire) p.tp = Math.min(100, p.tp + 5); else if (cold > 0) p.tp = Math.max(0, p.tp - cold); else p.tp = Math.min(100, p.tp + 1.6); }
       if (p.tp <= 0) { p.hp -= 1; } if (p.tp < 25 && t - (p._cdW || 0) > 20000) { p._cdW = t; msg(p, '🥶 너무 추워요! 모닥불·텐트로 가거나 따뜻한 옷을 입으세요', '#ffb4b4'); }
       if (p.sw && p.en <= 0) { p.hp -= 4; if (t - (p._dwW || 0) > 6000) { p._dwW = t; msg(p, '🌊 힘이 빠져 가라앉아요! 어서 물 밖으로!', '#ffb4b4'); } }
@@ -780,7 +795,7 @@ function stepE(e, vx, vy, dt) { const [nx, ny] = W.moveSlide(e.x, e.y, vx * dt, 
 // 나무에 걸리면 옆으로 돌아서 감
 function chase(e, tx, ty, sp, dt, t) { const dx = tx - e.x, dy = ty - e.y, l = Math.hypot(dx, dy) || 1; let ux = dx / l, uy = dy / l; if (e.side > t) { const c = Math.cos(e.sa), s = Math.sin(e.sa); [ux, uy] = [ux * c - uy * s, ux * s + uy * c]; } const m = stepE(e, ux * sp, uy * sp, dt); if (m < sp * dt * .35 && !(e.side > t)) { e.side = t + 700 + Math.random() * 500; e.sa = (Math.random() < .5 ? 1 : -1) * (1 + Math.random() * .7); } return m; }
 const newbie = p => G.day <= 2 || p.och.size < 4; // 처음 며칠은 덜 아프고, 쓰러져도 물건을 안 떨어뜨림
-function bite(e, p, base, t, o) { if (p.safe > t) return; if (newbie(p)) base *= .6; const dmg = Math.max(2, Math.round(base) - def(p)); p.hp -= dmg; p.dirty = 1; fx('dmg', p.x, p.y, { v: dmg, me: 1, z: 66, by: e.id }); if (o && o.psn && Math.random() < .6) { p.psn = t + 12000; msg(p, '🐍 독에 물렸어요! 약초나 약초 차로 풀 수 있어요', '#ff8a8a'); } if (p.hp <= 0) die(p); else sendMe(p); }
+function bite(e, p, base, t, o) { if (p.safe > t) return; if (newbie(p)) base *= .6; if (hasSet(p, 'knight')) base *= .8; const dmg = Math.max(2, Math.round(base) - def(p)); p.hp -= dmg; p.dirty = 1; fx('dmg', p.x, p.y, { v: dmg, me: 1, z: 66, by: e.id }); if (o && o.psn && Math.random() < .6) { p.psn = t + 12000; msg(p, '🐍 독에 물렸어요! 약초나 약초 차로 풀 수 있어요', '#ff8a8a'); } if (p.hp <= 0) die(p); else sendMe(p); }
 function animals(dt, t, ps) {
   const night = isNight();
   for (let i = G.A.length - 1; i >= 0; i--) { const a = G.A[i]; if (a.until && t > a.until && !a.agro) { fx('poof', a.x, a.y); G.A.splice(i, 1); } }
@@ -789,7 +804,7 @@ function animals(dt, t, ps) {
     if (A.flee && !pf && t > (a.seeT || 0)) { a.seeT = t + 250; for (const p of ps) { if (p.inT || p.dead || a.calm > t) continue; const d = dist(p, a), k = p.a === 'r' ? 1.35 : p.a === 'i' ? .45 : p.a === 'w' ? .8 : 1; if (d < A.see * k) { a.flee = t + (A.shy ? 1800 : 2600); a.fx = p.x; a.fy = p.y; break; } } for (const w of G.A) if (!(a.flee > t) && (w.sp === 'wolf' || w.sp === 'bear') && dist(w, a) < 420) { a.flee = t + 2600; a.fx = w.x; a.fy = w.y; break; } }
     if (a.flee > t) { const dx = a.x - a.fx, dy = a.y - a.fy, l = Math.hypot(dx, dy) || 1, z = Math.sin(t / 420 + a.x * .01) * .5, c = Math.cos(z), s = Math.sin(z); const ux = dx / l * c - dy / l * s, uy = dx / l * s + dy / l * c; if (chase(a, a.x + ux * 300, a.y + uy * 300, A.spd * (a.sp === 'deer' ? 1 : .96), dt, t) < .3) a.fx += rnd(-90, 90); continue; }
     // 사나운 동물은 가까이 오면 먼저 덤빔 (늑대는 밤에 더 멀리서)
-    if (A.ag && !a.agro && !(a.calm > t) && t > (a.agT || 0)) { a.agT = t + 300; let bd = A.ag * ((a.sp === 'wolf' && night) ? 1.7 : 1); for (const p of ps) { if (p.inT || p.dead || p.safe > t) continue; const d = dist(p, a) * (p.a === 'r' ? .75 : p.a === 'i' ? 1.25 : 1); if (d < bd && !nearFire(p.x, p.y, 230)) { bd = d; a.agro = p; } } if (a.agro) { a.warn = a.sp === 'snake' ? 0 : t + 900; fx(a.sp === 'bear' ? 'roar' : a.sp === 'snake' ? 'hiss' : 'growl', a.x, a.y); } }
+    if (A.ag && !a.agro && !(a.calm > t) && t > (a.agT || 0)) { a.agT = t + 300; let bd = A.ag * ((a.sp === 'wolf' && night) ? 1.7 : 1); for (const p of ps) { if (p.inT || p.dead || p.safe > t) continue; const d = (hasSet(p, 'hunt') ? 1.54 : 1) * dist(p, a) * (p.a === 'r' ? .75 : p.a === 'i' ? 1.25 : 1); if (d < bd && !nearFire(p.x, p.y, 230)) { bd = d; a.agro = p; } } if (a.agro) { a.warn = a.sp === 'snake' ? 0 : t + 900; fx(a.sp === 'bear' ? 'roar' : a.sp === 'snake' ? 'hiss' : 'growl', a.x, a.y); } }
     const p = a.agro;
     if (p && G.on[p.id] === p && !p.dead && !p.inT && dist(a, p) < (a.sp === 'snake' ? 260 : a.ev ? 2400 : 1100)) {
       const dd = dist(a, p), rg = A.rg || 56; if (a.warn > t) { turn(a, p.x - a.x, p.y - a.y, dt); continue; }
