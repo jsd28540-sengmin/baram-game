@@ -278,6 +278,11 @@ must('forest/index.html', 'g3/hash.js?v=', '숲: 파일 내용 지문');
 must('forest/frender.js', '없는 모양은 일꾼에게 부탁', '숲: 새 모양을 달리는 도중 화면에서 만들지 않음(멈칫거림 방지)');
 must('forest/frender.js', '되풀이 경계에 걸친 칸', '숲: 보이는 쪽 풀만 그리되 가장자리 누락 없음');
 must('forest/frender.js', '고개를 위아래로 꺾으면', '숲: 위아래로 볼 때 옆쪽 나무·풀 누락 없음');
+must('forest/fgame.js', 'SHARP = 2', '숲: 자동 화질이 흐린 크기로 떨어지지 않음(1.5배 유지)');
+must('forest/fgame.js', '흐린 채로 굳지 않게', '숲: 낮아진 화질이 다시 올라옴');
+must('forest/frender.js', '{ d: 1.5, ms: 4,', '숲: 가장 낮은 화질도 선명하게(1.5배 + 가장자리 다듬기)');
+must('forest/fshade.js', '점 무늬(자글거림) 없이', '숲: 그림자 자글거림 방지');
+must('forest/fshade.js', 'vec3 big(vec2 u)', '숲: 확대할 때 또렷하게');
 must('forest/fgame.js', 'forest_aq', '숲: 휴대폰에 맞는 화질을 기억');
 // ── 조난 이야기 고정 규칙 (2026-12-23, 땅파기는 MIN 지시로 없앰) ──
 must('forest/index.html', 'fstory.js?v=', '숲: 조난 이야기(6장) 진행');
