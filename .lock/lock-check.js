@@ -244,6 +244,10 @@ must('forest/fengine.js', '탐험 유튜버: 영상 저장', '숲: 하트·코�
 must('forest/fengine.js', 'function onBuy(p, m)', '숲: 상인에게 코인으로 구입');
 must('forest/fworld.js', '은신처 조각 맞추기', '숲: 은신처 건설');
 must('forest/fengine.js', '20 * 60000', '숲: 하루 20분(마인크래프트와 같은 흐름)');
+must('forest/index.html', 'id="lhero"', '숲: 첫 화면 큰 제목(왼쪽) + 캐릭터 카드(오른쪽)');
+must('forest/index.html', 'pretendardvariable-dynamic-subset', '숲: 글꼴은 필요한 글자만 받는 방식(빠른 불러오기)');
+must('forest/fui.css', "font-family:'Hahmlet';src:url(font/hahmlet-700.woff2)", '숲: 제목·이야기 글꼴(함께 올린 파일)');
+must('forest/fshade.js', '색 보정: 옅은 색만 진하게', '숲: 화면 색 보정(대비·그늘 푸르게·밝은 곳 따뜻하게)');
 must('forest/index.html', 'fvp.js?v=', '숲: 가로모드(세로 고정 폰은 화면을 돌려 표시)');
 must('forest/fgame.js', '한 번 오류가 나도 화면이 멈춘 채로 남지 않게', '숲: 화면 멈춤 복구');
 must('forest/fgame.js', '두 손가락을 바꿔 써도 시점이 멈추지 않게' , '숲: 시점 멈춤 방지');

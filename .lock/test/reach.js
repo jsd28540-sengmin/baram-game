@@ -1,7 +1,7 @@
 // 여러 세계에서 이야기 장소·짐·착륙장까지 실제로 걸어갈 수 있는지 (1칸 A*)
 const vm=require('vm'),fs=require('fs');let bad=0,n=0;const far=[];
 for(let seed=+process.argv[2];seed<=+process.argv[3];seed++){const TO=[];const ctx={console:{log(){},warn(){},error(){}},Date,Math,setTimeout(){},setInterval(){},clearTimeout(){},Float32Array,Map,Set,JSON};ctx.window=ctx;vm.createContext(ctx);
-for(const f of ['fdata','fworld','fstory','fengine'])vm.runInContext(fs.readFileSync('/home/claude/baram-game/forest/'+f+'.js','utf8'),ctx);
+for(const f of ['fdata','fworld','fstory','fengine'])vm.runInContext(fs.readFileSync(__dirname+'/../../forest/'+f+'.js','utf8'),ctx);
 const {FW:W,FENG:E,FSTORY:FS}=ctx,T=W.T;E.start({seed:seed*104729>>>0,w:3,players:{},B:[],dep:{},sid:1,tday:.08},{save(){}});
 const S=E.G.st,[sx,sy]=W.spawnPoint(),P=[];for(const k in FS.SP){const q=E.ST.place(k);if(q)P.push([k,q.x,q.y]);else{console.log(seed,k,'자리 없음');bad++}}
 for(let i=0;i<W.OCH;i++){const[x,y]=W.oldChest(i);P.push(['짐'+i,x*T,y*T])}const pd=E.ST.padAt();if(pd)P.push(['착륙장',...pd]);else{bad++;console.log(seed,'착륙장 없음')}const[bx,by]=W.busAt();P.push(['버스',bx*T,by*T]);

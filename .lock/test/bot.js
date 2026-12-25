@@ -4,7 +4,7 @@ let T0=1.8e12,CLK=T0;const TO=[],IV=[];let rs=seed*7919^0x5bd1e995;const rnd=()=
 class D2 extends Date{constructor(...a){a.length?super(...a):super(CLK)}static now(){return CLK}}
 const M=Object.create(Math);for(const k of Object.getOwnPropertyNames(Math))M[k]=Math[k];M.random=rnd;
 const W0={};const ctx={console,Date:D2,Math:M,setTimeout:(f,d)=>{TO.push([CLK+(d||0),f])},setInterval:(f,d)=>{IV.push([CLK+d,d,f])},clearTimeout(){},Float32Array,Map,Set,JSON};ctx.window=ctx;vm.createContext(ctx);
-for(const f of ['fdata','fworld','fstory','fengine'])vm.runInContext(fs.readFileSync((process.env.FD||'/home/claude/baram-game/forest/')+f+'.js','utf8'),ctx,{filename:f});
+for(const f of ['fdata','fworld','fstory','fengine'])vm.runInContext(fs.readFileSync((process.env.FD||__dirname+'/../../forest/')+f+'.js','utf8'),ctx,{filename:f});
 const {FW:W,FD:D,FENG:E,FSTORY:FS}=ctx,T=W.T;let errs={};ctx.console={log(){},warn(){},error:e=>{const k=String(e&&e.stack||e).split('\n').slice(0,3).join(' | ');errs[k]=(errs[k]||0)+1}};
 E.start({seed:seed*104729>>>0,w:3,players:{},B:[],dep:{},sid:1,tday:.08},{save(){}});const G=E.G;
 const step=ms=>{CLK+=ms;for(let i=TO.length-1;i>=0;i--)if(TO[i][0]<=CLK){const f=TO[i][1];TO.splice(i,1);try{f()}catch(e){ctx.console.error(e)}}for(const v of IV)while(v[0]<=CLK){v[0]+=v[1];try{v[2]()}catch(e){ctx.console.error(e)}}};
