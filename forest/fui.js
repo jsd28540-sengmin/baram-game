@@ -532,6 +532,7 @@ function rMenu() {
     <div style="margin:12px 0 4px;font-weight:800">근처 사람</div>${near.map(p => `<div class="kv"><span>${esc(p.n)}</span><button class="btn sm" data-tr="${p.i}">물건 거래</button></div>`).join('') || '<div style="color:var(--tx2);font-size:12px">근처에 아무도 없어요</div>'}
     <div style="margin:12px 0 4px;font-weight:800">소리</div><div class="tabs">${[['2', '🔊 전체'], ['1', '🔉 효과음만'], ['0', '🔇 끄기']].map(([v, l]) => `<div class="tab ${String(FSND.mode()) === v ? 'on' : ''}" data-snd="${v}">${l}</div>`).join('')}</div>
     <div style="margin:12px 0 4px;font-weight:800">그래픽 <small style="color:var(--tx2)">(느리면 낮게 · 자동은 기기에 맞춰요)</small></div><div class="tabs">${[['auto', '자동'], ['0', '낮음'], ['1', '보통'], ['2', '높음'], ['3', '최고']].map(([v, l]) => `<div class="tab ${H.quality() === v ? 'on' : ''}" data-gq="${v}">${l}</div>`).join('')}</div>
+    <div style="margin:12px 0 4px;font-weight:800">발열 줄이기 <small style="color:var(--tx2)">(켜면 폰이 덜 뜨겁고 배터리가 오래가요)</small></div><div class="tabs">${[[1, '켜기'], [0, '끄기 (더 부드럽게)']].map(([v, l]) => `<div class="tab ${H.cool() === v ? 'on' : ''}" data-cl="${v}">${l}</div>`).join('')}</div>
     <div style="margin:8px 0 4px;font-weight:800">시점</div><div class="tabs">${[[0, '눈으로 보기 (1인칭)'], [1, '뒤에서 넓게 보기']].map(([v, l]) => `<div class="tab ${S.view === v ? 'on' : ''}" data-vw="${v}">${l}</div>`).join('')}</div>
     <div style="margin:8px 0 4px;font-weight:800">둘러보기 빠르기</div><div class="tabs">${[['0.6', '느리게'], ['1', '보통'], ['1.5', '빠르게'], ['2.1', '아주 빠르게']].map(([v, l]) => `<div class="tab ${H.sens() === +v ? 'on' : ''}" data-se="${v}">${l}</div>`).join('')}</div>
     <div style="font-size:11px;color:var(--tx2)">배경음악과 숲·동물·공포 소리는 모두 직접 만든 소리 · 나머지 효과음은 CC0(퍼블릭 도메인) Kenney, Beatscribe</div>
@@ -540,7 +541,7 @@ function rMenu() {
   $('chatb').onclick = sendChat; $('chat').onkeydown = e => { if (e.key === 'Enter') sendChat(); };
   $('pnb').querySelectorAll('[data-tr]').forEach(e => e.onclick = () => { NET.send({ t: 'treq', to: +e.dataset.tr }); close(); });
   $('pnb').querySelectorAll('[data-snd]').forEach(e => e.onclick = () => { FSND.setMode(+e.dataset.snd); render(); });
-  $('pnb').querySelectorAll('[data-vw]').forEach(e => e.onclick = () => { H.viewSet(+e.dataset.vw); render(); }); $('pnb').querySelectorAll('[data-gq]').forEach(e => e.onclick = () => { H.quality(e.dataset.gq); render(); }); $('pnb').querySelectorAll('[data-se]').forEach(e => e.onclick = () => { H.sens(+e.dataset.se); render(); });
+  $('pnb').querySelectorAll('[data-vw]').forEach(e => e.onclick = () => { H.viewSet(+e.dataset.vw); render(); }); $('pnb').querySelectorAll('[data-cl]').forEach(e => e.onclick = () => { H.cool(+e.dataset.cl); render(); }); $('pnb').querySelectorAll('[data-gq]').forEach(e => e.onclick = () => { H.quality(e.dataset.gq); render(); }); $('pnb').querySelectorAll('[data-se]').forEach(e => e.onclick = () => { H.sens(+e.dataset.se); render(); });
   $('help').onclick = () => open('help');
   $('tobaram').onclick = () => { try { FENG.saveAll && FENG.G && FENG.saveAll(); } catch (e) { } location.href = '../index.html#pick'; };
   $('out').onclick = () => { try { FENG.G && FENG.saveAll(); } catch (e) { } location.reload(); };
