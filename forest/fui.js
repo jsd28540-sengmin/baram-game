@@ -184,7 +184,7 @@ H.action = () => {
     case 'hook': NET.send({ t: 'hook' }); S.act = null; break;
     case 'none': H.toast('나무·바위·풀·짐 더미 가까이 가 보세요', '#ffe08a'); break;
     case 'hookwait': NET.send({ t: 'hook' }); S.act = null; break;
-    case 'enter': NET.send({ t: 'enter', sid: tg.b.i }); break;
+    case 'enter': if (H.doorOk()) NET.send({ t: 'enter', sid: tg.b.i }); break;
     case 'craft': open('craft'); break;
     case 'door': case 'fix': case 'drink': NET.send({ t: tg.k, sid: tg.b.i }); if (tg.k === 'door') H.snd && H.snd('door'); break;
     case 'kiln': craftTab = '재료'; open('craft'); break;
@@ -196,7 +196,7 @@ H.action = () => {
     case 'harvest': NET.send({ t: 'harvest', sid: tg.b.i }); break;
     case 'wait': H.toast(`조금만 기다려요 (${Math.round(tg.b.gd * 100)}%)`); break;
     case 'feed': feedAt = tg.a.i; open('feed'); break;
-    case 'exit': NET.send({ t: 'exit' }); S._tentSid = null; break;
+    case 'exit': if (H.doorOk()) NET.send({ t: 'exit' }); break;
     case 'furn': furnSel = tg.i; if (D.I[tg.f[0]].store || tg.f[0] === 'dresser') open('stash'); else if (tg.f[0] === 'stove') open('craft'); else NET.send({ t: 'tact', i: tg.i }); break;
   }
 };

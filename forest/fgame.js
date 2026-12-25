@@ -31,16 +31,19 @@ addEventListener('resize', () => { resize(); setTimeout(resize, 350); }); resize
 function upd(map, list) { const seen = new Set(), t = now(); for (const o of list || []) { seen.add(o.i); let e = map.get(o.i); if (!e) { e = Object.assign({ rx: o.x, ry: o.y, rr: o.r || 0, born: t }, o); map.set(o.i, e); } if (o.a === 1 && !(e.a === 1)) e.atkT = t; if (o.a === 'a' && e.a !== 'a') e.atkT = t; if (o.pet && e.pet && o.pet.a && !e.pet.a) e.petAt = t; Object.assign(e, o); } for (const [k] of map) if (!seen.has(k)) map.delete(k); }
 const angL = (a, b, k) => { let d = b - a; d = Math.atan2(sin(d), cos(d)); return a + d * k; };
 function lerpAll(dt) { const k = Math.min(1, dt * 9); for (const m of [S.P, S.A, S.Z]) for (const e of m.values()) { const px = e.rx, py = e.ry; if (hyp(e.x - e.rx, e.y - e.ry) > 700) { e.rx = e.x; e.ry = e.y; } e.rx += (e.x - e.rx) * k; e.ry += (e.y - e.ry) * k; e.rr = angL(e.rr, e.r || 0, k); e.rj = (e.rj || 0) + ((e.j || 0) - (e.rj || 0)) * k; const v = hyp(e.rx - px, e.ry - py) / Math.max(dt, .001) * PX; e._v = (e._v || 0) + (Math.min(12, v) - (e._v || 0)) * Math.min(1, dt * 6); const p = e.pet; if (p) { if (e._px == null || hyp(p.x - e._px, p.y - e._py) > 700) { e._px = p.x; e._py = p.y; e._pr = p.r; } const ax = e._px, ay = e._py; e._px += (p.x - e._px) * k; e._py += (p.y - e._py) * k; e._pr = angL(e._pr || 0, p.r || 0, k); const pv = hyp(e._px - ax, e._py - ay) / Math.max(dt, .001) * PX; e._ps = (e._ps || 0) + (Math.min(12, pv) - (e._ps || 0)) * Math.min(1, dt * 6); } } }
+// 텐트 문을 지날 때 (안↔밖): 하던 일·놓기·창을 닫고, 안팎 자리가 섞이지 않게 비움. 잠깐 문 버튼을 쉬어 연달아 눌려 도로 들어가는 일을 막음
+function doorway() { clearEnt(); S.fade = S.doorT = now(); S.act = null; S.target = null; S.camD = null; S.lookTo = null; S.spd = 0; S.swim = 0; for (const k of [...S.P.keys()]) if (k !== S.id) S.P.delete(k); { const e = S.P.get(S.id); if (e) e._px = null; } if (S.place && H.endPlace) H.endPlace(); if (H.panelOpen && H.panelOpen()) H.close(); }
+H.doorOk = () => now() - (S.doorT || -1e9) > 700;
 const DOING = ['chop', 'pick', 'sr', 'gather', 'open', 'pray', 'ring', 'mine', 'recall'];
 function onMsg(m) {
   switch (m.t) {
     case 'welcome': S.srvV = m.v || ''; S.id = m.id; S.n = m.n; S.g = m.g; if (W.seed !== m.seed >>> 0) W.setSeed(m.seed); if (FR.ready && FR.seed !== W.seed) FR.setSeed(W.seed); clearEnt(); S.t0 = Date.now() + m.t0; S.DAY = m.DAY; S.NIGHT0 = m.NIGHT0; S.ready = true; S.dead = 0; H.onReady && H.onReady(); break;
-    case 'pos': S.x = m.x; S.y = m.y; S.z = W.gz(m.x, m.y); S.vz = 0; S.air = 0; S.fade = now(); FR.dirty && FR.dirty(); break;
+    case 'pos': S.x = m.x; S.y = m.y; if (m.r != null) { S.yaw = m.r; S.pitch = -.05; } S.z = W.gz(m.x, m.y); S.vz = 0; S.air = 0; S.fade = now(); FR.dirty && FR.dirty(); break;
     case 'ex': if (m.all != null) { S.ex = W.exUnpack(m.all); S.exN = (S.exN || 0) + 1; } if (m.lm) { if (m.all != null) S.lm = new Set(); m.lm.forEach(k => S.lm.add(k)); } for (const k of m.l || []) S.ex.add(k); break;
     case 'vids': S.V = m; H.onVids && H.onVids(m); break;
     case 'vlive': if (S.V) { for (const [c, h, w] of m.L) { const v = S.V.L.find(v => v.c === c); if (v) { v.h = h; v.vw = w; } } H.onVids && H.onVids(S.V); } break;
     case 'vdone': H.onVdone && H.onVdone(m); break;
-    case 'me': { S.inv = m.inv; S.eq = m.eq; S.hp = m.hp; S.hpM = m.hpM; S.en = m.en; S.sl = m.sl; S.def = m.def; S.atk = m.atk; S.pet = m.pet; S.tp = m.tp == null ? 100 : m.tp; S.psn = m.psn; S.qst = m.qst; S.rcT = now() + (m.rc || 0) * 1000; S.home = m.home; S.sleepMe = !!m.sleep; S.enc = m.enc || {}; S.bf = m.bf || {}; S.bfT = now(); if (!m.inT && S.inT) { S.inT = null; S.tent = null; S._tentSid = null; clearEnt(); S.fade = now(); } H.onMe && H.onMe(); break; }
+    case 'me': { S.inv = m.inv; S.eq = m.eq; S.hp = m.hp; S.hpM = m.hpM; S.en = m.en; S.sl = m.sl; S.def = m.def; S.atk = m.atk; S.pet = m.pet; S.tp = m.tp == null ? 100 : m.tp; S.psn = m.psn; S.qst = m.qst; S.rcT = now() + (m.rc || 0) * 1000; S.home = m.home; S.sleepMe = !!m.sleep; S.enc = m.enc || {}; S.bf = m.bf || {}; S.bfT = now(); if (!m.inT && S.inT) { S.inT = null; S.tent = null; S._tentSid = null; doorway(); } H.onMe && H.onMe(); break; }
     case 's': {
       upd(S.P, m.P); S.tm = m.tm; S.night = m.night; S.bm = m.bm; S.day = m.day; S.slp = m.slp; if (m.wx) S.wx = m.wx; if (m.EV) S.EV = m.EV; if (m.SE) { S.SE = m.SE; for (const e of S.SE) if (e.t0 != null) e.at = now() - e.t0; } const me = m.P.find(p => p.i === S.id); if (me) { S.dead = me.dead; S.myAct = me.act; }
       if (m.A) upd(S.A, m.A); if (m.Z) upd(S.Z, m.Z); let dy = 0;
@@ -64,7 +67,7 @@ function onMsg(m) {
     case 'bite': if (S.act && S.act.k === 'fish') { S.act.bite = now(); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { } } break;
     case 'fishend': if (S.act && S.act.k === 'fish') S.act = null; break;
     case 'box': S.box = m; H.onBox && H.onBox(); break;
-    case 'tent': S.inT = m.sid; S.tent = m; if (S._tentSid !== m.sid) { S._tentSid = m.sid; S.ix = m.x; S.iy = m.y; S.yaw = 0; S.pitch = -.05; clearEnt(); S.fade = now(); } S.act = null; H.onTent && H.onTent(); break;
+    case 'tent': S.inT = m.sid; S.tent = m; if (S._tentSid !== m.sid) { S._tentSid = m.sid; S.ix = m.x; S.iy = m.y; S.yaw = 0; S.pitch = -.05; doorway(); } S.act = null; H.onTent && H.onTent(); break;
     case 'trade': H.onTrade && H.onTrade(m); break; case 'treq': H.onTreq && H.onTreq(m); break; case 'tamed': H.onTamed && H.onTamed(m); break;
     case 'morning': H.morning && H.morning(m.day); break; case 'ench': H.onEnch && H.onEnch(m); break; case 'loginfail': H.loginFail && H.loginFail(m.m); break;
     case 'kick': H.toast && H.toast(m.m, '#ff8a7a'); S.ready = false; setTimeout(() => location.reload(), 2500); break;
@@ -137,7 +140,7 @@ function roomBlocked(x, y) { const tn = S.tent; if (!tn) return true; const w = 
 function moveRoom(dt, wx, wy, l) {
   S.swim = 0; S.z = 0; S.air = 0; S.st = Math.min(1, S.st + dt / 4);
   if (l > .02) { const st = 2.7 * CELL * dt, stuck = roomBlocked(S.ix, S.iy), nx = S.ix + wx * st, ny = S.iy + wy * st; if (stuck) { S.ix = cl(nx, 28, S.tent.rw * CELL - 28); S.iy = cl(ny, 28, S.tent.rh * CELL - 22); } else if (!roomBlocked(nx, ny)) { S.ix = nx; S.iy = ny; } else if (!roomBlocked(nx, S.iy)) S.ix = nx; else if (!roomBlocked(S.ix, ny)) S.iy = ny; S.a = 'w'; S.step = (S.step || 0) + dt * 1.9 * l;
-    if (S.iy > S.tent.rh * CELL - 34 && Math.abs(S.ix - S.tent.rw * CELL / 2) < 62 && wy > .55 && !S._ex) { S._ex = 1; setTimeout(() => S._ex = 0, 1200); NET.send({ t: 'exit' }); S._tentSid = null; } } else S.a = 'i';
+    if (S.iy > S.tent.rh * CELL - 34 && Math.abs(S.ix - S.tent.rw * CELL / 2) < 62 && wy > .55 && !S._ex && H.doorOk()) { S._ex = 1; setTimeout(() => S._ex = 0, 1200); NET.send({ t: 'exit' }); } } else S.a = 'i';
   S.spd = l * 2.7; const t = now(); if (t - sendT > 120) { sendT = t; NET.send({ t: 'ipos', x: Math.round(S.ix), y: Math.round(S.iy), r: Math.round(S.yaw * 100) / 100, a: S.a }); }
 }
 // (먹이 주기는 동물을 직접 눌러서 — 초록 버튼에는 안 나옴)

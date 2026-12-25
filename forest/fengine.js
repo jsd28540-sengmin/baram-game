@@ -41,7 +41,7 @@ function saveAll() {
   for (const id in G.on) { const p = G.on[id]; G.players[p.n] = pack(p); }
   saver.save({ w: 3, seed: G.seed, tday: tday() + Math.floor((now() - G.t0) / DAY), players: G.players, B: G.B, dep: G.dep, sid: G.sid, st: G.st });
 }
-function pack(p) { return { key: p.key || '', g: p.g, x: Math.round(p.x), y: Math.round(p.y), inv: p.inv, eq: p.eq, hp: Math.round(p.hp), en: Math.round(p.en), pet: p.pet ? { sp: p.pet.sp, n: p.pet.n, xp: p.pet.xp } : null, ex: W.exPack(p.ex), lm: [...p.lm], och: [...p.och], qst: p.qst || null, tp: Math.round(p.tp), home: p.home || null, enc: p.enc || {}, jn: p.jn, cg: p.cg || {}, sl: p.sl || [], sch: p.sch || 0, v: { coin: p.v.coin, sub: p.v.sub, tot: p.v.tot, n: p.v.n, seen: p.v.seen, L: p.v.L.slice(0, 12) } }; }
+function pack(p) { return { key: p.key || '', g: p.g, x: Math.round(p.x), y: Math.round(p.y), inv: p.inv, eq: p.eq, hp: Math.round(p.hp), en: Math.round(p.en), pet: p.pet ? { sp: p.pet.sp, n: p.pet.n, xp: p.pet.xp } : null, ex: W.exPack(p.ex), lm: [...p.lm], och: [...p.och], qst: p.qst || null, tp: Math.round(p.tp), home: p.home || null, inT: p.inT || null, ix: p.inT ? Math.round(p.ix) : 0, iy: p.inT ? Math.round(p.iy) : 0, enc: p.enc || {}, jn: p.jn, cg: p.cg || {}, sl: p.sl || [], sch: p.sch || 0, v: { coin: p.v.coin, sub: p.v.sub, tot: p.v.tot, n: p.v.n, seen: p.v.seen, L: p.v.L.slice(0, 12) } }; }
 // ── 탐험 일지: 센 것(c) · 이룬 목표(d) · 도감(a 동물, f 물고기) ──
 const jnOf = j => ({ c: Object.assign({}, j && j.c), d: (j && j.d || []).slice(), a: (j && j.a || []).slice(), f: (j && j.f || []).slice() });
 const jot = (p, k, n) => { if (p && p.jn) p.jn.c[k] = (p.jn.c[k] || 0) + (n || 1); if (p) ST.count(k, n); };
@@ -99,7 +99,7 @@ function login(c, m) {
   if (s && s.pet) p.pet = mkPet(p, s.pet.sp, s.pet.n, s.pet.xp);
   G.on[p.id] = p; G.players[n] = pack(p);
   to(p, { t: 'welcome', v: window.FV || '', isNew: !s, id: p.id, seed: G.seed, n, g: p.g, t0: G.t0 - now(), DAY, NIGHT0 });
-  to(p, { t: 'ex', all: W.exPack(p.ex), lm: [...p.lm] }); sendMe(p); sendV(p); to(p, { t: 'pos', x: p.x, y: p.y });
+  to(p, { t: 'ex', all: W.exPack(p.ex), lm: [...p.lm] }); { /* 텐트 안에서 끊겼으면 그 텐트 안으로 */ const b = s && s.inT && G.B.find(b => b.sid === s.inT && D.I[b.t].tent); if (b) { const [rw, rh] = ROOM[D.I[b.t].tent]; p.inT = b.sid; p.tnT = now(); p.ix = Math.max(28, Math.min(rw * 72 - 28, s.ix || rw * 36)); p.iy = Math.max(28, Math.min(rh * 72 - 40, s.iy || rh * 72 - 40)); } } to(p, { t: 'pos', x: p.x, y: p.y }); sendMe(p); sendV(p); if (p.inT) sendTent(p, tentOf(p));
   if (s && s.mig) { delete s.mig; setTimeout(() => msg(p, '🌲 숲이 아주 넓은 새 숲으로 바뀌었어요! 지었던 시설과 가구는 가방(또는 근처 보관함)에 돌려드렸어요', '#ffe08a'), 1500); }
   all({ t: 'msg', m: `${n}님이 숲에 들어왔어요`, c: '#cfe' });
   return p;
@@ -143,8 +143,8 @@ function handle(p, m) {
     case 'buy': return onBuy(p, m);
     case 'door': case 'fix': case 'drink': return onHouse(p, m);
     case 'enter': return onEnter(p, m);
-    case 'exit': if (p.inT) { const b = G.B.find(b => b.sid === p.inT); p.inT = null; if (b) outOf(p, b); to(p, { t: 'pos', x: p.x, y: p.y }); sendMe(p); } return;
-    case 'ipos': if (p.inT && !p.sleep) { p.ix = +m.x || 0; p.iy = +m.y || 0; p.r = num(m.r, p.r); p.a = m.a === 'w' ? 'w' : 'i'; } return;
+    case 'exit': return p.inT ? leaveTent(p) : sendMe(p); // 이미 밖인데 폰만 안에 있다고 알면 바로잡아 줌
+    case 'ipos': if (!p.inT) { if (now() - (p.tnT || 0) > 1500) { p.tnT = now(); to(p, { t: 'pos', x: p.x, y: p.y }); sendMe(p); } return; } if (p.inT && !p.sleep) { p.ix = +m.x || 0; p.iy = +m.y || 0; p.r = num(m.r, p.r); p.a = m.a === 'w' ? 'w' : 'i'; } return;
     case 'fall': return onFall(p, m);
     case 'stop': if (p.act && p.act.k !== 'fishwait') { p.act = null; p.a = 'i'; } return;
     case 'recall': case 'gof': return onRecall(p, m);
@@ -173,7 +173,7 @@ function handle(p, m) {
   }
 }
 function onMove(p, m) {
-  if (p.inT) return; if (p.sleep) { if (Math.hypot(+m.x - p.x, +m.y - p.y) > 26) { p.sleep = null; sendMe(p); } else return; } p.r = num(m.r, p.r);
+  if (p.inT) { if (now() - (p.tnT || 0) > 1500) { const b = tentOf(p); p.tnT = now(); b ? sendTent(p, b) : leaveTent(p); } return; } /* 들어가라는 소식을 폰이 못 받았으면 다시 보냄 */ if (p.sleep) { if (Math.hypot(+m.x - p.x, +m.y - p.y) > 26) { p.sleep = null; sendMe(p); } else return; } p.r = num(m.r, p.r);
   const x = +m.x, y = +m.y; if (!isFinite(x) || !isFinite(y)) return;
   const dt = Math.max(0.05, (now() - p.lastMv) / 1000); p.lastMv = now();
   const d = Math.hypot(x - p.x, y - p.y);
@@ -185,7 +185,15 @@ function onMove(p, m) {
 }
 // 둘레 구역(약 64m)을 지도에 — 새로 본 곳만 보냄
 function markEx(p, quiet) { const cx = Math.floor(p.x / T / W.CW), cy = Math.floor(p.y / T / W.CH), k0 = cx * 1000 + cy; if (p._ex === k0) return; p._ex = k0; const l = []; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { if (i * i + j * j > 5) continue; const a = cx + i, b = cy + j; if (a < 0 || b < 0 || a >= W.WN || b >= W.WN) continue; const k = a * 1000 + b; if (!p.ex.has(k)) { p.ex.add(k); l.push(k); } } if (l.length && !quiet) to(p, { t: 'ex', l }); }
-const outOf = (p, b) => { const f = front(b), d = W.BUILD[b.t].r + 34; p.x = b.x + f[0] * d; p.y = b.y + f[1] * d; if (W.hit(p.x, p.y)) [p.x, p.y] = W.unstick(p.x, p.y); p.lastMv = now(); };
+// 텐트에서 나온 자리: 문 앞부터 좌우로 돌아가며 찾음. 막힌 곳·물·비탈·벽 너머로는 나오지 않고, 텐트를 등지고 바깥을 봄
+const outOf = (p, b) => {
+  const B = W.BUILD[b.t], a0 = b.r || 0, h0 = W.gz(b.x, b.y); let q = null;
+  const good = (a, d) => { const sx = Math.sin(a), cy = Math.cos(a), x = b.x + sx * d, y = b.y + cy * d; if (W.hit(x, y) || (W.floorAt(x, y) === undefined && W.slope(x / T, y / T) > 1.1) || Math.abs(W.gz(x, y) - h0) > 2.2) return null; for (let e = B.c + 13; e < d; e += 8) if (W.hitC(b.x + sx * e, b.y + cy * e, 9)) return null; return [x, y]; };
+  for (let k = 0; k <= 16 && !q; k++) for (const d of [B.r + 34, B.r + 14, B.r + 58]) if (q = good(a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .3927, d)) break;
+  if (!q) { const f = front(b), d = B.r + 34; q = W.unstick(b.x + f[0] * d, b.y + f[1] * d); }
+  [p.x, p.y] = q; p.r = Math.atan2(b.x - p.x, b.y - p.y); p.lastMv = now(); };
+// 밖으로 내보내기 (자고 있었으면 깨우고, 거래는 닫음)
+function leaveTent(p) { const b = tentOf(p); p.inT = null; p.sleep = null; p.act = null; p.a = 'i'; p.tnT = now(); cancelTrade(p); if (b) outOf(p, b); if (p.pet) { p.pet.x = p.x - 40; p.pet.y = p.y + 20; } to(p, { t: 'pos', x: p.x, y: p.y, r: b ? r2(p.r) : undefined }); sendMe(p); }
 // 높은 곳에서 떨어짐
 function onFall(p, m) { const h = num(m.h, 0); if (h < 4 || p.inT || now() - (p.fallT || 0) < 600) return; p.fallT = now(); const dmg = Math.round(Math.min(90, (h - 3.4) * 9)); p.hp -= dmg; fx('dmg', p.x, p.y, { v: dmg, me: 1, z: 160 }); msg(p, h > 8 ? '💥 높은 곳에서 떨어져 크게 다쳤어요!' : '💥 떨어져서 다쳤어요', '#ffb4b4'); if (p.hp <= 0) die(p); else sendMe(p); }
 // 집으로 돌아가기 · 친구에게 가기 (숲이 아주 넓어서)
@@ -198,7 +206,7 @@ function onRecall(p, m) {
 function finishRecall(p) {
   const a = p.act; p.act = null; p.a = 'i'; let x, y; const q = a.to && G.on[a.to]; if (a.to && !q) return;
   if (q) { const b = q.inT && G.B.find(b => b.sid === q.inT); if (b) { const f = front(b); x = b.x + f[0] * 200; y = b.y + f[1] * 200; } else { x = q.x + 50; y = q.y + 30; } }
-  else { const b = p.home && G.B.find(b => b.sid === p.home); if (b) { const f = front(b), d = W.BUILD[b.t].r + 40; x = b.x + f[0] * d; y = b.y + f[1] * d; } else [x, y] = W.spawnPoint(); }
+  else { const b = p.home && G.B.find(b => b.sid === p.home); if (b) { outOf(p, b); x = p.x; y = p.y; } else [x, y] = W.spawnPoint(); }
   fx('spark', p.x, p.y); [p.x, p.y] = W.unstick(x, y); p.rcT = now() + 180000; tele(p); fx('spark', p.x, p.y); sendMe(p);
 }
 const tele = p => { p.lastMv = now(); p.j = 0; if (p.pet) { p.pet.x = p.x - 40; p.pet.y = p.y + 20; } markEx(p); to(p, { t: 'pos', x: p.x, y: p.y }); };
@@ -352,9 +360,9 @@ function onUnbuild(p, m) {
 // ── 텐트 안 ──
 const ROOM = D.ROOM;
 function onEnter(p, m) {
-  const b = G.B.find(b => b.sid === m.sid); if (!b || !D.I[b.t].tent) return;
+  const b = G.B.find(b => b.sid === m.sid); if (!b || !D.I[b.t].tent) return; if (p.inT) return p.inT === b.sid ? sendTent(p, b) : 0; // 두 번 눌러도 방 안 자리가 튀지 않게
   if (Math.hypot(b.x - p.x, b.y - p.y) > W.BUILD[b.t].r + 130) return msg(p, '텐트 입구(앞쪽)로 조금 더 가까이 가세요', '#ffb4b4');
-  if (p.act) p.act = null; p.inT = b.sid; p.sw = 0; p._s = {}; const [rw, rh] = ROOM[D.I[b.t].tent]; p.ix = rw / 2 * 72; p.iy = rh * 72 - 40; p.r = 0;
+  p.act = null; p.sleep = null; cancelTrade(p); p.tnT = now(); p.inT = b.sid; p.sw = 0; p._s = {}; const [rw, rh] = ROOM[D.I[b.t].tent]; p.ix = rw / 2 * 72; p.iy = rh * 72 - 40; p.r = 0;
   sendTent(p, b); sendMe(p);
 }
 function sendTent(p, b) { const [rw, rh] = ROOM[D.I[b.t].tent]; to(p, { t: 'tent', sid: b.sid, tt: b.t, own: b.own, rw, rh, furn: b.furn, stash: b.stash, x: p.ix, y: p.iy }); }
@@ -395,6 +403,7 @@ function onTact(p, m) {
 }
 function sleepCheck() {
   const ps = Object.values(G.on).filter(p => !p.dead); if (!ps.length) return;
+  for (const p of ps) if (p.inT && !tentOf(p)) leaveTent(p);
   for (const p of ps) if (p.sleep && ((!p.inT && !p.sleep.out) || p.dead)) p.sleep = null;
   if (tday() < 0.6 || !ps.every(p => p.sleep)) return;
   const di = Math.floor((now() - G.t0) / DAY); G.t0 = now() - (di + 1) * DAY - DAY * 0.01;

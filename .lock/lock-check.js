@@ -283,6 +283,11 @@ must('forest/fgame.js', '흐린 채로 굳지 않게', '숲: 낮아진 화질이
 must('forest/frender.js', '{ d: 1.5, ms: 4,', '숲: 가장 낮은 화질도 선명하게(1.5배 + 가장자리 다듬기)');
 must('forest/fshade.js', '점 무늬(자글거림) 없이', '숲: 그림자 자글거림 방지');
 must('forest/fshade.js', 'vec3 big(vec2 u)', '숲: 확대할 때 또렷하게');
+must('forest/fengine.js', '벽 너머로는 나오지 않고', '숲: 텐트에서 나오는 자리');
+must('forest/fengine.js', 'function leaveTent(p)', '숲: 텐트 나가기(잠 깨우기·거래 닫기)');
+must('forest/fengine.js', '텐트 안에서 끊겼으면 그 텐트 안으로', '숲: 다시 접속하면 텐트 안');
+must('forest/fgame.js', 'function doorway()', '숲: 텐트 문 지날 때 정리(놓기 중 나가면 멈춤 방지)');
+must('forest/fui.js', "if (H.doorOk()) NET.send({ t: 'exit' })", '숲: 문 버튼 연달아 눌림 방지');
 must('forest/fgame.js', 'forest_aq', '숲: 휴대폰에 맞는 화질을 기억');
 // ── 조난 이야기 고정 규칙 (2026-12-23, 땅파기는 MIN 지시로 없앰) ──
 must('forest/index.html', 'fstory.js?v=', '숲: 조난 이야기(6장) 진행');
