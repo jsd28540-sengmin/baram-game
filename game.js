@@ -119,7 +119,7 @@ function makeSaver(db) {
   return { save(S) {
     if (!db) {
       const pack = JSON.stringify({ t: Date.now(), saves: S, srv: NET.serverOnly ? 1 : 0, solo: NET.serverOnly ? 0 : 1 });
-      try { localStorage.setItem(NET.code ? 'baram_saves_' + NET.code : 'baram_saves', pack); } catch (e) { }
+      try { localStorage.setItem(NET.code ? 'baram_saves_' + NET.code : 'baram_saves', pack); } catch (e) { } if (NET.serverOnly && NET.code && window.ROOMS) ROOMS.note('baram', NET.code, 0, Object.keys(S));
       // 인터넷 백업 (중계 서버에 보관) — 방장 폰 데이터가 지워져도 복구 가능
       if (NET.mq && NET.code) { const j = JSON.stringify(S); const now = Date.now(); if (j !== NET._lastBk && (!NET._bkT || now - NET._bkT > 20000)) { NET._lastBk = j; NET._bkT = now; try { NET.mq.publish(TP + NET.code + '/save', pack, { retain: true, qos: 1 }); } catch (e) { } } }
       return;

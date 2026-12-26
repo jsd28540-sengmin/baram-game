@@ -101,16 +101,8 @@ if (last && last.n && last.role !== 'server') {
   const isPad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (/Android/.test(ua) && !/Mobile/.test(ua));
   let play = false; try { play = localStorage.getItem('pad_play') === '1'; } catch (e) { }
   if (!isPad || play || /^#server/i.test(location.hash || '')) return;
-  let fc = null; try { fc = localStorage.getItem('forest_srv'); } catch (e) { }
-  const nc = String(1000 + Math.floor(Math.random() * 9000));
-  $('lbox').innerHTML = `<div class="title">예정의 숲</div><div class="sub">이 아이패드는 게임 서버예요 · 캐릭터는 각자 휴대폰에서 만들어요</div>
-    ${fc ? `<button class="btn pri" id="psC" style="width:100%;height:52px;font-size:16px;margin-top:8px">▶ 이어하기 · 서버 방 ${fc}</button>` : ''}
-    <button class="btn" id="psN" style="width:100%;height:48px;font-size:15px;margin-top:8px">🆕 새 방 만들기 (서버)</button>
-    <a class="back" id="psB">← 게임 선택</a><a class="back" id="psP" style="font-size:11px;opacity:.7">이 아이패드로 직접 플레이하기</a>`;
-  const go = c => { location.hash = '#server' + c; location.reload(); };
-  if ($('psC')) $('psC').onclick = () => go(fc);
-  $('psN').onclick = () => go(nc);
-  $('psB').onclick = () => { location.href = '../index.html#pick'; };
+  $('lbox').innerHTML = `<div class="sub">이 아이패드는 게임 서버예요 · 캐릭터는 각자 휴대폰에서 만들어요</div><div id="psR"></div><a class="back" id="psP" style="font-size:11px;opacity:.7">이 아이패드로 직접 플레이하기</a>`;
+  ROOMS.panel($('psR'), 'forest', c => { location.hash = '#server' + c; location.reload(); }, () => { location.href = '../index.html#pick'; }); // 지난 방 목록에서 고르기 · 번호로 찾기 · 새 방
   $('psP').onclick = () => { try { localStorage.setItem('pad_play', '1'); } catch (e) { } location.reload(); };
 })();
 // 아이패드 서버: forest/index.html#server1234

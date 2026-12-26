@@ -1372,10 +1372,7 @@ function promoCardH(o) {
   var isPad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (/Android/.test(ua) && !/Mobile/.test(ua));
   var playHere = false; try { playHere = localStorage.getItem('pad_play') === '1'; } catch (e) { }
   var srvMode = isPad && !playHere;
-  var newCode = function () { return String(1000 + Math.floor(Math.random() * 9000)); };
   var bmem = null; try { bmem = JSON.parse(localStorage.getItem('baram_last') || 'null'); } catch (e) { }
-  var fcode = null; try { fcode = localStorage.getItem('forest_srv'); } catch (e) { }
-  var bcode = bmem && bmem.role === 'server' ? bmem.code : null;
   var sub = g.querySelector('.gps'), srvBtn = document.getElementById('gpServer');
   if (srvBtn) srvBtn.style.display = 'none';
   var foot = document.createElement('div'); foot.style.cssText = 'text-align:center;margin-top:14px;font-size:12px;color:#9aa3b2';
@@ -1400,22 +1397,15 @@ function promoCardH(o) {
   }
   // 서버 열기 창: 새 방 / 이어하기
   function srvPick(game) {
-    var cont = game === 'forest' ? fcode : bcode, name = game === 'forest' ? '예정의 숲' : '바람의 대륙';
     var box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:130;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';
-    box.innerHTML = '<div class="lcard" style="width:min(92vw,420px);padding:18px;display:flex;flex-direction:column;gap:10px;background:#20252d;border:2px solid #444c58;border-radius:12px"><div style="font-size:20px;font-weight:900;color:#fff;text-align:center">' + name + ' 서버</div>' +
-      (cont ? '<button class="btn pri" id="spCont" style="height:52px;font-size:16px">▶ 이어하기 · 방 ' + cont + '</button>' : '') +
-      '<button class="btn" id="spNew" style="height:48px;font-size:15px">🆕 새 방 만들기</button>' +
-      '<div style="font-size:12px;color:#9aa3b2;text-align:center">서버가 켜지면 방 코드가 크게 나와요. 친구들은 휴대폰에서 [' + name + '] → 방 코드로 참가해요.</div>' +
-      '<button class="btn" id="spBack" style="height:36px">취소</button></div>';
+    box.innerHTML = '<div class="lcard" style="width:min(92vw,440px);max-height:94vh;overflow-y:auto;box-sizing:border-box;padding:18px;background:#20252d;border:2px solid #444c58;border-radius:12px;color:#fff"></div>';
     document.body.appendChild(box);
     var go = function (code) {
       if (game === 'forest') { location.href = 'forest/index.html#server' + code; return; }
       box.remove(); g.style.display = 'none'; var start = function () { NET.serverOnly = true; NET.hostRoom(null, code); };
       if (window.NET && NET.hostRoom) start(); else setTimeout(start, 800);
     };
-    var c = document.getElementById('spCont'); if (c) c.onclick = function () { go(cont); };
-    document.getElementById('spNew').onclick = function () { go(newCode()); };
-    document.getElementById('spBack').onclick = function () { box.remove(); };
+    ROOMS.panel(box.firstChild, game, go, function () { box.remove(); }); // 지난 방 목록에서 고르기 · 번호로 찾기 · 새 방
   }
   document.getElementById('gpBaram').onclick = function () { if (srvMode) return srvPick('baram'); g.style.display = 'none'; };
   document.getElementById('gpForest').onclick = function () { if (srvMode) return srvPick('forest'); location.href = 'forest/index.html'; };

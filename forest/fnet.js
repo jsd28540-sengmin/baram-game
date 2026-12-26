@@ -32,7 +32,7 @@ function makeSaver(code) {
   return { save(S) {
     const j = JSON.stringify(S); if (j === last) return; last = j;
     const pack = JSON.stringify({ t: Date.now(), s: S, srv: NET.serverOnly ? 1 : 0 });
-    try { localStorage.setItem(saveKey(code), pack); } catch (e) { }
+    try { localStorage.setItem(saveKey(code), pack); } catch (e) { } if (NET.serverOnly && code && window.ROOMS) ROOMS.note('forest', code, S.day, Object.keys(S.players || {}));
     if (NET.mq && code && Date.now() - bkT > 20000) { bkT = Date.now(); try { NET.mq.publish(TP + code + '/save', pack, { retain: true, qos: 1 }); } catch (e) { } }
   } };
 }
@@ -63,7 +63,7 @@ async function host(code, onMsg, status) {
   const local = loadLocal(code);
   const pickB = backup && backup.s && (!local || (backup.t || 0) > (local.t || 0));
   NET.mqs = cs; NET.mq = cs[0]; NET.code = code; NET.mode = 'host';
-  if (NET.serverOnly) try { localStorage.setItem('forest_srv', code); } catch (e) { }
+  if (NET.serverOnly && window.top === window) /* 바람의 대륙 서버 안의 작은 창이면 '마지막 방'을 바꾸지 않음 */ try { localStorage.setItem('forest_srv', code); } catch (e) { }
   FENG.start(pickB ? backup.s : local && local.s, makeSaver(code));
   const st0 = Date.now();
   const pub = () => { if (NET.dup) return; cs.forEach(c => { try { c.publish(TP + code + '/host', JSON.stringify({ n: NET.hostName || '서버', t: Date.now(), st: st0, sid, srv: NET.serverOnly ? 1 : 0 }), { retain: true }); } catch (e) { } }); };

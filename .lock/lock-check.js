@@ -296,6 +296,10 @@ must('forest/fcam.js', '올릴 영상이 없어요', '숲: 내 채널에 올릴 
 must('forest/fcam.js', 'const pend = new Map()', '숲: 찍은 영상 저장 다시 보내기');
 must('forest/index.html', 'id="bTrd"', '숲: 친구가 가까우면 거래 단추');
 must('forest/fui.js', 'function rWho()', '숲: 거래할 사람 고르기(메뉴 맨 위)');
+must('ui.js', 'ROOMS.panel(', '서버 패드: 지난 방 목록에서 고르기(게임 선택 화면)');
+must('forest/fui.js', "ROOMS.panel($('psR'), 'forest'", '서버 패드: 숲 첫 화면에서도 지난 방 고르기');
+must('forest/fnet.js', 'window.top === window) /* 바람의', '서버 패드: 바람의 대륙 서버가 숲의 마지막 방을 바꾸지 않음');
+must('rooms.js', "forest_save_", '서버 패드: 방 목록 파일');
 must('forest/fgame.js', 'forest_aq', '숲: 휴대폰에 맞는 화질을 기억');
 // ── 조난 이야기 고정 규칙 (2026-12-23, 땅파기는 MIN 지시로 없앰) ──
 must('forest/index.html', 'fstory.js?v=', '숲: 조난 이야기(6장) 진행');
