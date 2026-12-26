@@ -274,7 +274,7 @@ function overlay(t) {
 }
 // ── 화면 누르기: 사람·동물·시설 고르기 ──
 H.pick = (sx, sy) => { const r = FR.ray(sx, sy), c = FR.cam.position; let best = null, bs = 1e9; const inT = !!S.inT; const test = (x, y, z, R, mk) => { const dx = x - c.x, dy = y - c.y, dz = z - c.z, al = dx * r[0] + dy * r[1] + dz * r[2]; if (al < .2 || al > 60) return; const off = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - al * al)); if (off > R + al * .035) return; const s = al + off * 2; if (s < bs) { bs = s; best = mk; } };
-  if (inT) { S.tent.furn.forEach((f, i) => { const [a, b] = D.fbox(f[0], f[3]); test(f[1] / CELL, .5, f[2] / CELL, Math.max(a, b) / CELL * .8 + .15, { k: 'furn', i }); }); return best; }
+  if (inT) { S.tent.furn.forEach((f, i) => { const [a, b] = D.fbox(f[0], f[3]); test(f[1] / CELL, .5, f[2] / CELL, Math.max(a, b) / CELL * .8 + .15, { k: 'furn', i }); }); for (const p of S.P.values()) if (p.i !== S.id) test(p.rx / CELL, 1, p.ry / CELL, .5, { k: 'player', p }); return best; }
   for (const a of S.A.values()) { const h = D.ANI[a.sp].h; test(a.rx * PX, gy(a.rx, a.ry) + h * .5, a.ry * PX, h * .55 + .35, { k: 'animal', a }); } for (const p of S.P.values()) if (p.i !== S.id) test(p.rx * PX, gy(p.rx, p.ry) + 1, p.ry * PX, .8, { k: 'player', p }); for (const e of S.EV) if (e[1] === 'trader') test(e[2] * PX, gy(e[2], e[3]) + 1, e[3] * PX, .9, { k: 'trader', e }); for (const b of S.B) test(b.x * PX, gy(b.x, b.y) + .7, b.y * PX, W.BUILD[b.t].r * PX * .8, { k: 'build', b }); return best; };
 // ── 매 화면 ──
 let lastF = now(), envT = 0, qT = 0, qN = 0, qA = 0, up = 0; const V = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };

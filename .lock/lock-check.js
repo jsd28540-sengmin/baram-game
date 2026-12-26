@@ -291,6 +291,11 @@ must('forest/fui.js', "if (H.doorOk()) NET.send({ t: 'exit' })", '숲: 문 버�
 must('forest/fgame.js', 'function gapMs(t)', '숲: 발열 줄이기(그리는 횟수 조절)');
 must('forest/fgame.js', '힘이 남아도 화질을 더 올리지 않음', '숲: 발열 줄이기 중 화질 상한');
 must('forest/fui.js', 'data-cl=', '숲: 메뉴에 발열 줄이기');
+must('forest/fcam.js', '찍고 나면 바로 올리는 화면', '숲: 촬영 뒤 바로 업로드 화면');
+must('forest/fcam.js', '올릴 영상이 없어요', '숲: 내 채널에 올릴 영상 안내');
+must('forest/fcam.js', 'const pend = new Map()', '숲: 찍은 영상 저장 다시 보내기');
+must('forest/index.html', 'id="bTrd"', '숲: 친구가 가까우면 거래 단추');
+must('forest/fui.js', 'function rWho()', '숲: 거래할 사람 고르기(메뉴 맨 위)');
 must('forest/fgame.js', 'forest_aq', '숲: 휴대폰에 맞는 화질을 기억');
 // ── 조난 이야기 고정 규칙 (2026-12-23, 땅파기는 MIN 지시로 없앰) ──
 must('forest/index.html', 'fstory.js?v=', '숲: 조난 이야기(6장) 진행');

@@ -92,7 +92,7 @@ body:not(.land) #pn{align-items:flex-end}body:not(.land) #pnw{width:100%;max-hei
 body.land .eqr{grid-template-columns:repeat(8,1fr)}
 
 /* ── 핸드폰 카메라 ── */
-body.cam #menu,body.cam #qs,body.cam #bars,body.cam #mini,body.cam #clock,body.cam #bView,body.cam #bDig,body.cam #bEat,body.cam #bfrow,body.cam #zwarn,body.cam #place,body.cam #find{display:none!important}
+body.cam #menu,body.cam #qs,body.cam #bars,body.cam #mini,body.cam #clock,body.cam #bView,body.cam #bDig,body.cam #bEat,body.cam #bTrd,body.cam #bfrow,body.cam #zwarn,body.cam #place,body.cam #find{display:none!important}
 body.cam #dpad,body.cam #acts{opacity:.42}body.cam #toast{top:calc(52px + var(--sat))}
 #cam{position:absolute;inset:0;pointer-events:none;z-index:6}#cam:before{content:'';position:absolute;inset:0;box-shadow:inset 0 0 90px rgba(0,0,0,.42)}
 .cf{position:absolute;width:44px;height:34px;border:2.5px solid rgba(255,255,255,.85)}.c1{left:22%;top:16%;border-right:0;border-bottom:0}.c2{right:22%;top:16%;border-left:0;border-bottom:0}.c3{left:22%;bottom:16%;border-right:0;border-top:0}.c4{right:22%;bottom:16%;border-left:0;border-top:0}
@@ -138,3 +138,6 @@ body.pn #talk,body.cam #talk{display:none}
 
 /* 아이패드 서버 화면 */
 #srv{background:radial-gradient(ellipse at 50% 0,#1c2a1f,#0b100d 70%);color:var(--tx);line-height:1.6;font-size:14px}#srv h2{font-family:var(--fd);font-size:26px;letter-spacing:-.5px;margin:0 0 6px;color:#f8f2df}#srv a{color:var(--acc)}
+
+#bTrd{right:164px;bottom:88px;width:64px;height:64px;font-size:11px!important;background:radial-gradient(circle at 40% 28%,rgba(214,168,78,.92),rgba(122,82,26,.88))!important;border-color:rgba(255,226,160,.8)!important}
+.vhd{margin:12px 2px 2px;font-weight:800;font-size:14px}.vhd small{display:block;font-weight:500;font-size:12px;color:var(--tx2);margin-top:2px}.btn:disabled{opacity:.5}

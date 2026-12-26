@@ -162,7 +162,7 @@ function handle(p, m) {
     case 'plant': return onPlant(p, m);
     case 'harvest': return onHarvest(p, m);
     case 'chat': { const t = String(m.m || '').slice(0, 60); if (t) all({ t: 'chat', i: p.id, n: p.n, m: t }); return; }
-    case 'treq': case 'tacc': case 'toffer': case 'tok': case 'tcancel': return onTrade(p, m);
+    case 'treq': case 'tno': case 'tacc': case 'toffer': case 'tok': case 'tcancel': return onTrade(p, m);
     case 'ench': return onEnch(p, m);
     case 'dis': return onDis(p, m);
     case 'sort': return onSort(p);
@@ -601,12 +601,12 @@ function finishMine(p) {
 const sendV = p => to(p, { t: 'vids', coin: p.v.coin, sub: p.v.sub, tot: p.v.tot, n: p.v.n, L: p.v.L });
 function onVid(p, m) { const V = p.v, t = now();
   if (m.t === 'cam') { p.cam = m.on ? 1 : 0; return; }
-  if (m.t === 'vsave') { const len = Math.max(1, Math.min(300, num(m.len, 1))), sc = {}; for (const k in D.VCAT) sc[k] = Math.max(0, Math.min(100, Math.round(num(m.sc && m.sc[k], 0)))); if (V.L.some(v => v.c === m.c)) return; const tags = (Array.isArray(m.tags) ? m.tags : []).slice(0, 14).map(x => String(x).slice(0, 14));
+  if (m.t === 'vsave') { const len = Math.max(1, Math.min(300, num(m.len, 1))), sc = {}; for (const k in D.VCAT) sc[k] = Math.max(0, Math.min(100, Math.round(num(m.sc && m.sc[k], 0)))); if (V.L.some(v => v.c === m.c)) return sendV(p); const tags = (Array.isArray(m.tags) ? m.tags : []).slice(0, 14).map(x => String(x).slice(0, 14));
     let fr = 0; for (const k of tags) if (!V.seen[k]) fr += 14; sc.fresh = Math.min(100, fr); V.L.unshift({ c: String(m.c).slice(0, 24), n: String(m.n || '탐험 영상').slice(0, 26), len: Math.round(len), sc, tags, bo: Math.max(0, Math.min(1, num(m.bo, 0))), st: 0, h: 0, vw: 0, g: 0, d: G.day }); while (V.L.length > 12) { const i = V.L.map(v => v.st).lastIndexOf(2), j = V.L.length - 1; V.L.splice(i > 0 ? i : j, 1); } sendV(p); return; }
   const v = V.L.find(v => v.c === m.c); if (m.t === 'vdel') { if (v && v.st !== 1) { V.L.splice(V.L.indexOf(v), 1); sendV(p); } return; }
   if (m.t === 'vcall') { if (G.ev.some(e => e.k === 'trader' && Math.hypot(e.x - p.x, e.y - p.y) < 6000)) return msg(p, '상인이 이미 근처에 있어요. 지도에서 찾아보세요', '#ffe08a'); if (p.inT) return msg(p, '밖에서 불러 주세요', '#ffb4b4'); if (V.coin < 5) return msg(p, '코인이 5개 필요해요', '#ffb4b4'); let q = null; for (let i = 0; i < 30 && !q; i++) { const a = Math.random() * 6.283, r = rnd(420, 720), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (!W.hit(x, y) && W.slope(x / T, y / T) < .8) q = [x, y]; } if (!q) return msg(p, '상인이 올 만한 길이 없어요. 조금 옮겨서 불러 보세요', '#ffb4b4'); V.coin -= 5; trader(q, p); return sendV(p); }
   if (m.t !== 'vup' || !v || v.st) return; if (V.L.filter(q => q.st === 1).length >= 2) return msg(p, '지금 올라간 영상의 정산이 끝나면 올릴 수 있어요', '#ffe08a');
-  let s = 0; const tr = D.trend(G.day); for (const k in D.VCAT) s += v.sc[k] * D.VCAT[k][2] * (k === tr ? 1.6 : 1); const top = Math.max(...Object.values(v.sc)); s += top * .8; // 한 분야가 뛰어나면 더 좋아함
+  if (m.n) v.n = String(m.n).slice(0, 26); let s = 0; const tr = D.trend(G.day); for (const k in D.VCAT) s += v.sc[k] * D.VCAT[k][2] * (k === tr ? 1.6 : 1); const top = Math.max(...Object.values(v.sc)); s += top * .8; // 한 분야가 뛰어나면 더 좋아함
   const lm = v.len < 8 ? .35 : v.len < 20 ? .7 : v.len <= 180 ? 1 : .9, bo = 1 - Math.max(0, v.bo - .45) * .9, viral = Math.random() < .03 + top / 2500 ? 2.6 : 1; for (const k of v.tags) V.seen[k] = (V.seen[k] || 0) + 1;
   const old = v.tags.length ? v.tags.reduce((a, k) => a + Math.min(4, V.seen[k] - 1), 0) / v.tags.length : 0; v.H = Math.max(3, Math.round(s * lm * bo * viral * D.subT(V.sub)[2] * Math.pow(.88, old) * rnd(.88, 1.15))); v.vr = viral > 1 ? 1 : 0; v.st = 1; jot(p, 'up'); v.t0 = t; v.T = 60000; v.tr = tr; v.d = G.day; all({ t: 'msg', m: `▶ ${p.n}님이 새 영상을 올렸어요: "${v.n}"`, c: '#ffd0c8' }); sendV(p); }
 function vidTick(t) { for (const p of Object.values(G.on)) { let ch = 0; for (const v of p.v.L) { if (v.st !== 1) continue; const q = Math.max(0, Math.min(1, (t - v.t0) / v.T)), e = 1 - Math.pow(1 - q, 2.2); v.h = Math.round(v.H * e); v.vw = Math.round(v.h * (6.5 + (v.c.length % 5)) + q * 20); ch = ch || 1; if (q >= 1) { ch = 2; v.st = 2; v.h = v.H; v.g = Math.max(1, Math.round(v.H / 6)); const sb = Math.round(v.H * .22); p.v.coin += v.g; p.v.sub += sb; p.v.tot += v.H; p.v.n++; const a = D.subT(p.v.sub - sb)[1], b = D.subT(p.v.sub); delete v.t0; delete v.T; to(p, { t: 'vdone', c: v.c, n: v.n, h: v.H, g: v.g, s: sb, vr: v.vr }); ST.supply(p, v.H); if (a !== b[1]) { all({ t: 'msg', m: `🏆 ${p.n}님의 채널이 '${b[1]}' 등급이 됐어요! (하트 ${b[2]}배)`, c: '#ffe08a' }); give(p, [['estone2', 1, 2], ['charm', 1, 1]], 'find'); } sendMe(p); } } if (ch === 2) sendV(p); else if (ch) to(p, { t: 'vlive', L: p.v.L.filter(v => v.st === 1).map(v => [v.c, v.h, v.vw]) }); } }
@@ -685,8 +685,9 @@ function weather(t) {
 }
 // ── 거래 (물건끼리만, 돈 없음) ──
 function onTrade(p, m) {
-  if (m.t === 'treq') { const q = Object.values(G.on).find(x => x.id === m.to); if (!q || q === p) return; if (dist(p, q) > 420 || p.inT !== q.inT) return msg(p, '가까이 있는 사람과만 거래할 수 있어요', '#ffb4b4'); if (G.trades[q.id] || G.trades[p.id]) return msg(p, '상대가 이미 거래 중이에요', '#ffb4b4'); q.treq = p.id; to(q, { t: 'treq', from: p.id, n: p.n }); return msg(p, `${q.n}님에게 거래를 신청했어요`, '#cfe'); }
-  if (m.t === 'tacc') { const q = G.on[m.from]; if (!q || p.treq !== q.id || G.trades[q.id]) return; delete p.treq; const tr = { a: q, b: p, oa: [], ob: [], ka: 0, kb: 0 }; G.trades[p.id] = G.trades[q.id] = tr; return syncTrade(tr); }
+  if (m.t === 'treq') { const q = Object.values(G.on).find(x => x.id === m.to); if (!q || q === p) return; if (dist(p, q) > 420 || p.inT !== q.inT) return msg(p, '가까이 있는 사람과만 거래할 수 있어요', '#ffb4b4'); if (G.trades[q.id] || G.trades[p.id]) return msg(p, '상대가 이미 거래 중이에요', '#ffb4b4'); if (p.treq === q.id) return onTrade(p, { t: 'tacc', from: q.id }); /* 서로 신청하면 바로 시작 */ q.treq = p.id; to(q, { t: 'treq', from: p.id, n: p.n }); return msg(p, `${q.n}님에게 거래를 신청했어요`, '#cfe'); }
+  if (m.t === 'tno') { const q = G.on[m.from]; if (p.treq === m.from) delete p.treq; if (q) msg(q, `${p.n}님이 거래를 거절했어요`, '#ffb4b4'); return; }
+  if (m.t === 'tacc') { const q = G.on[m.from]; if (!q || p.treq !== q.id || G.trades[q.id] || G.trades[p.id]) { to(p, { t: 'trade', cancel: 1 }); return; } delete p.treq; const tr = { a: q, b: p, oa: [], ob: [], ka: 0, kb: 0 }; G.trades[p.id] = G.trades[q.id] = tr; return syncTrade(tr); }
   const tr = G.trades[p.id]; if (!tr) return;
   if (m.t === 'tcancel') return cancelTrade(p);
   const mine = tr.a === p ? 'oa' : 'ob';
