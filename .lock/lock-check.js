@@ -304,6 +304,10 @@ must('forest/fshade.js', '#define ANI .55', '숲: 은은한 애니메이션 그�
 must('forest/index.html', 'id="bFun"', '숲: 텐트 놀거리 단추');
 must('forest/ffun.js', 'function live(tp)', '숲: 텐트 라이브 방송');
 must('forest/fengine.js', 'function onFun(p, m)', '숲: 텐트 놀거리 보상(하루 한도)');
+must('forest/fengine.js', 'const rt = m && m.rt != null', '숲: 낚시 판정은 폰이 잰 시간으로 (인터넷이 느려도 잡힘)');
+must('forest/fengine.js', '기다리는 중에 누른 것은 무시', '숲: 낚시를 기다리다 눌러도 실패하지 않음');
+must('forest/fgame.js', "cv.addEventListener('touchstart', () => H.hook()", '숲: 물면 화면 아무 데나 눌러 당김');
+must('forest/fdata.js', "const DRAGON = ['dr_sword', 'dr_bow', 'dr_hat', 'dr_top', 'dr_pants', 'dr_bag', 'rod5']", '숲: 용왕의 보물 7종은 낚시로만');
 must('forest/fgame.js', 'forest_aq', '숲: 휴대폰에 맞는 화질을 기억');
 // ── 조난 이야기 고정 규칙 (2026-12-23, 땅파기는 MIN 지시로 없앰) ──
 must('forest/index.html', 'fstory.js?v=', '숲: 조난 이야기(6장) 진행');

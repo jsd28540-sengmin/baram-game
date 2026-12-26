@@ -105,7 +105,7 @@ window.FONMSG = m => {
         else if (f.k === 'meteor') play('bossin', .6); }
         { const k = m.Z && m.Z.some(z => z.z === 'zk'); if (k && !kingSeen) play('bossin'); kingSeen = !!k; }
         break;
-      case 'got': if (m.src === 'rare' || m.src === 'chest' || m.src === 'wchest' || m.src === 'meteor') play('rare'); else if (m.src === 'dis') play('anvil', .8); else if (m.src === 'craft') play('anvil', .7); else if (m.src === 'fish') play('coin', .6); else if (m.src !== 'dig' && m.src !== 'gather') play('pickup', .7); break;
+      case 'got': if (m.src === 'dragon') { play('levelup'); play('rare'); } else if (m.src === 'rare' || m.src === 'chest' || m.src === 'wchest' || m.src === 'meteor') play('rare'); else if (m.src === 'dis') play('anvil', .8); else if (m.src === 'craft') play('anvil', .7); else if (m.src === 'fish') play('coin', .6); else if (m.src !== 'dig' && m.src !== 'gather') play('pickup', .7); break;
       case 'act': if (m.k === 'gather' || m.k === 'sr') syn('rustle'); else if (m.k === 'fish') syn('cast'); break;
       case 'bite': syn('bite'); break;
       case 'tent': if (!S._sndIn) play('door'); S._sndIn = 1; break;
