@@ -40,6 +40,7 @@ function onMsg(m) {
     case 'welcome': S.srvV = m.v || ''; S.id = m.id; S.n = m.n; S.g = m.g; if (W.seed !== m.seed >>> 0) W.setSeed(m.seed); if (FR.ready && FR.seed !== W.seed) FR.setSeed(W.seed); clearEnt(); S.t0 = Date.now() + m.t0; S.DAY = m.DAY; S.NIGHT0 = m.NIGHT0; S.ready = true; S.dead = 0; H.onReady && H.onReady(); break;
     case 'pos': S.x = m.x; S.y = m.y; if (m.r != null) { S.yaw = m.r; S.pitch = -.05; } S.z = W.gz(m.x, m.y); S.vz = 0; S.air = 0; S.fade = now(); FR.dirty && FR.dirty(); break;
     case 'ex': if (m.all != null) { S.ex = W.exUnpack(m.all); S.exN = (S.exN || 0) + 1; } if (m.lm) { if (m.all != null) S.lm = new Set(); m.lm.forEach(k => S.lm.add(k)); } for (const k of m.l || []) S.ex.add(k); break;
+    case 'nfun': H.onNfun && H.onNfun(m); break;
     case 'vids': S.V = m; H.onVids && H.onVids(m); break;
     case 'vlive': if (S.V) { for (const [c, h, w] of m.L) { const v = S.V.L.find(v => v.c === c); if (v) { v.h = h; v.vw = w; } } H.onVids && H.onVids(S.V); } break;
     case 'vdone': H.onVdone && H.onVdone(m); break;
@@ -291,7 +292,7 @@ function gapMs(t) { slow = 1; if (!S.ready) return 50; if (H.panelOpen && H.pane
   slow = 0; return cool ? 1000 / 30 : 1000 / 60; }
 H.fpsNow = () => Math.round(1000 / gapMs(now()));
 // 화질 자동 조절: [화질 단계, 그리는 크기(화면 1칸당 점 수)]. 초당 47장보다 느리면 한 칸씩 낮추고, 넉넉하면 천천히 올림. SHARP 칸 아래(흐려짐)로는 초당 28장도 안 나올 때만 내려가고, 형편이 나아지면 다시 올라옴. 찾은 칸은 기억해서 다음에는 그 칸에서 시작
-const LAD = [[0, 1], [0, 1.25], [0, 1.5], [1, 1.5], [1, 1.75], [2, 1.75], [2, 2]], SHARP = 2, COOLLV = 4; let lv = 4, bad = {}, badT = 0, cap30 = 0, fPrev = 0, qBuf = []; try { const v = localStorage.getItem('forest_aq2'); if (v != null && LAD[+v]) lv = +v; } catch (e) { } if (cool && lv > COOLLV) lv = COOLLV;
+const LAD = [[0, 1], [0, 1.25], [0, 1.5], [1, 1.5], [1, 1.9], [2, 1.9], [2, 2.25]], SHARP = 2, COOLLV = 4; let lv = 4, bad = {}, badT = 0, cap30 = 0, fPrev = 0, qBuf = []; try { const v = localStorage.getItem('forest_aq2'); if (v != null && LAD[+v]) lv = +v; } catch (e) { } if (cool && lv > COOLLV) lv = COOLLV;
 H.autoLv = () => [lv, ...LAD[lv], cap30]; const setLv = n => { lv = cl(n, 0, LAD.length - 1); FR.setQ(...LAD[lv]); qBuf = []; qSkip = .8; try { localStorage.setItem('forest_aq2', lv); } catch (e) { } }; let qSkip = 0;
 function autoQ(dt) { if (qMode !== 'auto' || document.hidden || dt > .25) return; if (slow) { qBuf = []; qA = 0; qSkip = .5; return; } /* 일부러 천천히 그리는 동안은 재지 않음 */ if (qSkip > 0) { qSkip -= dt; return; } qBuf.push(dt); qA += dt; if (qA < 2) return; qA = 0; const s = qBuf.sort((a, b) => a - b), f = s[Math.floor(s.length * .6)]; qBuf = []; if (s.length < 12 && f < .15) return;
   // 절전 모드 등으로 휴대폰이 초당 30장으로 묶어 둔 경우: 낮춰도 그대로면 되돌리고 30장 기준으로 봄

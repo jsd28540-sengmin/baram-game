@@ -79,7 +79,9 @@ function setBgm(n, force) {
   load(n).then(b => { if (!b || curName !== n || cur) return; const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; if (BGM[n]) { s.loopStart = .25; s.loopEnd = .25 + BGM[n]; } const g = ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime({ f_night: .6, f_danger: .9 }[n] || 1, ctx.currentTime, 1.6); s.connect(g); g.connect(bgmG); s.start(0); cur = { s, g }; });
 }
 function setMode(m) { mode = m; try { localStorage.setItem('forest_snd', m); } catch (e) { } const w = want; curName = null; setBgm(mode === 2 ? w : null, true); want = w; }
-window.FSND = { _s: SYN, play, syn, bgm: setBgm, mode: () => mode, setMode };
+// 통기타 줄 튕기는 소리: 직접 계산해서 만듦
+const PK = {}; const pluck = (m, v) => { if (!mode || !ctx) return; let b = PK[m]; if (!b) { const sr = ctx.sampleRate, n = Math.floor(sr * 1.3), N = Math.round(sr / (440 * Math.pow(2, (m - 69) / 12))), r = new Float32Array(N); let l = 0; for (let i = 0; i < N; i++) { l = l * .45 + (Math.random() * 2 - 1) * .55; r[i] = l; } b = PK[m] = ctx.createBuffer(1, n, sr); const d = b.getChannelData(0); for (let i = 0, k = 0; i < n; i++) { const j = (k + 1) % N; d[i] = r[k] * Math.min(1, (n - i) / 3000); r[k] = (r[k] + r[j]) * .4985; k = j; } } const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = v * 1.1; s.connect(g); g.connect(sfxG); s.start(); };
+window.FSND = { pluck, _s: SYN, play, syn, bgm: setBgm, mode: () => mode, setMode };
 // ── 받은 정보에 소리 붙이기 ──
 const near = (x, y) => Math.hypot(x - S.x, y - S.y) < 1500, vd = (x, y, r) => Math.max(0, 1 - Math.hypot(x - S.x, y - S.y) / (r || 1500)), panOf = (x, y) => { const a = Math.atan2(x - S.x, -(y - S.y)) + (S.yaw || 0); return Math.sin(a) * .8; };
 const orig = window.FONMSG;
@@ -118,7 +120,7 @@ window.FONMSG = m => {
 };
 // 배경음악: 첫 화면 → 낮 숲 → 밤 → 텐트 안 → 좀비 왕
 setInterval(() => {
-  if (!S.ready) return setBgm('f_title'); if (S.inT) return setBgm('f_tent');
+  if (!S.ready) return setBgm('f_title'); if (S.inT) return setBgm(FSND.duck ? null : 'f_tent');
   if ([...S.Z.values()].some(z => z.z === 'zk') || [...S.A.values()].some(a => a.sp === 'awolf' && a.ag)) return setBgm('f_danger');
   setBgm(S.tm >= (S.NIGHT0 || 0.64) - 0.015 && S.tm < .975 ? 'f_night' : 'f_day');
 }, 1000);
