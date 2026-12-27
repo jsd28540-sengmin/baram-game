@@ -308,6 +308,10 @@ must('forest/fengine.js', 'const rt = m && m.rt != null', '숲: 낚시 판정은
 must('forest/fengine.js', '기다리는 중에 누른 것은 무시', '숲: 낚시를 기다리다 눌러도 실패하지 않음');
 must('forest/fgame.js', "cv.addEventListener('touchstart', () => H.hook()", '숲: 물면 화면 아무 데나 눌러 당김');
 must('forest/fdata.js', "const DRAGON = ['dr_sword', 'dr_bow', 'dr_hat', 'dr_top', 'dr_pants', 'dr_bag', 'rod5']", '숲: 용왕의 보물 7종은 낚시로만');
+must('forest/fdata.js', "const EQK = ['wpn', 'hat', 'top', 'pants', 'shoes', 'bag', 'acc', 'rod']", '숲: 신발·장신구 칸');
+must('forest/fdata.js', "r('무기', 'gblade', 1, { legblade: 1, fsword: 1", '숲: 장비끼리 조합');
+must('forest/fdata.js', 'const OLDI = { blueberry:', '숲: 없어진 음식은 비슷한 음식으로 바꿔 줌');
+must('forest/fengine.js', '재료로 쓴 장비의 강화 단계는 새 장비로 이어짐', '숲: 조합해도 강화 이어짐');
 must('forest/fgame.js', 'forest_aq', '숲: 휴대폰에 맞는 화질을 기억');
 // ── 조난 이야기 고정 규칙 (2026-12-23, 땅파기는 MIN 지시로 없앰) ──
 must('forest/index.html', 'fstory.js?v=', '숲: 조난 이야기(6장) 진행');

@@ -55,8 +55,8 @@ class Bot{constructor(n){this.n=n;this.msgs={};this.deaths=0;this.dby={};this.dm
   if(st.c===5){if(td('fort')){const it=this.has('torch')?'torch':null;if(it)return this.build('torch');return void this.get('torch',1)}if(td('pad')){if(!this.has('helipad'))return void this.get('helipad',1);return this.se('padq')}if(td('wave')){if(!st.w){if(this.cnt('bandage')<5&&(this.wp=(this.wp||0)+1)<4000)return void this.get('bandage',5);const mx=100;if(p.hp<mx*.8){this.idle();return}return this.se('pad')}const b=G.B.find(b=>b.t==='helipad');if(this.d(b)>140)this.walk(b.x,b.y,0);else this.idle();return}if(td('heli'))return this.se('heli')}
   this.prep()}
  night(){return ((CLK-G.t0)/E.DAY)%1>=.62}
- cook(){for(const r of ['roastmush','meatstick','roastchest','grillfish','porridge'])if(D.R.some(q=>q.out===r&&Object.entries(q.inp).every(([k,n])=>this.cnt(k)>=n)))return void this.get(r,this.cnt(r)+1);this.get('mushroom',2)}
- eatHunt(){for(const it of ['berry','apple','mushroom','blueberry'])if(this.src(it))return void this.get(it,this.cnt(it)+6);this.roam()}
+ cook(){for(const r of ['mushsoup','meatstick','grillfish','fruitstick'])if(D.R.some(q=>q.out===r&&Object.entries(q.inp).every(([k,n])=>this.cnt(k)>=n)))return void this.get(r,this.cnt(r)+1);this.get('mushroom',2)}
+ eatHunt(){for(const it of ['berry','apple','mushroom'])if(this.src(it))return void this.get(it,this.cnt(it)+6);this.roam()}
  prep(){if(this.cnt('bandage')<4)return void this.get('bandage',4);if(!this.has('spear')&&!this.has('machete')&&!this.has('bow')&&this.base('workbench'))return void this.get('spear',1);if(!this.has('pick')&&this.base('workbench'))return void this.get('pick',1);if(this.p.och.size<16)if(this.chest())return;const it=this.cnt('plank')<20?'plank':this.cnt('stone')<16?'stone':this.cnt('cotton')<8?'cotton':this.cnt('cloth')<5?'cloth':'herb';this.get(it,this.cnt(it)+3)}
 }
 const B=[];for(let i=0;i<NP;i++)B.push(new Bot('봇'+(i+1)));let lc=-1,ld=0,tl=CLK,out=[],mark={},lastD='';
